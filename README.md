@@ -9,7 +9,7 @@
 ![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat&logo=windows&logoColor=white)
 ![Active](https://img.shields.io/badge/Active-brightgreen?style=flat)
 
-A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods into one cohesive, rebalanced, deeply optimized, multiplayer-ready experience.
+A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods into one cohesive, rebalanced, deeply optimized, crash-resilient, multiplayer-ready experience.
 
 ---
 
@@ -20,7 +20,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 | Mod | Acronym | Status | Side | Role |
 | :--- | :---: | :---: | :---: | :--- |
 | **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **Final Pantheon Boss**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
-| **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Deep performance optimization, centralized crash fixes, **full balance rework** with **tooltip soft-cap previews**, **Post-WorldGen structure verification**, **`/ieooc diff`** multiplayer checker, **one-click bug report export**, and client-side sync isolation. |
+| **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Core engine for **multiplayer netcode hardening**, **frame-time optimization & profiling**, **crash recovery & Safe Boot**, **WorldGen reservation & structure repair**, **full balance rework with tooltip soft-cap previews**, and **client-side sync isolation**. |
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark-cosmic UI, custom soundscape, and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
 
@@ -32,7 +32,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 ### Edition 1 — Core Content (Performance / No Graphics)
 - **Total:** **73 mods** (71 Steam Workshop mods + `IEoRP` + `IEoOC`)
-- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the Final Pantheon Boss, Anchor Trials, and `IEoOC`'s full rebalance & optimization suite.
+- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the Final Pantheon Boss, Anchor Trials, and `IEoOC`'s full optimization, netcode, WorldGen protection, and rebalance suite.
 - **Excludes:** Visual/shader mods, audio ambience, resource packs, `IEoL`, and Russian translation packs. *(Technical dependencies `Luminance`, `Daybreak`, and `FixRetroLighting` remain included as required by content mods.)*
 
 ### Edition 2 — Full Content + Graphics (Complete Experience)
@@ -50,21 +50,56 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 ## Key Features
 
 ### Gameplay & Content (`IEoRP`)
-- **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every major boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
-- **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every flagship boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
+- **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
+- **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
 - **Intermediate Anchor Boss Trials:** 3 optional arena/wave benchmark challenges positioned between key progression tiers (e.g., transitioning from `ThoriumMod` / `SOTS` into late `InfernumMode` and `NoxusBoss`) to test real DPS and survivability against the active rebalance profile.
-- **Unified Class & Damage Converter:** Compact character stats tab computing your final effective damage class, elemental type, and post-soft-cap multipliers across `CalamityBardHealer`, `ThrowerUnification`, and `ModOfRedemptionElementalDamageCrossMod`.
+- **Unified Class & Damage Converter:** Compact character stats tab showing your final effective damage class, elemental type, and post-soft-cap multipliers across `CalamityBardHealer`, `ThrowerUnification`, and `ModOfRedemptionElementalDamageCrossMod`.
 
-### Stability, Balance & Multiplayer (`IEoOC`)
-- **Complete Cross-Mod Rebalance & Soft-Cap Tooltip Previews:** Aligns bosses, enemies, weapons, armor, and accessories across 4 profiles (`Pantheon Standard`, `True Infernal`, `Relaxed Crossmod`, `Custom`) and clearly displays active diminishing returns directly on item tooltips (e.g., `capped: +42% -> +28%`).
-- **`/ieooc diff` Client Verification Command:** Compares client and server `.tmod` SHA-256 hashes and key configs in real time, pinpointing any extra mod, version mismatch, or config discrepancy right in chat.
-- **One-Click Bug Report Export:** Pause-menu button that packages `IEoOC_Diagnostics.log`, active balance profile, full enabled mod list, and pack version into a sanitized, GitHub-ready `.zip` archive.
-- **Post-WorldGen Structure Auto-Verifier:** Runs an automated integrity pass right after world generation (cooperating with `InfernumSOTSSanctuaryAdjuster` and `HomewardWorldGenFix`) to verify sanctuaries, the Dungeon, and `SOTS` / `Redemption` biomes, logging warnings if any key room was overwritten.
-- **Deep Optimization & Crash Isolation:** Adaptive FPS-based dust/gore/particle throttling, off-screen culling, audio channel pooling, and centralized third-party crash patches isolated inside `IEoOC`.
+### Multiplayer & Network Sync (`IEoOC`)
+- **Automatic Packet Quarantine:** On deserialization error spikes, `IEoOC` temporarily mutes the offending addon's spamming `ModPacket` and logs its mod & packet ID instead of crashing the server.
+- **Priority Combat Sync Queue:** Guarantees sync ticks for bosses, telegraphs, and high-damage projectiles during boss fights while throttling decorative NPCs and distant background entities.
+- **Mid-Fight Reconnect Phase Resync:** Players who disconnect and rejoin mid-boss immediately receive the live phase, arena bounds, and attack timers instead of facing invisible attacks.
+- **Unified Co-op I-Frames Arbiter:** Separates hit immunity cooldowns between players and minions/sentries so summoners never eat the entire party's DPS.
+- **Build & Config Parity Checker (`/ieooc diff`):** Compares client and server `.tmod` SHA-256 hashes, active patch modules, and key configs, printing exact mismatches directly in chat.
+
+### Optimization & Frame Smoothness (`IEoOC`)
+- **Built-In Per-Mod Mini-Profiler (`/ieooc perf`):** Corner HUD overlay displaying the top-5 mods by frame time (`Update` / `Draw`) and active projectile counts to pinpoint lag sources instantly.
+- **Dynamic Combat Visual Noise Budget:** When dozens of projectiles fill the screen, `IEoOC` dims allied attack opacity and particles while keeping enemy telegraphs razor-sharp.
+- **Lazy Shader & Texture Warmup:** Pre-compiles heavy `Luminance` and boss effects on the loading screen to eliminate first-appearance combat micro-stutters.
+- **Projectile & Dust Object Pooling:** Reuses high-frequency allocations across prolonged boss phases to reduce .NET GC pauses.
+
+### Bugfixes, World Protection & Balance (`IEoOC`)
+- **Pre-Event World Snapshots:** Automatically creates lightweight `.wld` & `.twld` backups before structure generation/repair, entering a `SubworldLibrary` subworld, and the first summon of the Final Pantheon Boss.
+- **Emergency Stuck-Fight Reset (`/ieooc unstuck`):** Safely aborts stuck boss scripts, clears camera/screen locks, and returns players from a frozen subworld back to spawn.
+- **"Unkillable" Boss Detector:** If a boss's HP freezes while stuck outside its arena beyond a configurable timer, `IEoOC` gently relocates it into the arena and resets its stuck AI state.
+- **Safe Boot Mode:** If loading crashes twice in a row after a mod update, the next startup disables optional visual patches and opens a culprit report modal.
+- **One-Click Bug Report Export:** Pause-menu button bundling `IEoOC_Diagnostics.log`, GenPass timings, world audit, active balance profile, mod list, and pack version into a sanitized `.zip` for GitHub Issues.
+- **Complete Rebalance & Soft-Cap Tooltip Previews:** Reworks bosses, enemies, weapons, armor, and accessories across 4 profiles (`Pantheon Standard`, `True Infernal`, `Relaxed Crossmod`, `Custom`) with inline tooltip caps (e.g., `capped: +42% -> +28%`).
+
+### World Generation & Structure Protection (`IEoOC`)
+- **Biome & Structure Reservation Map:** Reserves protected map rectangles before `Calamity`, `Infernum`, `SOTS`, `Mod of Redemption`, and `Homeward Journey` passes run so later structures never overwrite earlier ones.
+- **Shift-Instead-of-Overlap:** On coordinate conflicts, relocates structures to the nearest valid slot in the same depth layer and world side instead of canceling generation.
+- **Targeted Structure Rebuild (`/ieooc repair <structure>`):** Rebuilds only a damaged sanctuary, Dungeon chamber, or biome altar without regenerating the whole world.
+- **Progression Chest & Altar Protection:** Verifies critical progression items and interactive tiles post-gen, placing any lost essentials into a fallback chest near spawn.
+- **Custom Biome Seam Smoothing:** Automatically smooths sheer vertical cliffs, flooded passages, and floating liquid pockets along custom biome boundaries.
+- **World-Size Adaptation:** Compresses structure padding proportionally for Small/Medium worlds and warns on the world creation screen when the active mod set is physically cramped.
+- **GenPass Timing Log & Seed Audit (`/ieooc worldaudit`):** Logs every `GenPass` duration and overwritten tile count, and prints a compact status map (`OK`, `Shifted`, `Repaired`, `Missing`) with exact coordinates.
 
 ### Visuals & Localization (`IEoL` & `IEoRu`)
-- **Two-Tier Main Menu & Low-End PC / Steam Deck Profile (`IEoL`):** Clean GPU-friendly eclipse menu built into `IEoRP`, upgraded to the full HLSL **Black Hole** menu in `IEoL` with configurable gravitational lensing render-target resolution, main menu FPS cap, and automatic `SpriteBatch` fallback on battery power.
-- **Untranslated Keys Contributor Logger (`IEoRu`):** Optional contributor mode that captures untranslated English keys encountered in cross-mods and exports them as a clean, PR-ready `.hjson` template.
+- **Two-Tier Main Menu & Low-End PC / Steam Deck Profile (`IEoL`):** Lightweight eclipse menu in `IEoRP`, upgraded to the full HLSL **Black Hole** menu in `IEoL` with gravitational lensing render scaling, menu FPS cap, and automatic `SpriteBatch` fallback on battery power.
+- **Untranslated Keys Contributor Logger (`IEoRu`):** Optional contributor mode recording untranslated English cross-mod keys into a ready-to-submit PR `.hjson` template.
+
+---
+
+## Built-In Commands (`IEoOC`)
+
+| Command | Description |
+| :--- | :--- |
+| `/ieooc diff` | Compares client/server `.tmod` SHA-256 hashes, active patches, and configs in chat. |
+| `/ieooc perf` | Toggles the corner mini-profiler showing top-5 mods by `Update`/`Draw` time and projectiles. |
+| `/ieooc unstuck` | Safely resets a stuck boss script, releases camera locks, and extracts players from frozen subworlds. |
+| `/ieooc repair <structure>` | Creates a safety snapshot and rebuilds a specific damaged structure without regenerating the world. |
+| `/ieooc worldaudit` | Displays a compact seed conflict audit (`OK`, `Shifted`, `Repaired`, `Missing`) with exact coordinates. |
 
 ---
 
@@ -173,7 +208,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
    - **macOS:** `~/Library/Application Support/Terraria/tModLoader/Mods/ModPacks/`
 4. Launch **tModLoader (64-bit, 16 GB RAM recommended)** → **Workshop** → **Mod Packs** → enable the pack and let tModLoader download any missing Workshop mods.
 5. *(Optional)* Run `apply_ru_addon.ps1` / `apply_ru_addon.sh` from `InfernalEclipse_RU_Addon` to enable Russian localization.
-6. *(Dedicated Servers)* Install **Edition 1 (`InfernalEclipse_Core`)** on the server — clients with Edition 2 (`IEoL`) and/or the RU Addon (`IEoRu`) can join directly, and admins can run `/ieooc diff` at any time to verify client parity.
+6. *(Dedicated Servers)* Install **Edition 1 (`InfernalEclipse_Core`)** on the server — clients with Edition 2 (`IEoL`) and/or the RU Addon (`IEoRu`) can join directly, and admins can run `/ieooc diff` or `/ieooc worldaudit` at any time.
 
 ---
 
@@ -182,7 +217,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 ```text
 ├── mods/
 │   ├── IEoRP/        # Final Boss, Pantheon Checklist, Anchor Trials, Class Converter & Base Menu
-│   ├── IEoOC/        # Optimization, Rebalance + Soft-Cap Tooltips, /ieooc diff, Bug Export & Post-WorldGen Check
+│   ├── IEoOC/        # Netcode Hardening, Profiler, WorldGen Protection, Safe Boot, Rebalance & Diagnostics
 │   ├── IEoL/         # Black Hole Menu, Steam Deck Profile, Dark UI, Shaders & Graphics Client Bridge
 │   └── IEoRu/        # RU Localization, Client Bridge & PR-Ready Untranslated Keys Logger
 ├── modpacks/
