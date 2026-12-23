@@ -5,6 +5,7 @@
 ![HLSL Shaders](https://img.shields.io/badge/HLSL%20Shaders-E34F26?style=flat)
 ![84+ Mods](https://img.shields.io/badge/84%2B%20Mods-8A2BE2?style=flat)
 ![Multiplayer](https://img.shields.io/badge/Multiplayer-0078D6?style=flat)
+![Steam Deck Ready](https://img.shields.io/badge/Steam%20Deck%20Ready-1A9FFF?style=flat&logo=steamdeck&logoColor=white)
 ![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat&logo=windows&logoColor=white)
 ![Active](https://img.shields.io/badge/Active-brightgreen?style=flat)
 
@@ -18,10 +19,10 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 | Mod | Acronym | Status | Side | Role |
 | :--- | :---: | :---: | :---: | :--- |
-| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **Final Pantheon Boss** (summoned using loot from all major bosses across the pack), unified progression, cross-mod crafting bridges, synergy gear, and a lightweight built-in main menu. |
-| **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Deep configurable performance optimization, centralized crash-fix patches, **full balance rework** (bosses, enemies, weapons, armor, accessories), and multiplayer client-side isolation for graphics & localization mods. |
-| **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders (upgrades `IEoRP`'s base menu), dark-cosmic UI, custom soundscape, shader compatibility, and client-side bridge for visual mods. |
-| **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, and client-side bridge for Russian translation mods. |
+| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **Final Pantheon Boss**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
+| **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Deep performance optimization, centralized crash fixes, **full balance rework** with **tooltip soft-cap previews**, **Post-WorldGen structure verification**, **`/ieooc diff`** multiplayer checker, **one-click bug report export**, and client-side sync isolation. |
+| **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark-cosmic UI, custom soundscape, and client-side graphics bridge. |
+| **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
 
 > **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. Players running **Edition 1 (Core EN)**, **Edition 2 (Full + Graphics)**, and the **RU Addon** can all play together seamlessly on the same dedicated server.
 
@@ -31,12 +32,12 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 ### Edition 1 — Core Content (Performance / No Graphics)
 - **Total:** **73 mods** (71 Steam Workshop mods + `IEoRP` + `IEoOC`)
-- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the Final Pantheon Boss, and `IEoOC`'s full rebalance & optimization suite.
+- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the Final Pantheon Boss, Anchor Trials, and `IEoOC`'s full rebalance & optimization suite.
 - **Excludes:** Visual/shader mods, audio ambience, resource packs, `IEoL`, and Russian translation packs. *(Technical dependencies `Luminance`, `Daybreak`, and `FixRetroLighting` remain included as required by content mods.)*
 
 ### Edition 2 — Full Content + Graphics (Complete Experience)
 - **Total:** **85 mods + 8 Resource Packs** (82 Steam Workshop mods + `IEoRP` + `IEoOC` + `IEoL`)
-- **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 8 curated dark-UI/texture resource packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene).
+- **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 8 curated dark-UI/texture resource packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene with Steam Deck power scaling).
 
 ### Optional — Russian Localization Addon (RU)
 Can be layered locally on top of **either Edition 1 or Edition 2** without requiring installation on the server:
@@ -48,11 +49,22 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ## Key Features
 
-- **Final Pantheon Boss (`IEoRP`):** A multi-phase endgame superboss serving as the true finale of the entire pack. Its summon item is forged from the drops of every major flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
-- **Complete Cross-Mod Rebalance (`IEoOC`):** Reworks and aligns **bosses, enemies, weapons, armor, and accessories** onto a unified progression curve with configurable profiles (`Pantheon Standard`, `True Infernal`, `Relaxed Crossmod`, `Custom`) and soft caps against cross-mod stat bloat.
-- **Centralized Crash Protection & Optimization (`IEoOC`):** Isolates and patches third-party mod crashes, WorldGen conflicts, and subworld bugs (logged to `IEoOC_Diagnostics.log`), alongside dynamic FPS-based dust/gore/particle throttling, off-screen culling, and audio channel pooling.
-- **Client-Only Graphics & Localization Isolation (`IEoOC` + `IEoL` / `IEoRu`):** Safely keeps visual mods (Section E) and Russian translation mods (`CalamityRuTranslate`, `NoxusBossRu`) local to the client so servers only need the core pack.
-- **Two-Tier Main Menu (`IEoRP` & `IEoL`):** Clean, GPU-friendly eclipse menu built into `IEoRP` for Edition 1, automatically upgraded to the full HLSL **Black Hole** menu with gravitational lensing, accretion disk shaders, and SpriteBatch fallback when `IEoL` is enabled in Edition 2.
+### Gameplay & Content (`IEoRP`)
+- **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every major boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
+- **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every flagship boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
+- **Intermediate Anchor Boss Trials:** 3 optional arena/wave benchmark challenges positioned between key progression tiers (e.g., transitioning from `ThoriumMod` / `SOTS` into late `InfernumMode` and `NoxusBoss`) to test real DPS and survivability against the active rebalance profile.
+- **Unified Class & Damage Converter:** Compact character stats tab computing your final effective damage class, elemental type, and post-soft-cap multipliers across `CalamityBardHealer`, `ThrowerUnification`, and `ModOfRedemptionElementalDamageCrossMod`.
+
+### Stability, Balance & Multiplayer (`IEoOC`)
+- **Complete Cross-Mod Rebalance & Soft-Cap Tooltip Previews:** Aligns bosses, enemies, weapons, armor, and accessories across 4 profiles (`Pantheon Standard`, `True Infernal`, `Relaxed Crossmod`, `Custom`) and clearly displays active diminishing returns directly on item tooltips (e.g., `capped: +42% -> +28%`).
+- **`/ieooc diff` Client Verification Command:** Compares client and server `.tmod` SHA-256 hashes and key configs in real time, pinpointing any extra mod, version mismatch, or config discrepancy right in chat.
+- **One-Click Bug Report Export:** Pause-menu button that packages `IEoOC_Diagnostics.log`, active balance profile, full enabled mod list, and pack version into a sanitized, GitHub-ready `.zip` archive.
+- **Post-WorldGen Structure Auto-Verifier:** Runs an automated integrity pass right after world generation (cooperating with `InfernumSOTSSanctuaryAdjuster` and `HomewardWorldGenFix`) to verify sanctuaries, the Dungeon, and `SOTS` / `Redemption` biomes, logging warnings if any key room was overwritten.
+- **Deep Optimization & Crash Isolation:** Adaptive FPS-based dust/gore/particle throttling, off-screen culling, audio channel pooling, and centralized third-party crash patches isolated inside `IEoOC`.
+
+### Visuals & Localization (`IEoL` & `IEoRu`)
+- **Two-Tier Main Menu & Low-End PC / Steam Deck Profile (`IEoL`):** Clean GPU-friendly eclipse menu built into `IEoRP`, upgraded to the full HLSL **Black Hole** menu in `IEoL` with configurable gravitational lensing render-target resolution, main menu FPS cap, and automatic `SpriteBatch` fallback on battery power.
+- **Untranslated Keys Contributor Logger (`IEoRu`):** Optional contributor mode that captures untranslated English keys encountered in cross-mods and exports them as a clean, PR-ready `.hjson` template.
 
 ---
 
@@ -153,7 +165,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ## Installation
 
-1. Download the latest release archive (`InfernalEclipse_Core` or `InfernalEclipse_FullLight`) and the `.tmod` files from **Releases**.
+1. Download the latest release archive (`InfernalEclipse_Core` or `InfernalEclipse_FullLight`) and `.tmod` files from **Releases**.
 2. Copy the `.tmod` files (`IEoRP.tmod`, `IEoOC.tmod`, and optionally `IEoL.tmod` / `IEoRu.tmod`) into your tModLoader `Mods/` folder.
 3. Extract your chosen ModPack folder into tModLoader's `ModPacks/` directory:
    - **Windows:** `Documents\My Games\Terraria\tModLoader\Mods\ModPacks\`
@@ -161,7 +173,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
    - **macOS:** `~/Library/Application Support/Terraria/tModLoader/Mods/ModPacks/`
 4. Launch **tModLoader (64-bit, 16 GB RAM recommended)** → **Workshop** → **Mod Packs** → enable the pack and let tModLoader download any missing Workshop mods.
 5. *(Optional)* Run `apply_ru_addon.ps1` / `apply_ru_addon.sh` from `InfernalEclipse_RU_Addon` to enable Russian localization.
-6. *(Dedicated Servers)* Install **Edition 1 (`InfernalEclipse_Core`)** on the server — clients with Edition 2 (`IEoL`) and/or the RU Addon (`IEoRu`) can join directly without server-side changes.
+6. *(Dedicated Servers)* Install **Edition 1 (`InfernalEclipse_Core`)** on the server — clients with Edition 2 (`IEoL`) and/or the RU Addon (`IEoRu`) can join directly, and admins can run `/ieooc diff` at any time to verify client parity.
 
 ---
 
@@ -169,10 +181,10 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ```text
 ├── mods/
-│   ├── IEoRP/        # Infernal Eclipse of Ragnarok Pantheon (Final Boss, Content & Base Menu)
-│   ├── IEoOC/        # Infernal Eclipse of Optimization & Compatibility (Perf, Rebalance, Fixes & Sync Guard)
-│   ├── IEoL/         # Infernal Eclipse of Light (Black Hole Menu, UI, Shaders & Graphics Client Bridge)
-│   └── IEoRu/        # Infernal Eclipse of Russian (RU Localization & Translation Client Bridge)
+│   ├── IEoRP/        # Final Boss, Pantheon Checklist, Anchor Trials, Class Converter & Base Menu
+│   ├── IEoOC/        # Optimization, Rebalance + Soft-Cap Tooltips, /ieooc diff, Bug Export & Post-WorldGen Check
+│   ├── IEoL/         # Black Hole Menu, Steam Deck Profile, Dark UI, Shaders & Graphics Client Bridge
+│   └── IEoRu/        # RU Localization, Client Bridge & PR-Ready Untranslated Keys Logger
 ├── modpacks/
 │   ├── InfernalEclipse_Core/
 │   ├── InfernalEclipse_FullLight/
