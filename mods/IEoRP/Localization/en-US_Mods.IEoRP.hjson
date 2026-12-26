@@ -1,3 +1,137 @@
-{
-  "DisplayName": "Infernal Eclipse of Ragnarok Pantheon"
+DisplayName: Infernal Eclipse of Ragnarok Pantheon
+Menu: Ragnarok Pantheon
+Checklist: Pantheon checklist
+Trial: Trial {0} • wave {1} • DPS {2:F0} • hits {3} • deaths {4}
+ClassStats: "{0} • {1} • damage ×{2:F2}"
+HasTrophy: Trophy collected
+Defeated: Defeated
+OpenRecipe: Show in Recipe Browser
+
+NPCs: {
+	PantheonBoss.DisplayName: Keeper of the Eclipse
+	CinderAnchor.DisplayName: Cinder Anchor
+	TideAnchor.DisplayName: Tide Anchor
+	AstralAnchor.DisplayName: Astral Anchor
+}
+
+Projectiles.EclipseBolt.DisplayName: Eclipse bolt
+
+Items: {
+	CalamitasSeal: {
+		DisplayName: Calamitas seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	VassalSeal: {
+		DisplayName: Vassal seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	DeitySeal: {
+		DisplayName: Deity seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	ExoSeal: {
+		DisplayName: Exo seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	PrimordialSeal: {
+		DisplayName: Primordial seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	MutantSeal: {
+		DisplayName: Mutant seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	LuxSeal: {
+		DisplayName: Lux seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	NebuleusSeal: {
+		DisplayName: Nebuleus seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	SonSeal: {
+		DisplayName: Son seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	CecitiorSeal: {
+		DisplayName: Cecitior seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	OcramSeal: {
+		DisplayName: Ocram seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	PyrogenSeal: {
+		DisplayName: Pyrogen seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	VoidSeal: {
+		DisplayName: Void seal
+		Tooltip: A fragment of the Pantheon Eclipse Core
+	}
+
+	PantheonEclipseCore: {
+		DisplayName: Pantheon Eclipse Core
+		Tooltip:
+			'''
+			Summons the Keeper after Moon Lord has fallen
+			Reusable
+			'''
+	}
+
+	CinderKey: {
+		DisplayName: Cinder key
+		Tooltip: Starts the first trial after Skeletron
+	}
+
+	TideKey: {
+		DisplayName: Tide key
+		Tooltip: Starts the second trial after Plantera
+	}
+
+	AstralKey: {
+		DisplayName: Astral key
+		Tooltip: Starts the third trial after the Lunatic Cultist
+	}
+
+	PantheonBag: {
+		DisplayName: Treasure Bag (Keeper of the Eclipse)
+		Tooltip: Right-click to open
+	}
+
+	PantheonRelic: {
+		DisplayName: Keeper of the Eclipse Relic
+		Tooltip: ""
+	}
+
+	PantheonTrophy: {
+		DisplayName: Keeper of the Eclipse Trophy
+		Tooltip: ""
+	}
+
+	SoulOfTheInfernalPantheon: {
+		DisplayName: Soul of the Infernal Pantheon
+		Tooltip:
+			'''
+			+20% damage, +10% critical strike chance
+			+80 life and 2 additional minions
+			'''
+	}
+
+	EclipseScepter: {
+		DisplayName: Eclipse Scepter
+		Tooltip: Casts a stream of stellar fire
+	}
 }

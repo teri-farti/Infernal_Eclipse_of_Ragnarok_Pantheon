@@ -1,7 +1,33 @@
-using Terraria.ModLoader;
-
 namespace IEoRP.Core;
 
 public sealed class IEoRP : Mod
 {
+    public override void PostSetupContent()
+    {
+        CrossModRefs.Resolve(this);
+        foreach (int type in PantheonProgressionSystem.BossTypes) {
+            CrossModRefs.Engine.Call("RegisterPhase", type,
+                (Func<NPC, (int, Rectangle, int, bool)>)(n => ((Encounter)n.ModNPC).State));
+            CrossModRefs.Engine.Call("RegisterRecovery", type,
+                (Action<NPC>)(n => ((Encounter)n.ModNPC).Recover()));
+        }
+        CrossModRefs.Engine.Call("RegisterTelegraph", ProjectileType<EclipseBolt>());
+        CrossModRefs.Engine.Call("RegisterReset", (Action)PantheonProgressionSystem.Cancel);
+        PantheonChecklistSystem.RegisterBosses(this);
+    }
+
+    public override object Call(params object[] args) => ModCallRouter.Call(args);
+
+    public override void HandlePacket(BinaryReader reader, int whoAmI)
+    {
+        byte tier = reader.ReadByte();
+        if (Main.netMode != NetmodeID.Server || tier > 3 || (uint)whoAmI >= Main.maxPlayers) return;
+        PantheonProgressionSystem.Request(Main.player[whoAmI], tier);
+    }
+
+    public override void Unload()
+    {
+        CrossModRefs.Clear();
+        PantheonProgressionSystem.Cancel();
+    }
 }

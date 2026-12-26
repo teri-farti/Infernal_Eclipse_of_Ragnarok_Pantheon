@@ -1,5 +1,6 @@
 namespace IEoRP.UI;
 
-internal sealed class AnchorTrialHUD
+internal static class AnchorTrialHUD
 {
+    internal static object State => AnchorTelemetry.Read();
 }

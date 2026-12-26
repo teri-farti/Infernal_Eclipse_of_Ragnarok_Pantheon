@@ -1,0 +1,17 @@
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using Microsoft.Xna.Framework;
+global using Microsoft.Xna.Framework.Graphics;
+global using Terraria;
+global using Terraria.ID;
+global using Terraria.ModLoader;
+global using Terraria.GameContent;
+global using Terraria.GameContent.ItemDropRules;
+global using Terraria.Localization;
+global using IEoRP.Core;
+global using IEoRP.Common.Systems;
+global using IEoRP.Content.Items;
+global using IEoRP.Content.NPCs;
+global using static Terraria.ModLoader.ModContent;

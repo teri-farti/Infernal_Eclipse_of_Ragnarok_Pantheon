@@ -1,0 +1,5 @@
+displayName = Infernal Eclipse dedicated server tests
+author = Infernal Eclipse
+version = 1.0
+modReferences = IEoOC, IEoRP
+buildIgnore = *.csproj, bin/*, obj/*

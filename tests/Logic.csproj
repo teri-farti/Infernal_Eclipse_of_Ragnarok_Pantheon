@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="EncounterQA/**/*.cs" />
     <Compile Include="../mods/IEoOC/Multiplayer/QuarantineWindow.cs" />
     <Compile Include="../mods/IEoOC/Rebalance/Core/BalanceMath.cs" />
     <Compile Include="../mods/IEoOC/Compatibility/WorldGen/ReservationMap.cs" />

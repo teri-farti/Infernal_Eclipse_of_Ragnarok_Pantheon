@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <BuildMod Condition="'$(RunEncounterTests)' != 'true'">false</BuildMod>
+  </PropertyGroup>
+</Project>

@@ -1,5 +1,6 @@
 namespace IEoRP.UI;
 
-internal sealed class ClassStatsTabUI
+internal static class ClassStatsTabUI
 {
+    internal static object State(Player player) => ClassDamageConverterSystem.Resolve(player, player.HeldItem);
 }
