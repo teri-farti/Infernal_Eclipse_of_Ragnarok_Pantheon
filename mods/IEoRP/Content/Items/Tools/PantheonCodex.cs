@@ -12,7 +12,10 @@ public sealed class PantheonCodex : ModItem
     }
     public override bool? UseItem(Player player)
     {
-        if (!Main.dedServ && player.whoAmI == Main.myPlayer) UI.PantheonCodexUI.Toggle();
+        if (!Main.dedServ && player.whoAmI == Main.myPlayer) {
+            PantheonAudio.Play(PantheonAudio.Codex);
+            UI.PantheonCodexUI.Toggle(itemUse: true);
+        }
         return true;
     }
     public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.Book)

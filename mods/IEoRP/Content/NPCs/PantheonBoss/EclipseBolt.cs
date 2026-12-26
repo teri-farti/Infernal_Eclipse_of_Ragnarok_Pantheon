@@ -4,6 +4,7 @@ public sealed class EclipseBolt : ModProjectile
 {
     private const int Lifetime = 220;
     private const int Warning = 35;
+    private bool announced;
     public override string Texture => "IEoRP/Assets/Boss/EclipseBolt";
 
     public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1960;
@@ -29,6 +30,11 @@ public sealed class EclipseBolt : ModProjectile
         int owner = (int)Projectile.ai[2] - 1;
         if (Main.netMode != NetmodeID.MultiplayerClient && ((uint)owner >= Main.maxNPCs ||
             !Main.npc[owner].active || Main.npc[owner].ModNPC is not Encounter)) { Projectile.Kill(); return; }
+        if (!Main.dedServ && !announced && Projectile.timeLeft > Lifetime - Warning &&
+            (uint)owner < Main.maxNPCs && Main.npc[owner] is { active: true, ModNPC: Encounter encounter }) {
+            announced = true;
+            encounter.WarnVolley();
+        }
         if (Projectile.timeLeft <= Lifetime - Warning)
             Projectile.velocity = Projectile.ai[0].ToRotationVector2() * Projectile.ai[1];
     }

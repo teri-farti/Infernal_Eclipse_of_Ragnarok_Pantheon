@@ -24,7 +24,7 @@ internal static class PantheonChecklistUI
             var source = Sources[i];
             bool active = rows.TryGetValue(source.Mod, out var r);
             int x = 20 + i % 2 * 352, y = 151 + i / 2 * 45;
-            bool hot = ui.Hover(x, y, 344, 41);
+            bool hot = ui.HoverControl(x, y, 344, 41);
             ui.Fill(x, y, 344, 41, Color.White * (hot ? .14f : .047f));
             ui.Fill(x, y, 3, 41, r.Won ? EclipsePanel.Accent : EclipsePanel.Muted * .2f);
             int item = r.Trophy > 0 ? r.Trophy : source.Seal;

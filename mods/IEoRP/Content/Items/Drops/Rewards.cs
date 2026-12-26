@@ -68,6 +68,7 @@ public sealed class EclipseScepter : ModItem
     public override void SetDefaults()
     {
         Item.DefaultToMagicWeapon(ProjectileID.NebulaBlaze1, 6, 18f, true);
+        if (!Main.dedServ && Terraria.Audio.SoundEngine.IsAudioSupported) Item.UseSound = PantheonAudio.Pulse;
         Item.damage = 1800;
         Item.knockBack = 5f;
         Item.mana = 8;

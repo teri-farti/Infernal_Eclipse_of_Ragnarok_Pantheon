@@ -1,0 +1,73 @@
+using Microsoft.Xna.Framework.Audio;
+using Terraria.Audio;
+
+namespace IEoRP.Common.Systems;
+
+internal static class PantheonAudio
+{
+    internal const string Menu = "IEoRP/Assets/Music/PantheonMenu";
+    internal const string Dawn = "IEoRP/Assets/Music/PantheonBossPhase1";
+    internal const string Totality = "IEoRP/Assets/Music/PantheonBossPhase2";
+    internal const string Trial = "IEoRP/Assets/Music/AnchorTrialTheme";
+
+    internal static readonly SoundStyle Wave = new("IEoRP/Assets/Sounds/TrialWaveStart") { Volume = .72f };
+    internal static readonly SoundStyle Victory = new("IEoRP/Assets/Sounds/TrialComplete") { Volume = .68f };
+    internal static readonly SoundStyle Failure = new("IEoRP/Assets/Sounds/TrialFailed") { Volume = .55f };
+    internal static readonly SoundStyle Roar = new("IEoRP/Assets/Sounds/PantheonBossRoar") { Volume = .74f };
+    internal static readonly SoundStyle Warning = new("IEoRP/Assets/Sounds/EclipseTelegraph") { Volume = .74f, MaxInstances = 2 };
+    internal static readonly SoundStyle Fracture = new("IEoRP/Assets/Sounds/PhaseFracture") { Volume = .78f };
+    internal static readonly SoundStyle Collapse = new("IEoRP/Assets/Sounds/PantheonCollapse") { Volume = .78f };
+    internal static readonly SoundStyle Codex = new("IEoRP/Assets/Sounds/CodexUse") { Volume = .38f };
+    internal static readonly SoundStyle Pulse = new("IEoRP/Assets/Sounds/EclipsePulse") { Volume = .34f, PitchVariance = .08f, MaxInstances = 3 };
+    internal static readonly SoundStyle Awaken = new("IEoRP/Assets/Sounds/PantheonAwaken") { Volume = .66f };
+
+    internal static void Register()
+    {
+        if (Main.dedServ) return;
+        if (!SoundEngine.IsAudioSupported) return;
+        foreach (var cue in new[] { Wave, Victory, Failure, Roar, Warning, Fracture, Collapse, Awaken })
+            CrossModRefs.Engine.Call("RegisterTelegraphSound", cue);
+    }
+
+    internal static bool Nearby(NPC n, Player player) => n.target == player.whoAmI ||
+        Vector2.DistanceSquared(player.Center, n.Center) < 2800 * 2800;
+
+    internal static void Play(in SoundStyle cue, Vector2? position = null)
+    {
+        if (Main.dedServ) return;
+        if (!SoundEngine.IsAudioSupported || SoundEngine.SoundPlayer == null || Main.gameMenu) return;
+        try { SoundEngine.PlaySound(cue, position); }
+        catch (NoAudioHardwareException) { }
+    }
+
+    internal static int Slot(string path, int fallback = -1)
+    {
+        if (Main.dedServ || !SoundEngine.IsAudioSupported) return fallback;
+        int slot = MusicLoader.GetMusicSlot(path);
+        return slot > 0 ? slot : fallback;
+    }
+}
+
+// Let tML handle crossfades, resource packs, music boxes and equal-priority
+// NPC music. This scene owns only nearby Pantheon encounters.
+[Autoload(Side = ModSide.Client)]
+public sealed class PantheonMusicScene : ModSceneEffect
+{
+    private int track = -1;
+    public override int Music => track;
+    public override SceneEffectPriority Priority => SceneEffectPriority.BossHigh;
+    public override float GetWeight(Player player) => .95f;
+
+    public override bool IsSceneEffectActive(Player player)
+    {
+        if (Main.dedServ || Main.gameMenu || !SoundEngine.IsAudioSupported || player.whoAmI != Main.myPlayer) return false;
+        track = -1;
+        foreach (var n in Main.ActiveNPCs) {
+            if (n.ModNPC is not Encounter || n.life <= 0 || !PantheonAudio.Nearby(n, player)) continue;
+            track = PantheonAudio.Slot(n.ModNPC is not PantheonBoss ? PantheonAudio.Trial :
+                n.ai[0] >= 3 ? PantheonAudio.Totality : PantheonAudio.Dawn);
+            break;
+        }
+        return track > 0;
+    }
+}

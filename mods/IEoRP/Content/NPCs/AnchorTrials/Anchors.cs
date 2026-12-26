@@ -33,11 +33,14 @@ public sealed class AnchorTelemetry : ModPlayer
 
     internal readonly List<TagCompound> History = new();
 
-    internal static void Stop(bool won = false)
+    internal static void Stop(bool won = false, bool silent = false)
     {
         if (slot < 0) return;
+        int slotBeforeStop = slot;
         slot = -1;
         if (Main.dedServ || elapsed == 0 || !Main.LocalPlayer.active) return;
+        if (!silent && PantheonAudio.Nearby(Main.npc[slotBeforeStop], Main.LocalPlayer))
+            PantheonAudio.Play(won ? PantheonAudio.Victory : PantheonAudio.Failure);
         if (won) remaining = 0;
         var history = Main.LocalPlayer.GetModPlayer<AnchorTelemetry>().History;
         history.Insert(0, new TagCompound {

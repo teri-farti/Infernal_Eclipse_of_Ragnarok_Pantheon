@@ -5,6 +5,7 @@ public sealed class IEoRP : Mod
     public override void PostSetupContent()
     {
         CrossModRefs.Resolve(this);
+        PantheonAudio.Register();
         foreach (int type in PantheonProgressionSystem.BossTypes) {
             CrossModRefs.Engine.Call("RegisterPhase", type,
                 (Func<NPC, (int, Rectangle, int, bool)>)(n => ((Encounter)n.ModNPC).State));

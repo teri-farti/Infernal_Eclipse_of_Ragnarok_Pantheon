@@ -3,6 +3,9 @@ namespace IEoRP.Content.NPCs;
 public abstract class Encounter : ModNPC
 {
     protected abstract int Tier { get; }
+    private int announcedPhase, previousClock;
+    private uint? lastVolley;
+    private bool collapsed;
     private int Phase => (int)NPC.ai[0];
     private int Clock => (int)NPC.ai[1];
     private Vector2 Center => new(NPC.ai[2], NPC.ai[3]);
@@ -81,6 +84,7 @@ public abstract class Encounter : ModNPC
         var goal = Clock < 90 ? Center - new Vector2(0, 320) : point + new Vector2(orbit.X * 380, -250 + orbit.Y * 110);
         int period = Period;
         int beat = Clock % (period * 4);
+        if (!Main.dedServ) UpdateCues(beat, period);
         if (pattern == 3 && beat == 0 && Clock > 90) {
             NPC.velocity = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitY) * (Tier == 0 ? 28 : 18);
             NPC.netUpdate = true;
@@ -116,6 +120,43 @@ public abstract class Encounter : ModNPC
                 Fire(target.Center - a.ToRotationVector2() * 440, a, speed);
             }
         }
+    }
+
+    private void UpdateCues(int beat, int period)
+    {
+        bool nearby = PantheonAudio.Nearby(NPC, Main.LocalPlayer);
+        if (announcedPhase != Phase) {
+            // A late join or snapshot must not replay the full entrance.
+            if (nearby && (announcedPhase != 0 || Clock <= 8)) {
+                if (Tier != 0) PantheonAudio.Play(PantheonAudio.Wave with { Pitch = (Phase - 1) * .1f });
+                else PantheonAudio.Play(Phase == 1 ? PantheonAudio.Awaken : PantheonAudio.Fracture);
+            }
+            announcedPhase = Phase;
+            previousClock = Clock;
+        }
+        if (nearby && previousClock < 52 && Clock >= 52 && Clock < 90 && Tier == 0 && Phase == 1)
+            PantheonAudio.Play(PantheonAudio.Roar, NPC.Center);
+        if (nearby && Pattern == 3 && Clock > 90 && beat == period * 4 - 35)
+            PantheonAudio.Play(PantheonAudio.Warning with { Pitch = .36f });
+        previousClock = Clock;
+    }
+
+    internal void WarnVolley()
+    {
+        if (Main.dedServ) return;
+        uint now = Main.GameUpdateCount;
+        if (lastVolley is uint last && unchecked(now - last) < 6 || !PantheonAudio.Nearby(NPC, Main.LocalPlayer)) return;
+        lastVolley = now;
+        PantheonAudio.Play(PantheonAudio.Warning);
+    }
+
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        if (Main.dedServ) return;
+        if (NPC.life > 0 || collapsed) return;
+        collapsed = true;
+        if (Tier != 0) AnchorTelemetry.Stop(true);
+        else if (PantheonAudio.Nearby(NPC, Main.LocalPlayer)) PantheonAudio.Play(PantheonAudio.Collapse);
     }
 
     private void Ring(int count, float angle, float speed)

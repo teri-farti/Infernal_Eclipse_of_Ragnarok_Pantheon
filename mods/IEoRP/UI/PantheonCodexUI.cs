@@ -10,9 +10,11 @@ public sealed class PantheonCodexUI : ModSystem
     private static bool open;
     private static int tab;
     private static readonly string[] Labels = ["Checklist", "Converter", "Trials"];
-    internal static void Toggle()
+    internal static void Toggle(bool itemUse = false)
     {
         open = !open;
+        if (!EclipsePanel.Cue(open ? "CodexOpen" : "CodexClose") && !itemUse)
+            PantheonAudio.Play(PantheonAudio.Codex with { Pitch = open ? 0 : -.22f });
         if (open) {
             Main.playerInventory = false;
             PantheonChecklistUI.Refresh();
@@ -24,11 +26,11 @@ public sealed class PantheonCodexUI : ModSystem
 
     public override void UpdateUI(GameTime gameTime)
     {
-        if (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen || Main.LocalPlayer.dead || Main.playerInventory) open = false;
+        if (open && (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen || Main.LocalPlayer.dead || Main.playerInventory)) Toggle();
         if (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen || Main.drawingPlayerChat ||
             Main.editSign || Main.editChest || Main.LocalPlayer.dead) return;
         if (toggle.JustPressed) Toggle();
-        if (Main.keyState.IsKeyDown(Keys.Escape)) open = false;
+        if (open && Main.keyState.IsKeyDown(Keys.Escape)) Toggle();
         if (open && new EclipsePanel(736, 514).Hover(0, 0, 736, 514)) Main.LocalPlayer.mouseInterface = true;
     }
 
@@ -48,7 +50,7 @@ public sealed class PantheonCodexUI : ModSystem
         ui.Frame(736, 514, .99f);
         ui.Icon("IEoRP/Assets/Items/PantheonCodex", 20, 12, 36);
         ui.Label(Text("Items.PantheonCodex.DisplayName"), 68, 16, 580, EclipsePanel.Accent, 1.08f);
-        if (ui.Button("×", 678, 12, 38, 34)) open = false;
+        if (ui.Button("×", 678, 12, 38, 34)) { Toggle(); return true; }
         for (int i = 0; i < 3; i++)
             if (ui.Button(Text(Labels[i]), 20 + i * 234, 60, 228, 44, tab == i, "IEoRP/Assets/UI/" + Labels[i])) tab = i;
         switch (tab) {

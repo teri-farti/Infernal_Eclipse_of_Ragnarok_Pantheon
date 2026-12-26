@@ -22,7 +22,7 @@ public sealed class PantheonProgressionSystem : ModSystem
     internal static void Cancel()
     {
         pending = null;
-        AnchorTelemetry.Stop();
+        AnchorTelemetry.Stop(silent: true);
     }
 
     internal static bool Available(int tier)
@@ -46,7 +46,7 @@ public sealed class PantheonProgressionSystem : ModSystem
         if (!(tier == 0 ? player.HeldItem.type == Summons[0] : player.HasItem(Summons[tier])) || !Available(tier)) return;
         next = Environment.TickCount64 + 2000;
         if (tier == 0 && !firstSummon) {
-            pending = (player, (Task<bool>)CrossModRefs.Engine.Call("Snapshot", "PantheonEclipseCore"));
+            pending = (player, (Task<bool>)CrossModRefs.Engine.Call("Snapshot", "PantheonEclipseCore", player.whoAmI));
             return;
         }
         Spawn(player, tier);

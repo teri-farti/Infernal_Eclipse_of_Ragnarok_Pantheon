@@ -4,6 +4,21 @@ namespace IEoRP.Common.Systems;
 
 public sealed class PantheonChecklistSystem : ModSystem
 {
+    private int? previousUnlocks;
+    public override void OnWorldUnload() => previousUnlocks = null;
+
+    public override void PostUpdateEverything()
+    {
+        if (Main.dedServ) return;
+        if (Main.gameMenu || !Main.LocalPlayer.active || Main.GameUpdateCount % 15 != 0) return;
+        int unlocked = (NPC.downedBoss3 ? 1 : 0) | (NPC.downedPlantBoss ? 2 : 0) |
+            (NPC.downedAncientCultist ? 4 : 0) | (NPC.downedMoonlord ? 8 : 0);
+        for (int i = 0; i < CrossModRefs.Active.Count; i++)
+            if (PantheonProgressionSystem.Defeated.Contains(CrossModRefs.Active[i].Mod)) unlocked |= 16 << i;
+        if (previousUnlocks is int old && (unlocked & ~old) != 0) EclipsePanel.Cue("TierUnlock");
+        previousUnlocks = unlocked;
+    }
+
     internal static IEnumerable<(string Mod, int Trophy, int Seal, bool HasTrophy, bool HasSeal, bool Defeated)> Rows(Player player)
     {
         var owned = new HashSet<int>();

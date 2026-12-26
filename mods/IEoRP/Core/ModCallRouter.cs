@@ -7,6 +7,7 @@ internal static class ModCallRouter
         ["Checklist", Player player] => PantheonChecklistSystem.Rows(player).ToArray(),
         ["OpenRecipe", int item] => PantheonChecklistSystem.Open(item),
         ["Trial"] => AnchorTelemetry.Read(),
+        ["MenuMusic"] => PantheonAudio.Slot(PantheonAudio.Menu),
         ["ClassStats", Player player, Item item] => ClassDamageConverterSystem.Resolve(player, item),
         ["Downed", int tier] when tier is >= 0 and <= 3 => PantheonProgressionSystem.Downed(tier),
         ["RegisterElement", Func<Item, string> source] => ClassDamageConverterSystem.Register(source),
