@@ -1,5 +1,6 @@
 namespace IEoOC.Diagnostics;
 
-internal sealed class PauseMenuReportButton
+internal static class PauseMenuReportButton
 {
+    internal static string Click() => BugReportExporter.Export();
 }

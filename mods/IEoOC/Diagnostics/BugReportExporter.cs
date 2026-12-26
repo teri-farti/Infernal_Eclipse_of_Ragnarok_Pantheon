@@ -1,5 +1,39 @@
+using System.IO.Compression;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json;
+
 namespace IEoOC.Diagnostics;
 
-internal sealed class BugReportExporter
+internal static class BugReportExporter
 {
+    internal static Func<string> Audit = () => "";
+    internal static string GenerationLog = "";
+
+    internal static string Export()
+    {
+        string path = Path.Combine(Main.SavePath, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.zip");
+        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        void Add(string name, string contents)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+            string clean = Regex.Replace(contents, @"(?i)([/\\](?:users|home)[/\\]+)[^/\\\r\n]+", "$1<USER>");
+            if (!string.IsNullOrWhiteSpace(Environment.UserName))
+                clean = Regex.Replace(clean, @"(?i)(?<![\w])" + Regex.Escape(Environment.UserName) + @"(?![\w])", "<USER>");
+            writer.Write(clean);
+        }
+        Add("IEoOC_Diagnostics.log", Read(DiagnosticsLogger.FileName));
+        Add("WorldGen.log", Read(GenerationLog));
+        Add("worldaudit.txt", Audit());
+        Add("diff.txt", DiffCommand.Last);
+        Add("environment.txt", $"{ModLoader.versionedName}\n{RuntimeInformation.OSDescription}\n" +
+            $"{RuntimeInformation.FrameworkDescription}\n{RebalanceConfig.Current.Balance}");
+        Add("mods.txt", string.Join("\n", ModLoader.Mods.Select(m =>
+            $"{m.Name} {m.Version} {DiffCommand.Hashes.GetValueOrDefault(m.Name)}")));
+        foreach (var cfg in DiffCommand.Configs)
+            Add($"configs/{cfg.Mod.Name}_{cfg.Name}.json", JsonConvert.SerializeObject(cfg, Formatting.Indented));
+        return path;
+    }
+
+    private static string Read(string path) => File.Exists(path) ? File.ReadAllText(path) : "";
 }

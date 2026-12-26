@@ -1,6 +1,6 @@
 namespace IEoOC.Core;
 
-internal enum Op : byte { Join, Snapshot, Diff, Result, Reset }
+internal enum Op : byte { Join, Snapshot, Diff, Result, Reset, Unstuck, Release, Denied }
 
 public sealed class IEoOC : Mod
 {
@@ -11,6 +11,7 @@ public sealed class IEoOC : Mod
 
     public override void Load()
     {
+        SafeBootGuard.Start();
         SafeDetourManager.Add("PacketQuarantine", PacketQuarantineManager.Install);
         SafeDetourManager.Add("CoopIFrames", CoopIFramesArbiter.Install);
     }
@@ -19,6 +20,12 @@ public sealed class IEoOC : Mod
     {
         ClientSideSyncGuard.Audit();
         DiffCommand.Cache();
+        WorldSnapshotManager.Install();
+        if (!Main.dedServ && !SafeBootGuard.Safe) {
+            SafeDetourManager.Add("VisualBudget", VisualNoiseBudgetSystem.Install);
+            ShaderTextureWarmup.Start();
+        }
+        SafeBootGuard.Ready();
     }
 
     public override object Call(params object[] args) => ModCallRouter.Call(args);
@@ -36,6 +43,8 @@ public sealed class IEoOC : Mod
         if (Main.netMode == NetmodeID.MultiplayerClient) {
             switch (op) {
                 case Op.Snapshot: BossReconnectResync.Receive(reader); break;
+                case Op.Release: UnstuckFightManager.Release(); break;
+                case Op.Denied: Main.NewText(DiffCommand.Text("Denied")); break;
                 case Op.Result: DiffCommand.Receive(reader); break;
             }
             return;
@@ -49,12 +58,19 @@ public sealed class IEoOC : Mod
         switch (op) {
             case Op.Join: BossReconnectResync.Send(whoAmI); break;
             case Op.Diff: DiffCommand.Send(whoAmI); break;
+            case Op.Unstuck when Host(whoAmI): UnstuckFightManager.Run(whoAmI); break;
             case Op.Reset when Host(whoAmI): ModCallRouter.Reset(); break;
+            case Op.Unstuck or Op.Reset: Packet(Op.Denied).Send(whoAmI); break;
         }
     }
 
     public override void Unload()
     {
+        MiniProfilerSystem.Stop();
+        ShaderTextureWarmup.Stop();
+        SafeBootGuard.Detach();
+        UnstuckFightManager.Resetters.Clear();
+        UnkillableBossDetector.Recover.Clear();
         SafeDetourManager.Clear();
         requests.Clear();
         DiffCommand.Clear();

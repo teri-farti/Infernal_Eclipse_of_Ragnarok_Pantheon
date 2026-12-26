@@ -1,4 +1,8 @@
 global using System;
+global using IEoOC.Protection;
+global using IEoOC.Optimization;
+global using IEoOC.Rebalance;
+global using IEoOC.Diagnostics;
 global using System.Collections.Generic;
 global using System.IO;
 global using System.Linq;

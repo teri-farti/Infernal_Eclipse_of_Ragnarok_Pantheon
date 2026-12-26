@@ -4,6 +4,18 @@ internal static class ModCallRouter
 {
     internal static object Call(object[] args) => args switch {
         ["Version"] => 1,
+        ["Snapshot", string reason] => WorldSnapshotManager.Capture(reason),
+        ["SafeBoot"] => SafeBootGuard.Safe,
+        ["BootState"] => SafeBootModalUI.State,
+        ["Report"] => BugReportExporter.Export(),
+        ["Profile"] => RebalanceConfig.Current.Balance.ToString(),
+        ["SoftCap", float bonus] => BalanceRules.Cap(bonus),
+        ["CappedDamage", Item item, float bonus] => WeaponBalance.Applies(item) ? BalanceRules.Cap(bonus) : bonus,
+        ["RegisterRecovery", int type, Action<NPC> reset] => UnkillableBossDetector.Recover.TryAdd(type, reset),
+        ["RegisterReset", Action reset] => RegisterReset(reset),
+        ["Profiler"] => MiniProfilerHUD.Top.ToArray(),
+        ["AllowParticle", Vector2 point] => VisualNoiseBudgetSystem.AllowVisual(point),
+        ["UpdateDecorativeTileEntity", Vector2 point] => VisualNoiseBudgetSystem.UpdateDecoration(point),
         ["RegisterTelegraph", int id] when id > 0 => PrioritySyncQueue.Telegraphs.Add(id),
         ["RegisterPhase", int type, Func<NPC, (int, Rectangle, int, bool)> provider] when type > 0 =>
             BossReconnectResync.Providers.TryAdd(type, provider),
@@ -14,6 +26,12 @@ internal static class ModCallRouter
         ["ResetQuarantine"] => Reset(),
         _ => false
     };
+
+    private static bool RegisterReset(Action action)
+    {
+        UnstuckFightManager.Resetters.Add(action);
+        return true;
+    }
 
     internal static bool Reset()
     {

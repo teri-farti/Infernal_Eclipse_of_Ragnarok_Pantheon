@@ -1,8 +1,218 @@
-{
-  "DisplayName": "Infernal Eclipse of Optimization & Compatibility",
-  "Help": "/ieooc diff | reset",
-  "Reset": "Packet quarantine cleared.",
-  "Allowed": "Allowed local extension: {0}",
-  "Mismatch": "{0} • client {1} • server {2}",
-  "Count": "Differences: {0}"
+DisplayName: Infernal Eclipse of Optimization & Compatibility
+Help: /ieooc diff | reset | perf | report | unstuck
+Reset: Packet quarantine cleared.
+Allowed: Allowed local extension: {0}
+Mismatch: "{0} • client {1} • server {2}"
+Disabled: Unavailable on this host or in Safe Boot.
+Cap: Capped: +{0}% → +{1}%
+Sample: "{0}: update {1:F2} ms, draw {2:F2} ms, projectiles {3}"
+PerfOn: Profiler enabled. Run /ieooc perf again to show results and stop.
+PerfOff: Profiler stopped.
+Report: Report saved to {0}
+Failed: Operation failed. See IEoOC_Diagnostics.log.
+Recover: "{0} returned to the arena."
+Released: Encounter cancelled. Controls restored.
+Denied: Only the host or server console can do this.
+Count: Differences: {0}
+
+Configs: {
+	CompatibilityConfig: {
+		DisplayName: Compatibility Config
+
+		Quarantine: {
+			Label: Quarantine
+			Tooltip: ""
+		}
+
+		ErrorThreshold: {
+			Label: Error Threshold
+			Tooltip: ""
+		}
+
+		WindowSeconds: {
+			Label: Window Seconds
+			Tooltip: ""
+		}
+
+		TimeoutSeconds: {
+			Label: Timeout Seconds
+			Tooltip: ""
+		}
+
+		SyncBudget: {
+			Label: Sync Budget
+			Tooltip: ""
+		}
+
+		PrioritySync: {
+			Label: Priority Sync
+			Tooltip: ""
+		}
+
+		Reconnect: {
+			Label: Reconnect
+			Tooltip: ""
+		}
+
+		SplitSummonCooldowns: {
+			Label: Split Summon Cooldowns
+			Tooltip: ""
+		}
+
+		SplitOtherCooldowns: {
+			Label: Split Other Cooldowns
+			Tooltip: ""
+		}
+	}
+
+	OptimizationConfig: {
+		DisplayName: Optimization Config
+
+		VisualBudget: {
+			Label: Visual Budget
+			Tooltip: ""
+		}
+
+		DensityThreshold: {
+			Label: Density Threshold
+			Tooltip: ""
+		}
+
+		OpacityFloor: {
+			Label: Opacity Floor
+			Tooltip: ""
+		}
+
+		Warmup: {
+			Label: Warmup
+			Tooltip: ""
+		}
+
+		WarmupMs: {
+			Label: Warmup Ms
+			Tooltip: ""
+		}
+
+		TextureLimit: {
+			Label: Texture Limit
+			Tooltip: ""
+		}
+	}
+
+	RebalanceConfig: {
+		DisplayName: Rebalance Config
+
+		Balance: {
+			Label: Balance
+			Tooltip: ""
+		}
+
+		Bosses: {
+			Label: Bosses
+			Tooltip: ""
+		}
+
+		Enemies: {
+			Label: Enemies
+			Tooltip: ""
+		}
+
+		Weapons: {
+			Label: Weapons
+			Tooltip: ""
+		}
+
+		Armor: {
+			Label: Armor
+			Tooltip: ""
+		}
+
+		Accessories: {
+			Label: Accessories
+			Tooltip: ""
+		}
+
+		BossLife: {
+			Label: Boss Life
+			Tooltip: ""
+		}
+
+		EnemyLife: {
+			Label: Enemy Life
+			Tooltip: ""
+		}
+
+		DamageKnee: {
+			Label: Damage Knee
+			Tooltip: ""
+		}
+
+		ArmorFactor: {
+			Label: Armor Factor
+			Tooltip: ""
+		}
+
+		AccessoryFactor: {
+			Label: Accessory Factor
+			Tooltip: ""
+		}
+	}
+
+	Profile: {
+		Tooltip: ""
+
+		PantheonStandard: {
+			Label: Pantheon Standard
+			Tooltip: ""
+		}
+
+		TrueInfernal: {
+			Label: True Infernal
+			Tooltip: ""
+		}
+
+		RelaxedCrossmod: {
+			Label: Relaxed Crossmod
+			Tooltip: ""
+		}
+
+		Custom: {
+			Label: Custom
+			Tooltip: ""
+		}
+	}
+
+	WorldProtectionConfig: {
+		DisplayName: World Protection Config
+
+		Snapshots: {
+			Label: Snapshots
+			Tooltip: ""
+		}
+
+		StuckSeconds: {
+			Label: Stuck Seconds
+			Tooltip: ""
+		}
+
+		RecoverBosses: {
+			Label: Recover Bosses
+			Tooltip: ""
+		}
+
+		ProtectStructures: {
+			Label: Protect Structures
+			Tooltip: ""
+		}
+
+		SmoothSeams: {
+			Label: Smooth Seams
+			Tooltip: ""
+		}
+
+		ChestGuard: {
+			Label: Chest Guard
+			Tooltip: ""
+		}
+	}
 }

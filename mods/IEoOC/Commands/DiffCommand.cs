@@ -20,6 +20,12 @@ public sealed class DiffCommand : ModCommand
     public override void Action(CommandCaller caller, string input, string[] args)
     {
         switch (args.FirstOrDefault()?.ToLowerInvariant()) {
+            case "unstuck": UnstuckCommand.Run(caller); break;
+            case "perf": PerfCommand.Run(caller); break;
+            case "report":
+                try { caller.Reply(Text("Report", BugReportExporter.Export())); }
+                catch (Exception ex) { DiagnosticsLogger.Write(ex.ToString()); caller.Reply(Text("Failed")); }
+                break;
             case "diff":
                 if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Diff).Send();
                 else foreach (var row in Manifest()) caller.Reply($"{row.Key} {row.Value}");
@@ -71,7 +77,7 @@ public sealed class DiffCommand : ModCommand
         foreach (var cfg in Configs.Where(c => c.Mode == ConfigScope.ServerSide))
             rows["config/" + cfg.FullName] = Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cfg))));
-        foreach (string name in SafeDetourManager.Active) rows["patch/" + name] = "on";
+        foreach (string name in SafeDetourManager.Active.Where(n => n != "VisualBudget")) rows["patch/" + name] = "on";
         var config = CompatibilityConfig.Current;
         rows["patch/PrioritySync"] = config.PrioritySync.ToString();
         rows["patch/Reconnect"] = config.Reconnect.ToString();

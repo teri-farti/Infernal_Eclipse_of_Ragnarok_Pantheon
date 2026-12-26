@@ -1,4 +1,5 @@
 using System;
+using IEoOC.Rebalance;
 using IEoOC.Multiplayer;
 
 static void Check(bool ok, string detail)
@@ -16,3 +17,7 @@ Check(Error(602) == 0 && Error(603) == 1603, "backoff");
 window.Reset(5);
 Check(!window.Blocked(key, 604), "manual reset");
 Console.WriteLine("QuarantineWindow OK");
+Check(Math.Abs(BalanceMath.Cap(.42f, .21f) - .28f) < .00001, "cap");
+Check(BalanceMath.Cap(-.3f, .21f) == -.3f && BalanceMath.Cap(.21f, .21f) == .21f, "knee");
+Check(BalanceMath.Scale(int.MaxValue, 5) > 0 && BalanceMath.Scale(5, 1) == 5, "safe scaling");
+Console.WriteLine("Balance OK");

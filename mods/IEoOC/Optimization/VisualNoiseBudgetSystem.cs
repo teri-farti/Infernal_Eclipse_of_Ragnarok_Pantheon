@@ -1,7 +1,102 @@
-using Terraria.ModLoader;
+using Terraria.DataStructures;
 
 namespace IEoOC.Optimization;
 
 public sealed class VisualNoiseBudgetSystem : ModSystem
 {
+    private static float opacity = 1;
+    private static float target = 1;
+    [ThreadStatic] private static bool allied;
+    private static int sequence;
+    private static Rectangle viewport;
+
+    internal static bool Eligible(Projectile p) => p.friendly && !p.hostile && (uint)p.owner < Main.maxPlayers &&
+        Main.player[p.owner].active && !PrioritySyncQueue.Telegraphs.Contains(p.type) &&
+        (p.damage > 0 || p.minion || p.sentry) && (!Main.player[p.owner].hostile || p.owner == Main.myPlayer);
+
+    public override void PostUpdateProjectiles()
+    {
+        if (Main.dedServ || Protection.SafeBootGuard.Safe) return;
+        if (!PrioritySyncQueue.Combat || !OptimizationConfig.Current.VisualBudget) {
+            if (opacity != 1 || target != 1 || !viewport.IsEmpty) Reset();
+            return;
+        }
+        viewport = new Rectangle((int)Main.screenPosition.X - 100, (int)Main.screenPosition.Y - 100,
+            Main.screenWidth + 200, Main.screenHeight + 200);
+        if (Main.GameUpdateCount % 8 == 0) {
+            var points = ProjectileDustPool.RentTrail();
+            var dust = ProjectileDustPool.RentDust();
+            int count = 0, particles = 0, visible = 0;
+            foreach (var p in Main.ActiveProjectiles) points[count++] = p.Center;
+            for (int i = 0; i < Main.maxDustToDraw; i++) if (Main.dust[i].active) dust[particles++] = i;
+            for (int i = 0; i < count; i++) if (Inside(points[i])) visible += 4;
+            for (int i = 0; i < particles; i++) if (Inside(Main.dust[dust[i]].position)) visible++;
+            var cfg = OptimizationConfig.Current;
+            target = Math.Clamp(cfg.DensityThreshold * 4f / Math.Max(1, visible), Math.Clamp(cfg.OpacityFloor, .15f, 1f), 1f);
+            ProjectileDustPool.Return(points, dust);
+        }
+        opacity = MathHelper.Lerp(opacity, target, .09f);
+    }
+
+    private static bool Inside(Vector2 v) => viewport.Contains((int)v.X, (int)v.Y);
+    private static bool Cull(Vector2 v) => allied && opacity < .999f &&
+        (!Inside(v) || unchecked(++sequence * 0x9E3779B9u) / (float)uint.MaxValue > opacity);
+
+    internal static bool AllowVisual(Vector2 position) => !Cull(position);
+    internal static bool UpdateDecoration(Vector2 position) => opacity >= .999f || Inside(position) || Main.GameUpdateCount % 6 == 0;
+
+    internal static Action Install()
+    {
+        On_Projectile.AI += Simulate;
+        On_Projectile.GetAlpha += Colorize;
+        On_Dust.NewDust += DustEffect;
+        On_Gore.NewGore_IEntitySource_Vector2_Vector2_int_float += GoreEffect;
+        On_Lighting.AddLight_int_int_float_float_float += LightingEffect;
+        return () => {
+            On_Projectile.AI -= Simulate;
+            On_Projectile.GetAlpha -= Colorize;
+            On_Dust.NewDust -= DustEffect;
+            On_Gore.NewGore_IEntitySource_Vector2_Vector2_int_float -= GoreEffect;
+            On_Lighting.AddLight_int_int_float_float_float -= LightingEffect;
+        };
+    }
+
+    private static void Simulate(On_Projectile.orig_AI orig, Projectile p)
+    {
+        bool previous = allied;
+        allied = opacity < .999f && Eligible(p);
+        try { orig(p); }
+        finally { allied = previous; }
+    }
+
+    private static Color Colorize(On_Projectile.orig_GetAlpha orig, Projectile p, Color light)
+    {
+        var color = orig(p, light);
+        return opacity < .999f && Eligible(p) ? color * opacity : color;
+    }
+
+    private static int DustEffect(On_Dust.orig_NewDust orig, Vector2 v, int w, int h, int type,
+        float x, float y, int alpha, Color color, float scale) =>
+        Cull(v) ? Main.maxDust : orig(v, w, h, type, x, y, alpha, color, scale);
+
+    private static int GoreEffect(On_Gore.orig_NewGore_IEntitySource_Vector2_Vector2_int_float orig,
+        IEntitySource source, Vector2 v, Vector2 speed, int type, float scale) =>
+        Cull(v) ? Main.maxGore : orig(source, v, speed, type, scale);
+
+    private static void LightingEffect(On_Lighting.orig_AddLight_int_int_float_float_float orig,
+        int x, int y, float r, float g, float b)
+    {
+        if (!allied || UpdateDecoration(new Vector2(x, y) * 16)) orig(x, y, r, g, b);
+    }
+
+    private static void Reset()
+    {
+        ProjectileDustPool.Clear();
+        opacity = target = 1;
+        sequence = 0;
+        viewport = Rectangle.Empty;
+    }
+
+    public override void OnWorldUnload() => Reset();
+    public override void Unload() => Reset();
 }

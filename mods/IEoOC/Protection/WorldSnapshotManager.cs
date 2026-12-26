@@ -1,5 +1,106 @@
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using MonoMod.RuntimeDetour;
+using Terraria.IO;
+
 namespace IEoOC.Protection;
 
-internal sealed class WorldSnapshotManager
+internal static class WorldSnapshotManager
 {
+    private static readonly SemaphoreSlim Writer = new(1);
+    private static readonly object? SaveGate = typeof(WorldFile).GetField("IOLock",
+        BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
+
+    internal static Task<bool> Capture(string reason)
+    {
+        var world = Main.ActiveWorldFileData;
+        if (Main.netMode == NetmodeID.MultiplayerClient || world == null || world.IsCloudSave ||
+            SaveGate == null || string.IsNullOrEmpty(world.Path)) return Task.FromResult(false);
+        string file = world.Path;
+        string folder = Path.Combine(Main.SavePath, "Worlds", "IEoOC_Snapshots", Path.GetFileNameWithoutExtension(file));
+        int keep = Math.Clamp(WorldProtectionConfig.Current.Snapshots, 1, 30);
+        return Task.Run(() => Copy(file, folder, keep, reason));
+    }
+
+    private static (long, DateTime) Stamp(string path)
+    {
+        var f = new FileInfo(path);
+        if (!f.Exists || f.Length == 0) throw new IOException("Missing world file: " + path);
+        return (f.Length, f.LastWriteTimeUtc);
+    }
+
+    private static async Task<bool> Copy(string file, string folder, int keep, string reason)
+    {
+        string[] paths = [file, Path.ChangeExtension(file, ".twld")];
+        string pending = Path.Combine(folder, ".partial-" + Guid.NewGuid().ToString("N"));
+        await Writer.WaitAsync();
+        try {
+            Directory.CreateDirectory(pending);
+            for (int attempt = 0; attempt < 3; attempt++) {
+                (long, DateTime)[] before;
+                // Do not hold tML's TryEnter lock across disk I/O. A concurrent save invalidates the copy.
+                lock (SaveGate!) before = paths.Select(Stamp).ToArray();
+                foreach (var source in paths) {
+                    await using var input = new FileStream(source, FileMode.Open, FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete, 65536, true);
+                    await using var output = File.Create(Path.Combine(pending, Path.GetFileName(source)));
+                    await input.CopyToAsync(output);
+                }
+                lock (SaveGate!)
+                    if (!before.SequenceEqual(paths.Select(Stamp))) continue;
+                File.WriteAllText(Path.Combine(pending, "reason.txt"), reason);
+                Directory.Move(pending, Path.Combine(folder, $"snapshot-{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Guid.NewGuid():N}"));
+                foreach (var old in Directory.GetDirectories(folder, "snapshot-*").OrderDescending().Skip(keep))
+                    if (File.Exists(Path.Combine(old, "reason.txt"))) Directory.Delete(old, true);
+                DiagnosticsLogger.Write("Snapshot completed: " + reason);
+                return true;
+            }
+            throw new IOException("World changed during snapshot");
+        }
+        catch (Exception ex) { DiagnosticsLogger.Write($"Snapshot failed {reason}: {ex}"); return false; }
+        finally {
+            Writer.Release();
+            try { if (Directory.Exists(pending)) Directory.Delete(pending, true); }
+            catch (Exception ex) { DiagnosticsLogger.Write(ex.Message); }
+        }
+    }
+
+    internal static void Install()
+    {
+        if (!ModLoader.TryGetMod("SubworldLibrary", out var library)) return;
+        if (Main.dedServ) {
+            SafeDetourManager.Add("SubworldBackup", () => {
+                var move = library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetMethod("MovePlayerToSubserver",
+                    BindingFlags.NonPublic | BindingFlags.Static, [typeof(int), typeof(ushort)]) ?? throw new MissingMethodException();
+                var hook = new Hook(move, (Action<Action<int, ushort>, int, ushort>)BeforeMove);
+                return hook.Dispose;
+            });
+            return;
+        }
+        SafeDetourManager.Add("SubworldBackup", () => {
+            var target = library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetMethod("BeginEntering",
+                BindingFlags.NonPublic | BindingFlags.Static, [typeof(int)]) ?? throw new MissingMethodException();
+            var hook = new Hook(target, (Action<Action<int>, int>)BeforeEnter);
+            return hook.Dispose;
+        });
+    }
+
+    private static long lastMove;
+    private static void BeforeMove(Action<int, ushort> orig, int peer, ushort index)
+    {
+        long now = Environment.TickCount64;
+        if (index != ushort.MaxValue && now - lastMove > 5000 && BossReconnectResync.CurrentSubworld() == "") {
+            lastMove = now;
+            _ = Capture("Subserver/" + index);
+        }
+        orig(peer, index);
+    }
+
+    private static void BeforeEnter(Action<int> orig, int index)
+    {
+        if (Main.netMode == NetmodeID.SinglePlayer && BossReconnectResync.CurrentSubworld() == "")
+            _ = Capture("Subworld/" + index);
+        orig(index);
+    }
 }

@@ -1,5 +1,6 @@
 namespace IEoOC.Diagnostics;
 
-internal sealed class MiniProfilerHUD
+internal static class MiniProfilerHUD
 {
+    internal static (string Mod, double UpdateMs, double DrawMs, int Projectiles)[] Top = [];
 }
