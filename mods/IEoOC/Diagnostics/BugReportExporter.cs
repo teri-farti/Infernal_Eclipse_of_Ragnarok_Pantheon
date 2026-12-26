@@ -22,6 +22,7 @@ internal static class BugReportExporter
                 clean = Regex.Replace(clean, @"(?i)(?<![\w<])" + Regex.Escape(Environment.UserName) + @"(?![\w])", "<USER>");
             writer.Write(clean);
         }
+        Add("boot.txt", $"Safe Boot = {SafeBootGuard.Safe}\n{SafeBootGuard.Suspect}");
         Add("IEoOC_Diagnostics.log", Read(DiagnosticsLogger.FileName));
         Add("WorldGen.log", Read(GenerationLog));
         Add("worldaudit.txt", Audit());

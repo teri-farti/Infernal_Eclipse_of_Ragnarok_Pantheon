@@ -13,6 +13,7 @@ internal static class ModCallRouter
         ["Report"] => BugReportExporter.Export(),
         ["Profile"] => RebalanceConfig.Current.Balance.ToString(),
         ["SoftCap", float bonus] => BalanceRules.Cap(bonus),
+        ["DamagePreview", Player player, Item item] => WeaponBalance.Preview(player, item),
         ["CappedDamage", Item item, float bonus] => WeaponBalance.Applies(item) ? BalanceRules.Cap(bonus) : bonus,
         ["RegisterRecovery", int type, Action<NPC> reset] => UnkillableBossDetector.Recover.TryAdd(type, reset),
         ["RegisterReset", Action reset] => RegisterReset(reset),

@@ -8,10 +8,15 @@ internal static class ShaderTextureWarmup
 {
     private static readonly Queue<(Mod Mod, string Name, bool Shader)> Work = new();
 
+    private static readonly List<Func<bool>> Pending = new();
+    private static int total;
+    private static string current = "";
+    private static long started;
+
     internal static void Start()
     {
-        if (!OptimizationConfig.Current.Warmup) return;
-        foreach (var mod in ModLoader.Mods.Where(m => m.Name is "IEoRP" or "IEoL" or "Luminance" or "NoxusBoss" or "InfernumMode")) {
+        if (Main.dedServ || !OptimizationConfig.Current.Warmup) return;
+        foreach (var mod in ModLoader.Mods.Where(m => m.Name is "IEoRP" or "Luminance" or "NoxusBoss" or "InfernumMode")) {
             int textures = 0;
             var files = mod.GetFileNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var file in files.OrderByDescending(f => f.EndsWith(".xnb") || f.EndsWith(".fxc"))) {
@@ -24,24 +29,48 @@ internal static class ShaderTextureWarmup
                 Work.Enqueue((mod, file[..file.LastIndexOf('.')], shader));
             }
         }
-        Main.OnPostDraw += Slice;
+        total = Work.Count;
+        started = Environment.TickCount64;
+        if (total > 0) Main.OnPostDraw += Slice;
     }
 
     private static void Slice(GameTime time)
     {
         if (!OptimizationConfig.Current.Warmup) { Stop(); return; }
         if (!Main.gameMenu) return;
+        Pending.RemoveAll(loaded => loaded());
         long at = Stopwatch.GetTimestamp();
         for (int i = 0; i < 4 && Work.TryDequeue(out var job); i++) {
             try {
-                if (job.Shader) job.Mod.Assets.Request<Effect>(job.Name, AssetRequestMode.AsyncLoad);
-                else job.Mod.Assets.Request<Texture2D>(job.Name, AssetRequestMode.AsyncLoad);
+                current = job.Mod.Name;
+                if (job.Shader) Track(job.Mod.Assets.Request<Effect>(job.Name, AssetRequestMode.AsyncLoad));
+                else Track(job.Mod.Assets.Request<Texture2D>(job.Name, AssetRequestMode.AsyncLoad));
             }
             catch (Exception ex) { DiagnosticsLogger.Write("Warmup " + job.Name + ": " + ex.Message); }
             if (Stopwatch.GetElapsedTime(at).TotalMilliseconds >= OptimizationConfig.Current.WarmupMs) break;
         }
-        if (Work.Count == 0) Stop();
+        int done = total - Work.Count - Pending.Count;
+        if (done == total || Environment.TickCount64 - started > 60000) { Stop(); return; }
+        // OnPostDraw runs outside the UI batch and before async transfers.
+        var device = Main.instance.GraphicsDevice;
+        if (!Main.hasFocus || device.GetRenderTargets().Length != 0) return;
+        int w = Math.Min(420, device.Viewport.Width - 24);
+        if (w < 100) return;
+        var ui = new EclipsePanel(12, device.Viewport.Height - 106, 1f);
+        Main.spriteBatch.Begin();
+        try {
+            ui.Fill(0, 0, w, 42, EclipsePanel.Ink * .9f);
+            ui.Label(DiffCommand.Text("Warmup", current, done, total), 10, 5, w - 20, Color.White, .78f);
+            ui.Fill(10, 30, w - 20, 3, Color.White * .15f);
+            ui.Fill(10, 30, (w - 20) * done / total, 3, EclipsePanel.Accent);
+        }
+        finally { Main.spriteBatch.End(); }
     }
 
-    internal static void Stop() { Main.OnPostDraw -= Slice; Work.Clear(); }
+    private static void Track<T>(Asset<T> asset) where T : class
+    {
+        if (!asset.IsLoaded) Pending.Add(() => asset.IsLoaded);
+    }
+
+    internal static void Stop() { Main.OnPostDraw -= Slice; Work.Clear(); Pending.Clear(); }
 }

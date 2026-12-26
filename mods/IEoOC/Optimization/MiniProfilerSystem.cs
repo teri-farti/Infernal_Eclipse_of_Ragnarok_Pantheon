@@ -80,8 +80,11 @@ internal static class MiniProfilerSystem
             s.Draw = s.Update = s.Projectiles = 0;
         }
         frames = 0;
-        foreach (var p in Main.ActiveProjectiles)
+        MiniProfilerHUD.Count = 0;
+        foreach (var p in Main.ActiveProjectiles) {
+            MiniProfilerHUD.Count++;
             if (p.ModProjectile is { } mp && Samples.TryGetValue(mp.Mod.Name, out var s)) s.Projectiles++;
+        }
         MiniProfilerHUD.Top = Samples.OrderByDescending(row => row.Value.AvgDraw + row.Value.AvgUpdate)
             .Take(5).Select(row => (row.Key, row.Value.AvgUpdate, row.Value.AvgDraw, row.Value.Projectiles)).ToArray();
     }
@@ -92,6 +95,7 @@ internal static class MiniProfilerSystem
         while (Hooks.TryPop(out var hook)) hook.Dispose();
         Samples.Clear();
         MiniProfilerHUD.Top = [];
+        MiniProfilerHUD.Count = 0;
         frames = 0;
     }
 }

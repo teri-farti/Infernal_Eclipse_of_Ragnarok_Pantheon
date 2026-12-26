@@ -8,14 +8,15 @@ internal static class ProgressionChestGuard
 
     internal static void Clear() { Watch.Clear(); Seen.Clear(); Altars.Clear(); Existing.Clear(); }
 
+    internal static readonly string[] Sources = ["CalamityMod", "ThoriumMod", "SOTS", "Redemption", "InfernumMode", "NoxusBoss",
+            "FargowiltasSouls", "ContinentOfJourney", "EbonianMod", "Consolaria", "Clamity", "CalamityEntropy",
+            "CatalystMod", "WoTM", "CalamityHunt"];
+
     internal static void Start()
     {
         // Only compensate content known to have been generated. Never grant unearned boss drops.
-        string[] sources = ["CalamityMod", "ThoriumMod", "SOTS", "Redemption", "InfernumMode", "NoxusBoss",
-            "FargowiltasSouls", "ContinentOfJourney", "EbonianMod", "Consolaria", "Clamity", "CalamityEntropy",
-            "CatalystMod", "WoTM", "CalamityHunt"];
         foreach (var item in ModContent.GetContent<ModItem>()) {
-            if (!sources.Contains(item.Mod.Name)) continue;
+            if (!Sources.Contains(item.Mod.Name)) continue;
             if (new[] { "Key", "Sigil", "Summon", "Altar", "Keystone", "Access", "Beacon", "Shrine", "Tablet" }
                 .Any(part => item.Name.Contains(part, StringComparison.OrdinalIgnoreCase))) Watch.Add(item.Type);
             if (item.Item.createTile > -1 && (item.Name.Contains("Altar") || item.Name.Contains("Keystone")))

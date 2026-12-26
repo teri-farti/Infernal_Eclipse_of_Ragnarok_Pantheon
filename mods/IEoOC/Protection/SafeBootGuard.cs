@@ -78,7 +78,16 @@ public sealed class SafeBootGuard : ModSystem
 
     private static void AtMenu(GameTime time)
     {
-        if (Main.gameMenu && Main.menuMode == 0) Clean();
+        if (!Main.gameMenu || Main.menuMode != 0) return;
+        Clean();
+        if (Safe) SafeBootModalUI.Show();
+    }
+
+    internal static void ResetAndReload()
+    {
+        Clean();
+        // Reinstall skipped hooks through the normal loading order.
+        Main.menuMode = 10006; // tML 1.4.4 Interface.reloadModsID
     }
 
     private static void Clean()

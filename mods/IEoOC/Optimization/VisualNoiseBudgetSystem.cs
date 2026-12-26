@@ -7,6 +7,7 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     private static float opacity = 1;
     private static float target = 1;
     [ThreadStatic] private static bool allied;
+    [ThreadStatic] private static Projectile? tinted;
     private static int sequence;
     private static Rectangle viewport;
 
@@ -18,7 +19,9 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     {
         if (Main.dedServ || Protection.SafeBootGuard.Safe) return;
         if (!PrioritySyncQueue.Combat || !OptimizationConfig.Current.VisualBudget) {
-            if (opacity != 1 || target != 1 || !viewport.IsEmpty) Reset();
+            target = 1;
+            opacity = MathHelper.Lerp(opacity, 1, .09f);
+            if (opacity >= .999f && !viewport.IsEmpty) Reset();
             return;
         }
         viewport = new Rectangle((int)Main.screenPosition.X - 100, (int)Main.screenPosition.Y - 100,
@@ -49,12 +52,14 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     internal static Action Install()
     {
         On_Projectile.AI += Simulate;
+        On_Main.DrawProjDirect += Draw;
         On_Projectile.GetAlpha += Colorize;
         On_Dust.NewDust += DustEffect;
         On_Gore.NewGore_IEntitySource_Vector2_Vector2_int_float += GoreEffect;
         On_Lighting.AddLight_int_int_float_float_float += LightingEffect;
         return () => {
             On_Projectile.AI -= Simulate;
+            On_Main.DrawProjDirect -= Draw;
             On_Projectile.GetAlpha -= Colorize;
             On_Dust.NewDust -= DustEffect;
             On_Gore.NewGore_IEntitySource_Vector2_Vector2_int_float -= GoreEffect;
@@ -70,10 +75,31 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
         finally { allied = previous; }
     }
 
+    // Include effects created in PreDraw/PostDraw. Nested projectile draws can
+    // change allegiance, so never leak the outer projectile's budget into them.
+    private static void Draw(On_Main.orig_DrawProjDirect orig, Main main, Projectile p)
+    {
+        bool previous = allied;
+        var oldTint = tinted;
+        allied = opacity < .999f && Eligible(p);
+        tinted = null;
+        try { orig(main, p); }
+        finally { allied = previous; tinted = oldTint; }
+    }
+
+    internal static void Tint(Projectile p, ref Color light)
+    {
+        if (!allied || p.ModProjectile == null || !Eligible(p)) return;
+        // Only pass premultiplied light to custom renderers. Leave alpha,
+        // AI, beam shaders, SpriteBatch state and the draw decision untouched.
+        light *= opacity;
+        tinted = p;
+    }
+
     private static Color Colorize(On_Projectile.orig_GetAlpha orig, Projectile p, Color light)
     {
         var color = orig(p, light);
-        return opacity < .999f && Eligible(p) ? color * opacity : color;
+        return tinted != p && opacity < .999f && Eligible(p) ? color * opacity : color;
     }
 
     private static int DustEffect(On_Dust.orig_NewDust orig, Vector2 v, int w, int h, int type,
@@ -100,4 +126,14 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
 
     public override void OnWorldUnload() => Reset();
     public override void Unload() => Reset();
+}
+
+[Autoload(Side = ModSide.Client)]
+public sealed class AlliedProjectileTint : GlobalProjectile
+{
+    public override bool PreDraw(Projectile projectile, ref Color lightColor)
+    {
+        VisualNoiseBudgetSystem.Tint(projectile, ref lightColor);
+        return true;
+    }
 }
