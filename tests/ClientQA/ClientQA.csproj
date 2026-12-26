@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <BuildMod Condition="'$(RunClientTests)' != 'true'">false</BuildMod>
+  </PropertyGroup>
+</Project>

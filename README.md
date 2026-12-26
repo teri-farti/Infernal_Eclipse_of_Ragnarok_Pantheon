@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-> **Stage 2 development build.** The four mods now build as `.tmod` packages. See [server checks and compatibility limits](docs/STAGE2.md), [architecture](docs/ARCHITECTURE.md) and the [Workshop inventory](docs/MODLIST_MANIFEST.json). The 73-mod Core set passed dedicated server startup and small world generation with [pinned third-party packages](docs/CORE_TESTED.json). Some newer Workshop versions are incompatible. HUD panels, the lensing shader and final art and sound are scheduled for stages 3–4.
+> **Stage 3 development build.** All four mods build as .tmod packages. The [graphics guide](docs/VISUALS.md) covers the menus, Codex, HUD, shader profiles and client tests. The 73-mod Core set passed [dedicated server startup and small world generation](docs/STAGE2.md). FullLight reached the main menu with 85 mods and eight resource packs using [pinned Core packages](docs/CORE_TESTED.json) and [graphics dependencies](docs/GRAPHICS_TESTED.json). Some newer Workshop versions are incompatible.
 
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -23,7 +23,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 | :--- | :---: | :---: | :---: | :--- |
 | **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **Final Pantheon Boss**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
 | **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Core engine for **multiplayer netcode hardening**, **frame-time optimization & profiling**, **crash recovery & Safe Boot**, **WorldGen reservation & structure repair**, **full balance rework with tooltip soft-cap previews**, and **client-side sync isolation**. |
-| **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark-cosmic UI, custom soundscape, and client-side graphics bridge. |
+| **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark UI and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
 
 > **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. The mixed-client test matrix is still open. Third-party mods declared as `Both` remain subject to normal tModLoader parity checks.
@@ -49,6 +49,10 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
+## Menus and interface
+
+Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run `/ieooc perf` in a world to toggle the profiler. See the [graphics guide](docs/VISUALS.md) for the battery profile, asset generation and the pinned FullLight client setup.
+
 ## Feature roadmap and release targets
 
 ### Gameplay & Content (`IEoRP`)
@@ -67,7 +71,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 ### Optimization & Frame Smoothness (`IEoOC`)
 - **Built-In Per-Mod Mini-Profiler (`/ieooc perf`):** Corner HUD overlay displaying the top-5 mods by frame time (`Update` / `Draw`) and active projectile counts to pinpoint lag sources instantly.
 - **Dynamic Combat Visual Noise Budget:** When dozens of projectiles fill the screen, `IEoOC` dims allied attack opacity and particles while keeping enemy telegraphs razor-sharp.
-- **Lazy Shader & Texture Warmup:** Pre-compiles heavy `Luminance` and boss effects on the loading screen to eliminate first-appearance combat micro-stutters.
+- **Lazy Shader & Texture Warmup:** Requests Luminance and boss effects in batches and shows progress on the loading screen.
 - **Projectile & Dust Object Pooling:** Reuses high-frequency allocations across prolonged boss phases to reduce .NET GC pauses.
 
 ### Bugfixes, World Protection & Balance (`IEoOC`)
@@ -93,12 +97,12 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Stage 2 commands (`IEoOC`)
+## Commands (`IEoOC`)
 
 | Command | Description |
 | :--- | :--- |
 | `/ieooc diff` | Compares client/server `.tmod` SHA-256 hashes, active patches, and configs in chat. |
-| `/ieooc perf` | Starts profiling on the client. Repeat to print the top five mods and stop. |
+| `/ieooc perf` | Toggles the client HUD with the top five measured mods and active projectile counts. |
 | `/ieooc unstuck` | Safely resets a stuck boss script, releases camera locks, and extracts players from frozen subworlds. |
 | `/ieooc repair <structure>` | Backs up the saved world and restores the recorded central room. Omit the key to list available structures. |
 | `/ieooc reset` | Clears packet quarantine on the host. |

@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
+using ReLogic.Content;
 
 namespace IEoOC.Diagnostics;
 
@@ -56,7 +57,7 @@ public readonly struct EclipsePanel
     {
         Fill(3, 5, w, h, Color.Black * .34f);
         Fill(1, 1, w - 2, h - 2, Ink * opacity);
-        var frame = ModContent.Request<Texture2D>("IEoOC/Assets/UI/Frame").Value;
+        var frame = ModContent.Request<Texture2D>("IEoOC/Assets/UI/Frame", AssetRequestMode.ImmediateLoad).Value;
         for (int j = 0; j < 3; j++)
             for (int i = 0; i < 3; i++) {
                 if (i == 1 && j == 1) continue;
@@ -66,7 +67,7 @@ public readonly struct EclipsePanel
     }
 
     public void Icon(string asset, int x, int y, int size) =>
-        Image(ModContent.Request<Texture2D>(asset).Value, x, y, size, Color.White);
+        Image(ModContent.Request<Texture2D>(asset, AssetRequestMode.ImmediateLoad).Value, x, y, size, Color.White);
 
     public void Image(Texture2D tex, int x, int y, int size, Color tint, Rectangle? frame = null)
     {

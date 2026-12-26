@@ -1,0 +1,242 @@
+DisplayName: Адское затмение — оптимизация и совместимость
+Help: /ieooc diff | reset | perf | report | unstuck | worldaudit | repair <структура>
+Seed: Сид мира — {0}
+West: к западу
+East: к востоку
+Location: ({0}, {1}) • {2} фут. {3} • глубина {4} фут.
+BackupFailed: Не удалось создать снимок. Мир остался без изменений.
+BackingUp: Сохраняем снимок перед восстановлением…
+Repaired: Участок восстановлен.
+Structures: Доступные структуры — {0}
+SafetyChest: Сундук Сохранности Пантеона
+Crowded: Выбранным модам может не хватить места в этом мире.
+SafeBoot: Безопасный запуск после двух прерванных загрузок.
+Suspect: Последний этап загрузки или возможная причина сбоя — {0}
+Reset: Карантин пакетов сброшен.
+Allowed: Разрешённое клиентское дополнение — {0}
+Mismatch: "{0} • клиент {1} • сервер {2}"
+Disabled: Недоступно на этом сервере или при безопасном запуске.
+Cap: После ограничения: +{0}% → +{1}%
+Sample: "{0} • обновление {1:F2} мс, отрисовка {2:F2} мс, снарядов {3}"
+PerfOn: Профайлер включён. Повторите /ieooc perf, чтобы остановить замер и увидеть результат.
+PerfOff: Профайлер остановлен.
+Report: Отчёт сохранён в {0}
+Failed: Операция завершилась ошибкой. Подробнее в IEoOC_Diagnostics.log.
+Recover: "{0} возвращается на арену."
+Released: Бой завершён. Управление восстановлено.
+Denied: Команда доступна только хосту и серверной консоли.
+Count: Число расхождений — {0}
+
+Configs: {
+	CompatibilityConfig: {
+		DisplayName: Сеть и совместимость
+
+		Quarantine: {
+			Label: Карантин пакетов
+			Tooltip: ""
+		}
+
+		ErrorThreshold: {
+			Label: Порог числа ошибок
+			Tooltip: ""
+		}
+
+		WindowSeconds: {
+			Label: Окно подсчёта ошибок, с
+			Tooltip: ""
+		}
+
+		TimeoutSeconds: {
+			Label: Начальная длительность карантина, с
+			Tooltip: ""
+		}
+
+		SyncBudget: {
+			Label: Обновлений за такт
+			Tooltip: ""
+		}
+
+		PrioritySync: {
+			Label: Приоритет боевой синхронизации
+			Tooltip: ""
+		}
+
+		Reconnect: {
+			Label: Снимок боя при переподключении
+			Tooltip: ""
+		}
+
+		SplitSummonCooldowns: {
+			Label: Разделять интервалы попаданий призывателей
+			Tooltip: ""
+		}
+
+		SplitOtherCooldowns: {
+			Label: Разделять интервалы остальных снарядов
+			Tooltip: ""
+		}
+	}
+
+	OptimizationConfig: {
+		DisplayName: Производительность
+
+		VisualBudget: {
+			Label: Снижать плотность союзных эффектов
+			Tooltip: ""
+		}
+
+		DensityThreshold: {
+			Label: Порог плотности
+			Tooltip: ""
+		}
+
+		OpacityFloor: {
+			Label: Минимальная непрозрачность
+			Tooltip: ""
+		}
+
+		Warmup: {
+			Label: Предварительная загрузка ресурсов
+			Tooltip: ""
+		}
+
+		WarmupMs: {
+			Label: Бюджет загрузки на кадр, мс
+			Tooltip: ""
+		}
+
+		TextureLimit: {
+			Label: Лимит текстур на мод
+			Tooltip: ""
+		}
+	}
+
+	RebalanceConfig: {
+		DisplayName: Игровой баланс
+
+		Balance: {
+			Label: Профиль
+			Tooltip: ""
+		}
+
+		Bosses: {
+			Label: Боссы
+			Tooltip: ""
+		}
+
+		Enemies: {
+			Label: Противники
+			Tooltip: ""
+		}
+
+		Weapons: {
+			Label: Оружие
+			Tooltip: ""
+		}
+
+		Armor: {
+			Label: Броня
+			Tooltip: ""
+		}
+
+		Accessories: {
+			Label: Аксессуары
+			Tooltip: ""
+		}
+
+		BossLife: {
+			Label: Множитель здоровья боссов
+			Tooltip: ""
+		}
+
+		EnemyLife: {
+			Label: Множитель здоровья противников
+			Tooltip: ""
+		}
+
+		DamageKnee: {
+			Label: Порог мягкого ограничения урона
+			Tooltip: ""
+		}
+
+		ArmorFactor: {
+			Label: Множитель защиты брони
+			Tooltip: ""
+		}
+
+		AccessoryFactor: {
+			Label: Множитель защиты аксессуаров
+			Tooltip: ""
+		}
+	}
+
+	Profile: {
+		Tooltip: ""
+
+		PantheonStandard: {
+			Label: Пантеон — стандартный
+			Tooltip: ""
+		}
+
+		TrueInfernal: {
+			Label: Истинный ад
+			Tooltip: ""
+		}
+
+		RelaxedCrossmod: {
+			Label: Спокойное прохождение
+			Tooltip: ""
+		}
+
+		Custom: {
+			Label: Свой профиль
+			Tooltip: ""
+		}
+	}
+
+	WorldProtectionConfig: {
+		DisplayName: Защита мира
+
+		Snapshots: {
+			Label: Число снимков
+			Tooltip: ""
+		}
+
+		StuckSeconds: {
+			Label: Время до возврата босса, с
+			Tooltip: ""
+		}
+
+		RecoverBosses: {
+			Label: Возвращать застрявших боссов
+			Tooltip: ""
+		}
+
+		ProtectStructures: {
+			Label: Защищать структуры
+			Tooltip: ""
+		}
+
+		SmoothSeams: {
+			Label: Сглаживать границы биомов
+			Tooltip: ""
+		}
+
+		ChestGuard: {
+			Label: Защищать предметы прогрессии
+			Tooltip: ""
+		}
+	}
+}
+
+Shots: Снаряды  {0}
+FrameTime: мс / кадр
+ChooseLarge: Отступы сжаты до {0}%. Рекомендуем большой мир.
+Skipped: На время сеанса отключены
+SkippedEffects: Прогрев шейдеров и текстур, линзирование чёрной дыры
+SkippedHooks: Фильтры частиц, приглушение союзных атак и профайлер
+UnknownMod: Не определён. Последний этап загрузки есть в отчёте.
+ContinueSafe: Продолжить в Safe Boot
+ResetSafe: Сбросить Safe Boot и перезагрузить моды
+Export: Экспортировать баг-репорт
+Warmup: Прогрев эффектов   /   {0}   ·   {1} из {2}

@@ -16,7 +16,7 @@ internal static class BlackHoleRenderer
     private static bool failed, ready, basic;
     private static double nextFrame;
     private static Vector2 drift;
-    private static readonly Vector2 Center = new(.747f, .465f);
+    private static readonly Vector2 Center = new(.785f, .465f);
 
     internal static bool ShouldRender() => Stopwatch.GetTimestamp() >= nextFrame;
 
@@ -141,7 +141,7 @@ internal static class BlackHoleRenderer
         var near = bounds;
         near.Inflate(28, 28);
         near.Offset((int)(drift.X * 1250), (int)(drift.Y * 1250));
-        sprites.Draw(Texture("Stardust"), near, Color.White * .65f);
+        sprites.Draw(Texture("Stardust"), near, Color.White * .82f);
     }
 
     internal static void Release()

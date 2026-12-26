@@ -1,40 +1,47 @@
-{
-  "DisplayName": "Infernal Eclipse of Light",
-  "Menu": "Black Hole",
-  "Configs": {
-    "VisualConfig": {
-      "DisplayName": "Visual settings",
-      "Profile": {
-        "Label": "Graphics profile",
-        "Tooltip": ""
-      },
-      "LensScale": {
-        "Label": "Lensing resolution scale",
-        "Tooltip": "Low-end mode caps the background resolution at 50%."
-      },
-      "MenuFps": {
-        "Label": "Menu frame rate limit",
-        "Tooltip": "0 is unlimited. Low-end mode uses 30 FPS."
-      },
-      "BatteryFallback": {
-        "Label": "Use SpriteBatch on battery",
-        "Tooltip": ""
-      }
-    },
-    "VisualProfile": {
-      "Tooltip": "",
-      "Automatic": {
-        "Label": "Automatic",
-        "Tooltip": ""
-      },
-      "Quality": {
-        "Label": "Quality",
-        "Tooltip": ""
-      },
-      "LowEndSteamDeck": {
-        "Label": "Low-end PC / Steam Deck",
-        "Tooltip": ""
-      }
-    }
-  }
+DisplayName: Infernal Eclipse of Light
+Menu: Black Hole
+
+Configs: {
+	VisualConfig: {
+		DisplayName: Visual settings
+
+		Profile: {
+			Label: Graphics profile
+			Tooltip: ""
+		}
+
+		LensScale: {
+			Label: Lensing resolution scale
+			Tooltip: Low-end mode caps the background resolution at 50%.
+		}
+
+		MenuFps: {
+			Label: Menu frame rate limit
+			Tooltip: 0 is unlimited. Low-end mode uses 30 FPS.
+		}
+
+		BatteryFallback: {
+			Label: Use SpriteBatch on battery
+			Tooltip: ""
+		}
+	}
+
+	VisualProfile: {
+		Tooltip: ""
+
+		Automatic: {
+			Label: Automatic
+			Tooltip: ""
+		}
+
+		Quality: {
+			Label: Quality
+			Tooltip: ""
+		}
+
+		LowEndSteamDeck: {
+			Label: Low-end PC / Steam Deck
+			Tooltip: ""
+		}
+	}
 }

@@ -47,13 +47,7 @@ public sealed class SafeBootGuard : ModSystem
                 var log = zip.GetEntry(Main.dedServ ? "server.log" : "client.log");
                 if (log == null) continue;
                 using var reader = new StreamReader(log.Open());
-                string? stage = null, error = null;
-                while (reader.ReadLine() is { } line) {
-                    if (line.Contains("Loading Mod") || line.Contains("Setting up")) stage = line;
-                    if (line.Contains("Exception:") || line.Contains("Error Loading Mod")) error = line;
-                }
-                var clue = error ?? stage;
-                return clue?[..Math.Min(400, clue.Length)];
+                return BootHistory.Read(reader);
             }
         }
         catch (Exception ex) { DiagnosticsLogger.Write("Boot history: " + ex.Message); }

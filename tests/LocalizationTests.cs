@@ -30,7 +30,7 @@ internal static class LocalizationTests
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../mods"));
         foreach (var mod in new[] { "IEoRP", "IEoOC", "IEoL", "IEoRu" }) {
             var en = Parse(Path.Combine(root, mod, "Localization", $"en-US_Mods.{mod}.hjson"));
-            var ru = Parse(Path.Combine(root, "IEoRu", "Localization", "ru-RU", $"Mods.{mod}.hjson"));
+            var ru = Parse(Path.Combine(root, "IEoRu", "Localization", $"ru-RU_Mods.{mod}.hjson"));
             foreach (var key in en.Keys.Union(ru.Keys)) {
                 if (!en.TryGetValue(key, out string? english) || !ru.TryGetValue(key, out string? russian) ||
                     (!string.IsNullOrWhiteSpace(english) && string.IsNullOrWhiteSpace(russian)) ||

@@ -7,7 +7,8 @@ internal sealed class SafeBootModalUI : UIState
 {
     internal static (bool Visible, string Suspect) State => (!Main.dedServ && Main.MenuUI?.CurrentState is SafeBootModalUI, SafeBootGuard.Suspect);
     private string status = "";
-    private readonly string suspect = ModLoader.Mods.OrderByDescending(m => m.Name.Length)
+    private readonly string suspect = SafeBootGuard.Suspect.StartsWith("Mod/", StringComparison.Ordinal)
+        ? SafeBootGuard.Suspect[4..] : ModLoader.Mods.Where(m => m.Name != "ModLoader").OrderByDescending(m => m.Name.Length)
         .FirstOrDefault(m => SafeBootGuard.Suspect.Contains(m.Name, StringComparison.OrdinalIgnoreCase))?.Name
         ?? DiffCommand.Text("UnknownMod");
 

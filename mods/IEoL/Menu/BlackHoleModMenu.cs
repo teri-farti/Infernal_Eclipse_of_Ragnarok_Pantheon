@@ -17,9 +17,16 @@ public sealed class BlackHoleModMenu : ModMenu
     public override string DisplayName => Language.GetTextValue("Mods.IEoL.Menu");
     public override Asset<Texture2D> Logo => Mod.Assets.Request<Texture2D>("Assets/Menu/Logo", AssetRequestMode.ImmediateLoad);
 
+    private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+    private static string? SavedTheme => typeof(MenuLoader).GetField("LastSelectedModMenu", Flags)?.GetValue(null) as string;
+    private string? originalTheme;
+
     public override void Load()
     {
-        if (!Main.dedServ) Main.OnPreDraw += SelectDefault;
+        if (Main.dedServ) return;
+        // InfernalEclipseAPI's ForceMenu overwrites the saved name in PostSetupContent.
+        originalTheme = SavedTheme;
+        Main.OnPreDraw += SelectDefault;
     }
 
     private void SelectDefault(GameTime time)
@@ -27,15 +34,15 @@ public sealed class BlackHoleModMenu : ModMenu
         if (!Main.gameMenu || Main.menuMode != 0) return;
         Main.OnPreDraw -= SelectDefault;
         if (!IsAvailable) return;
-        // The 1.4.4 loader falls back to stock when the saved theme is
-        // unavailable. Promote the base theme once, then honor manual switches.
-        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
-        var loader = typeof(MenuLoader);
-        var saved = loader.GetField("LastSelectedModMenu", flags)?.GetValue(null) as string;
-        var known = loader.GetField("KnownMenuSaveString", flags)?.GetValue(null) as string;
-        if (saved?.StartsWith("IEoRP/") == true || (saved?.EndsWith("/MenutML") == true &&
-            known?.Split(',').Contains(FullName) == false))
-            loader.GetField("switchToMenu", flags)?.SetValue(null, this);
+        const string api = "InfernalEclipseAPI/InfernalEclipseSkyMenu";
+        var saved = SavedTheme;
+        bool forced = saved == api && (originalTheme == FullName || originalTheme == api ||
+            originalTheme == "Terraria/MenutML" || originalTheme?.StartsWith("IEoRP/") == true);
+        var known = typeof(MenuLoader).GetField("KnownMenuSaveString", Flags)?.GetValue(null) as string;
+        // 1.4.4 has no public setter. Queue one normal transition, with OnDeselected/OnSelected.
+        if (forced || saved?.StartsWith("IEoRP/") == true ||
+            (saved == "Terraria/MenutML" && known?.Split(',').Contains(FullName) == false))
+            typeof(MenuLoader).GetField("switchToMenu", Flags)?.SetValue(null, this);
     }
 
     public override void Unload()

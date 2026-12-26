@@ -1,0 +1,6 @@
+displayName = Infernal Eclipse visual tests
+author = Infernal Eclipse
+version = 1.0
+side = Client
+sortAfter = IEoL, IEoOC, IEoRP, IEoRu
+buildIgnore = *.csproj, bin/*, obj/*

@@ -9,6 +9,13 @@ static void Check(bool ok, string detail)
     if (!ok) throw new Exception(detail);
 }
 
+static string? Suspect(string log) => IEoOC.Protection.BootHistory.Read(new System.IO.StringReader(log));
+Check(Suspect("[tML]: Во время загрузки мода BrokenMod произошла ошибка. v1.2\nException: failed") == "Mod/BrokenMod", "Russian loader error");
+Check(Suspect("[tML]: An error occurred while loading BrokenMod v1.2\n[tML]: Setting up: Other (Other)") == "Mod/BrokenMod", "disabled mod diagnosis");
+Check(Suspect("[tML]: Настройка ресурсов: Example (Name) v1") == "Mod/Example", "last stage");
+Check(Suspect("[Other]: An error occurred while loading Fake") == null, "unrelated log line");
+Console.WriteLine("BootHistory OK");
+
 var window = new QuarantineWindow();
 var key = ("Addon", 7, 5);
 long Error(long at) => window.Fail(key, at, 2, 100, 500);

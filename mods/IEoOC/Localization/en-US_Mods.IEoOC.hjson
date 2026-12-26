@@ -229,14 +229,14 @@ Configs: {
 	}
 }
 
-Shots: "Projectiles  {0}"
-FrameTime: "ms / frame"
-ChooseLarge: "Margins shrink to {0}%. Choose Large for full spacing."
-Skipped: "Disabled for this session"
-SkippedEffects: "Shader and texture warmup, black hole lensing"
-SkippedHooks: "Particle filtering, ally dimming and profiling hooks"
-UnknownMod: "Unknown. See the report for the last loading stage."
-ContinueSafe: "Continue in Safe Boot"
-ResetSafe: "Reset Safe Boot and reload mods"
-Export: "Export bug report"
-Warmup: "Warming up effects   /   {0}   ·   {1} of {2}"
+Shots: Projectiles  {0}
+FrameTime: ms / frame
+ChooseLarge: Margins shrink to {0}%. Choose Large for full spacing.
+Skipped: Disabled for this session
+SkippedEffects: Shader and texture warmup, black hole lensing
+SkippedHooks: Particle filtering, ally dimming and profiling hooks
+UnknownMod: Unknown. See the report for the last loading stage.
+ContinueSafe: Continue in Safe Boot
+ResetSafe: Reset Safe Boot and reload mods
+Export: Export bug report
+Warmup: Warming up effects   /   {0}   ·   {1} of {2}

@@ -1,4 +1,4 @@
-"""Stage the tested Core versions in a new local directory without changing installed mods."""
+"""Stage the pinned Core or FullLight versions in a new local directory without changing installed mods."""
 import argparse
 import hashlib
 import json
@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--archive", type=Path, default=root / "mods/allinneeds/mods",
                         help="Directory holding Workshop-ID/version/*.tmod folders")
     parser.add_argument("--check", action="store_true", help="Validate sources without copying")
+    parser.add_argument("--full-light", action="store_true", help="Include IEoL and the pinned client graphics set")
     args = parser.parse_args()
     manifest = read(root / "docs/MODLIST_MANIFEST.json")
     ids = {key: value for group in manifest["sections"].values() for key, value in group.items()}
@@ -33,6 +34,16 @@ def main():
     own = {"IEoOC", "IEoRP"}
     if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
         raise SystemExit("Core list and tested versions differ")
+    if args.full_light:
+        graphics = read(root / "docs/GRAPHICS_TESTED.json")
+        # Fargo's Souls 1.7.3.9 expects the client music-box slots from 0.1.7.3.
+        if set(graphics) != set(manifest["sections"]["Graphics"]) | {"FargowiltasMusic"}:
+            raise SystemExit("Graphics list and tested versions differ")
+        pinned.update(graphics)
+        own.add("IEoL")
+        enabled = read(root / "modpacks/InfernalEclipse_FullLight/Mods/enabled.json")
+        if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
+            raise SystemExit("FullLight list and tested versions differ")
     sources = {}
     errors = []
     for name in enabled:
@@ -48,14 +59,24 @@ def main():
             sources[name] = source
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Verified {len(pinned)} third-party packages and found both local mods")
+    print(f"Verified {len(pinned)} third-party packages and found {len(own)} local mods")
     if args.check:
         return
-    target = Path(tempfile.mkdtemp(prefix="core-", dir=root / "artifacts"))
+    prefix = "full-light-" if args.full_light else "core-"
+    target = Path(tempfile.mkdtemp(prefix=prefix, dir=root / "artifacts"))
     mods = target / "Mods"
     mods.mkdir()
+    destination = target / "Frozen" if args.full_light else mods
+    destination.mkdir(exist_ok=True)
     for source in sources.values():
-        shutil.copyfile(source, mods / source.name)
+        shutil.copyfile(source, destination / source.name)
+    if args.full_light:
+        # A local .tmod alone loses to newer Workshop versions. An active
+        # modpack has priority. Keep settings local to this new profile.
+        packs = [{"FileName": key, "Enabled": True, "SortingOrder": i}
+                 for i, key in enumerate(manifest["resourcePacks"])]
+        settings = {"ModPackActive": str(destination.resolve()), "ResourcePacks": packs}
+        (target / "config.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     config = target / "ModConfigs"
     config.mkdir()
     (config / "SubworldLibrary_Config.json").write_text(

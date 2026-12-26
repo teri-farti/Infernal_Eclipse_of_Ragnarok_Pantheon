@@ -29,11 +29,19 @@ public sealed class PantheonChecklistSystem : ModSystem
             if (replace == null || show?.CanWrite != true || ui == null) return false;
             var tabs = ui.GetType().GetField("tabController", flags)?.GetValue(ui);
             tabs?.GetType().GetMethod("SetPanel", [typeof(int)])?.Invoke(tabs, [0]);
+            // The first click may precede Recipe Browser's first UI update.
+            // ReplaceWithFake indexes categories[0] even when the list is still null.
+            var shared = Instance("SharedUI");
+            var categories = shared?.GetType().GetField("categories", flags);
+            if (categories != null && categories.GetValue(shared) == null) {
+                shared!.GetType().GetMethod("Update", flags, Type.EmptyTypes)?.Invoke(shared, null);
+                if (categories.GetValue(shared) is not System.Collections.ICollection { Count: > 0 }) return false;
+            }
             replace.Invoke(slot, [id]);
             show.SetValue(ui, true);
             return true;
         }
-        catch (Exception ex) { browser.Logger.Warn("Pantheon query: " + ex.Message); return false; }
+        catch (Exception ex) { browser.Logger.Warn("Pantheon query: " + ex.GetBaseException().Message); return false; }
     }
 
     internal static void RegisterBosses(Mod mod)
@@ -49,7 +57,7 @@ public sealed class PantheonChecklistSystem : ModSystem
                 checklist.Call("LogBoss", mod, NPCLoader.GetNPC(type).Name, order[i],
                     (Func<bool>)(() => PantheonProgressionSystem.Downed(i)), type, info);
             }
-            catch (Exception ex) { mod.Logger.Warn("BossChecklist: " + ex.Message); }
+            catch (Exception ex) { mod.Logger.Warn("BossChecklist: " + ex.GetBaseException().Message); }
         }
     }
 }

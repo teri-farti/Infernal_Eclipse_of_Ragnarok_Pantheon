@@ -1,0 +1,169 @@
+DisplayName: Адское затмение — Пантеон Рагнарёка
+Menu: Пантеон Рагнарёка
+Checklist: Список трофеев Пантеона
+Trial: Испытание {0} • волна {1} • урон в секунду {2:F0} • попадания {3} • смерти {4}
+ClassStats: "{0} • {1} • урон ×{2:F2}"
+HasTrophy: Трофей получен
+Defeated: Побеждён
+OpenRecipe: Показать в Recipe Browser
+
+NPCs: {
+	PantheonBoss.DisplayName: Хранитель затмения
+	CinderAnchor.DisplayName: Пепельный якорь
+	TideAnchor.DisplayName: Приливный якорь
+	AstralAnchor.DisplayName: Астральный якорь
+}
+
+Projectiles.EclipseBolt.DisplayName: Искра затмения
+
+Items: {
+	CalamitasSeal: {
+		DisplayName: Печать Каламитас
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	VassalSeal: {
+		DisplayName: Печать Вассала
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	DeitySeal: {
+		DisplayName: Печать Безымянного божества
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	ExoSeal: {
+		DisplayName: Печать экзомехов
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	PrimordialSeal: {
+		DisplayName: Печать Первородных
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	MutantSeal: {
+		DisplayName: Печать Мутанта
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	LuxSeal: {
+		DisplayName: Печать Люкса
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	NebuleusSeal: {
+		DisplayName: Печать Небулеус
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	SonSeal: {
+		DisplayName: Печать Сына
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	CecitiorSeal: {
+		DisplayName: Печать Цецитиора
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	OcramSeal: {
+		DisplayName: Печать Окрама
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	PyrogenSeal: {
+		DisplayName: Печать Пирогена
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	VoidSeal: {
+		DisplayName: Печать Бездны
+		Tooltip: Часть ядра затмения Пантеона
+	}
+
+	PantheonEclipseCore: {
+		DisplayName: Ядро затмения Пантеона
+		Tooltip:
+			'''
+			Призывает Хранителя после победы над Лунным лордом
+			Не расходуется
+			'''
+	}
+
+	CinderKey: {
+		DisplayName: Пепельный ключ
+		Tooltip: Начинает первое испытание после победы над Скелетроном
+	}
+
+	TideKey: {
+		DisplayName: Приливный ключ
+		Tooltip: Начинает второе испытание после победы над Плантерой
+	}
+
+	AstralKey: {
+		DisplayName: Астральный ключ
+		Tooltip: Начинает третье испытание после победы над Лунатиком-культистом
+	}
+
+	PantheonBag: {
+		DisplayName: Мешок с сокровищами (Хранитель затмения)
+		Tooltip: Нажмите правой кнопкой мыши, чтобы открыть
+	}
+
+	PantheonRelic: {
+		DisplayName: Реликвия Хранителя затмения
+		Tooltip: ""
+	}
+
+	PantheonTrophy: {
+		DisplayName: Трофей Хранителя затмения
+		Tooltip: ""
+	}
+
+	SoulOfTheInfernalPantheon: {
+		DisplayName: Душа Адского Пантеона
+		Tooltip:
+			'''
+			+20% к урону, +10% к шансу критического удара
+			+80 к здоровью и 2 дополнительных миньона
+			'''
+	}
+
+	EclipseScepter: {
+		DisplayName: Скипетр затмения
+		Tooltip: Выпускает поток звёздного огня
+	}
+
+	PantheonCodex: {
+		DisplayName: Кодекс Пантеона
+		Tooltip: Открывает трофеи, расчёт урона и испытания якорей
+	}
+}
+
+Keybinds.Codex.DisplayName: Открыть или закрыть Кодекс Пантеона
+Converter: Классы и урон
+Trials: Испытания якорей
+Collected: Собрано печатей   {0} / {1}
+Seal: Есть печать
+Absent: Мод отключён
+NoBrowser: Recipe Browser недоступен для предмета «{0}»
+ChecklistHint: Полоса отмечает победу над боссом. Если трофея нет, показана печать.
+HoldWeapon: Выберите оружие на панели быстрого доступа.
+Class: Класс урона
+Elements: Стихии
+Inherits: Также считается
+CapBonus: Бонус после лимита
+Multiplier: Множитель урона
+Damage: Базовый → итоговый
+Unlock1: После Скелетрона
+Unlock2: После Плантеры
+Unlock3: После культиста-лунатика
+Need: Нужен предмет «{0}»
+Locked: Недоступно
+Begin: Начать испытание
+History: История испытаний   /   {0} из {1}
+NoTrials: Пока нет попыток.
+Victory: Победа
+Stopped: Прервано
+Phase: Фаза {0} / {1}

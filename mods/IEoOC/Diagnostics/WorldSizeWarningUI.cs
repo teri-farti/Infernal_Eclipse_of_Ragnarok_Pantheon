@@ -22,7 +22,11 @@ public sealed class WorldSizeWarningUI : ModSystem
         if (Main.dedServ || Size?.GetValue(page) is not { } choice) return;
         var (w, h) = Convert.ToInt32(choice) switch { 0 => (4200, 1200), 1 => (6400, 1800), _ => (0, 0) };
         if (w == 0 || !WorldSizeAdapter.Crowded(w, h, Estimate(w, h))) return;
-        var ui = new EclipsePanel((Main.screenWidth - 510) / 2, Main.screenHeight >= 684 ? 614 : 85, 1f);
+        // The 1.4.4 creation card starts at y=202. On short screens use
+        // the gap above it, keeping the description and Create button free.
+        float scale = Math.Clamp((Main.screenWidth - 16f) / 510, .01f, 1f);
+        int y = Main.screenHeight >= 684 ? 614 : 196 - (int)Math.Ceiling(62 * scale);
+        var ui = new EclipsePanel((Main.screenWidth - (int)(510 * scale)) / 2, y, scale);
         ui.Frame(510, 62);
         ui.Icon("IEoOC/Assets/UI/WorldSize", 11, 12, 38);
         ui.Label(DiffCommand.Text("Crowded"), 59, 9, 435, Color.Orange);

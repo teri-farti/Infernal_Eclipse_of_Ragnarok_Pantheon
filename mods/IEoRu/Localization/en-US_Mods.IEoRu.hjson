@@ -1,16 +1,17 @@
-{
-  "DisplayName": "Infernal Eclipse of Russian",
-  "Configs": {
-    "LocalizationConfig": {
-      "DisplayName": "Localization",
-      "ContributorMode": {
-        "Label": "Record untranslated keys",
-        "Tooltip": ""
-      },
-      "FillGaps": {
-        "Label": "Fill missing cross-mod translations",
-        "Tooltip": ""
-      }
-    }
-  }
+DisplayName: Infernal Eclipse of Russian
+
+Configs: {
+	LocalizationConfig: {
+		DisplayName: Localization
+
+		ContributorMode: {
+			Label: Record untranslated keys
+			Tooltip: ""
+		}
+
+		FillGaps: {
+			Label: Fill missing cross-mod translations
+			Tooltip: ""
+		}
+	}
 }
