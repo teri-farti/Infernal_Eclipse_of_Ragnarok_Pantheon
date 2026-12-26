@@ -24,6 +24,30 @@ Configs: {
 			Label: Использовать SpriteBatch при работе от батареи
 			Tooltip: ""
 		}
+
+		MenuMusic: {
+			Label: Музыка меню
+			Tooltip: Если трек недоступен, звучит тема Terraria.
+		}
+	}
+
+	MenuMusicSource: {
+		Tooltip: ""
+
+		BlackHole: {
+			Label: Чёрная дыра
+			Tooltip: ""
+		}
+
+		Pantheon: {
+			Label: Пантеон
+			Tooltip: ""
+		}
+
+		Terraria: {
+			Label: Terraria
+			Tooltip: ""
+		}
 	}
 
 	VisualProfile: {

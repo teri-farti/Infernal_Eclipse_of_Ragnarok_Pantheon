@@ -24,6 +24,30 @@ Configs: {
 			Label: Use SpriteBatch on battery
 			Tooltip: ""
 		}
+
+		MenuMusic: {
+			Label: Menu music
+			Tooltip: Uses the Terraria theme if the selected track is unavailable.
+		}
+	}
+
+	MenuMusicSource: {
+		Tooltip: ""
+
+		BlackHole: {
+			Label: Black Hole
+			Tooltip: ""
+		}
+
+		Pantheon: {
+			Label: Pantheon
+			Tooltip: ""
+		}
+
+		Terraria: {
+			Label: Terraria
+			Tooltip: ""
+		}
 	}
 
 	VisualProfile: {

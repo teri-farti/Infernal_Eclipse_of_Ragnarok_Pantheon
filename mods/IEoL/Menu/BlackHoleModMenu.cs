@@ -8,6 +8,8 @@ using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using IEoL.Core;
+using IEoL.Configs;
+using Terraria.Audio;
 
 namespace IEoL.Menu;
 
@@ -15,6 +17,18 @@ public sealed class BlackHoleModMenu : ModMenu
 {
     public override bool IsAvailable => !Main.dedServ && !GraphicsCapabilities.SafeBoot;
     public override string DisplayName => Language.GetTextValue("Mods.IEoL.Menu");
+    public override int Music {
+        get {
+            if (Main.dedServ || !SoundEngine.IsAudioSupported || !IsAvailable) return base.Music;
+            int slot = ModContent.GetInstance<VisualConfig>().MenuMusic switch {
+                MenuMusicSource.BlackHole => MusicLoader.GetMusicSlot("IEoL/Assets/Music/BlackHoleMenu"),
+                MenuMusicSource.Pantheon when ModLoader.TryGetMod("IEoRP", out var rp) &&
+                    rp.Call("MenuMusic") is int pantheon => pantheon,
+                _ => 0
+            };
+            return slot > 0 ? slot : base.Music;
+        }
+    }
     public override Asset<Texture2D> Logo => Mod.Assets.Request<Texture2D>("Assets/Menu/Logo", AssetRequestMode.ImmediateLoad);
 
     private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;

@@ -10,6 +10,17 @@ internal static class GraphicsCapabilities
 {
     internal static bool SafeBoot => ModLoader.TryGetMod("IEoOC", out var engine) && engine.Call("SafeBoot") is true;
 
+    internal static bool LowPowerAudio {
+        get {
+            if (Main.dedServ) return false;
+            var cfg = ModContent.GetInstance<VisualConfig>();
+            return cfg.Profile == VisualProfile.LowEndSteamDeck ||
+                cfg.Profile == VisualProfile.Automatic && (PowerProfileDetector.Deck ||
+                    Main.instance?.GraphicsDevice is not { GraphicsProfile: GraphicsProfile.HiDef }) ||
+                cfg.BatteryFallback && PowerProfileDetector.OnBattery() == true;
+        }
+    }
+
     internal static (float Scale, int Fps, bool SpriteBatch, bool Deck, bool? Battery) Read()
     {
         if (Main.dedServ) return (0, 0, true, false, null);

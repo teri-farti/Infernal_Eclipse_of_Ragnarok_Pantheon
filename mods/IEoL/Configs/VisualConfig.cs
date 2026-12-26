@@ -4,6 +4,7 @@ using Terraria.ModLoader.Config;
 namespace IEoL.Configs;
 
 public enum VisualProfile { Automatic, Quality, LowEndSteamDeck }
+public enum MenuMusicSource { BlackHole, Pantheon, Terraria }
 
 public sealed class VisualConfig : ModConfig
 {
@@ -12,4 +13,5 @@ public sealed class VisualConfig : ModConfig
     [Range(.25f, 1f), DefaultValue(1f)] public float LensScale = 1f;
     [OptionStrings(new[] { "0", "30", "45", "60" }), DefaultValue("60")] public string MenuFps = "60";
     [DefaultValue(true)] public bool BatteryFallback = true;
+    [DefaultValue(MenuMusicSource.BlackHole)] public MenuMusicSource MenuMusic;
 }
