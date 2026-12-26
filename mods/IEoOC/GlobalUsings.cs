@@ -12,6 +12,7 @@ global using Terraria.ID;
 global using Terraria.Localization;
 global using Terraria.ModLoader;
 global using IEoOC.Core;
+global using IEoOC.Compatibility.WorldGen;
 global using IEoOC.Configs;
 global using IEoOC.Multiplayer;
 global using IEoOC.Commands;

@@ -1,11 +1,13 @@
 using Newtonsoft.Json;
+using System.IO.Compression;
 
 namespace IEoOC.Protection;
 
-internal static class SafeBootGuard
+public sealed class SafeBootGuard : ModSystem
 {
     internal sealed record Sentinel(string Stage, int Failures, string Suspect);
     private static string PathName => Path.Combine(Main.SavePath, "IEoOC_BootSentinel.json");
+    private static bool Subserver => Environment.GetCommandLineArgs().Contains("-subworld");
     internal static bool Safe { get; private set; }
     internal static string Suspect { get; private set; } = "";
 
@@ -18,6 +20,7 @@ internal static class SafeBootGuard
 
     internal static void Start()
     {
+        if (Subserver) return;
         Sentinel? previous = null;
         try {
             if (File.Exists(PathName)) previous = JsonConvert.DeserializeObject<Sentinel>(File.ReadAllText(PathName));
@@ -27,16 +30,34 @@ internal static class SafeBootGuard
         Safe = failures >= 2;
         Suspect = previous?.Suspect ?? "";
         if (Safe) {
-            var log = Path.Combine(Main.SavePath, "Logs", Main.dedServ ? "server-prev.log" : "client-prev.log");
-            try {
-                if (File.Exists(log)) Suspect = File.ReadLines(log).LastOrDefault(s =>
-                    s.Contains(" at ") || s.Contains("Exception") || s.Contains("Loading Mod"))?.Trim() ?? Suspect;
-            }
-            catch (IOException) { }
+            if (Suspect is "" or "PostSetupContent") Suspect = LastStage() ?? Suspect;
             DiagnosticsLogger.Write($"Safe Boot: {Suspect}");
         }
         Store(new("LoadingStarted", failures, Safe ? Suspect : "PostSetupContent"));
         AppDomain.CurrentDomain.UnhandledException += Failed;
+    }
+
+    private static string? LastStage()
+    {
+        try {
+            var archive = new DirectoryInfo(Path.Combine(Logging.LogDir, "Old"));
+            if (!archive.Exists) return null;
+            foreach (var file in archive.EnumerateFiles("*.zip").OrderByDescending(f => f.LastWriteTimeUtc).Take(5)) {
+                using var zip = ZipFile.OpenRead(file.FullName);
+                var log = zip.GetEntry(Main.dedServ ? "server.log" : "client.log");
+                if (log == null) continue;
+                using var reader = new StreamReader(log.Open());
+                string? stage = null, error = null;
+                while (reader.ReadLine() is { } line) {
+                    if (line.Contains("Loading Mod") || line.Contains("Setting up")) stage = line;
+                    if (line.Contains("Exception:") || line.Contains("Error Loading Mod")) error = line;
+                }
+                var clue = error ?? stage;
+                return clue?[..Math.Min(400, clue.Length)];
+            }
+        }
+        catch (Exception ex) { DiagnosticsLogger.Write("Boot history: " + ex.Message); }
+        return null;
     }
 
     private static void Store(Sentinel value)
@@ -48,8 +69,9 @@ internal static class SafeBootGuard
         catch (Exception ex) { DiagnosticsLogger.Write(ex.Message); }
     }
 
-    internal static void Ready()
+    public override void PostAddRecipes()
     {
+        if (Subserver) return;
         if (Main.dedServ) Clean();
         else Main.OnPostDraw += AtMenu;
     }

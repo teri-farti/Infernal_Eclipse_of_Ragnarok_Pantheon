@@ -28,7 +28,7 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
             var dust = ProjectileDustPool.RentDust();
             int count = 0, particles = 0, visible = 0;
             foreach (var p in Main.ActiveProjectiles) points[count++] = p.Center;
-            for (int i = 0; i < Main.maxDustToDraw; i++) if (Main.dust[i].active) dust[particles++] = i;
+            for (int i = 0; i < Math.Min(Main.maxDustToDraw, dust.Length); i++) if (Main.dust[i].active) dust[particles++] = i;
             for (int i = 0; i < count; i++) if (Inside(points[i])) visible += 4;
             for (int i = 0; i < particles; i++) if (Inside(Main.dust[dust[i]].position)) visible++;
             var cfg = OptimizationConfig.Current;
@@ -42,6 +42,7 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     private static bool Cull(Vector2 v) => allied && opacity < .999f &&
         (!Inside(v) || unchecked(++sequence * 0x9E3779B9u) / (float)uint.MaxValue > opacity);
 
+    internal static bool Budgeting => allied && opacity < .999f;
     internal static bool AllowVisual(Vector2 position) => !Cull(position);
     internal static bool UpdateDecoration(Vector2 position) => opacity >= .999f || Inside(position) || Main.GameUpdateCount % 6 == 0;
 

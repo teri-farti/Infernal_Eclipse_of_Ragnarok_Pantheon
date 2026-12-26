@@ -1,5 +1,17 @@
 DisplayName: Infernal Eclipse of Optimization & Compatibility
-Help: /ieooc diff | reset | perf | report | unstuck
+Help: /ieooc diff | reset | perf | report | unstuck | worldaudit | repair <structure>
+Seed: Seed: {0}
+West: West
+East: East
+Location: ({0}, {1}) • {2} ft {3} • depth {4} ft
+BackupFailed: Snapshot failed. World unchanged.
+BackingUp: Saving snapshot before repair…
+Repaired: Structure restored.
+Structures: Structure keys: {0}
+SafetyChest: Pantheon Safety Chest
+Crowded: This world may be too small for the selected content.
+SafeBoot: Recovery mode enabled after two interrupted starts.
+Suspect: Last loading stage or suspect: {0}
 Reset: Packet quarantine cleared.
 Allowed: Allowed local extension: {0}
 Mismatch: "{0} • client {1} • server {2}"

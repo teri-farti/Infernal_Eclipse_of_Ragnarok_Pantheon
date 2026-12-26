@@ -4,6 +4,9 @@ internal static class ModCallRouter
 {
     internal static object Call(object[] args) => args switch {
         ["Version"] => 1,
+        ["Reserve", string key, string owner, Rectangle r, int priority] => WorldAuditSystem.Reserve(key, owner, r, priority),
+        ["Crowding", int width, int height] => WorldSizeWarningUI.Estimate(width, height),
+        ["WorldAudit"] => WorldAuditSystem.Report(),
         ["Snapshot", string reason] => WorldSnapshotManager.Capture(reason),
         ["SafeBoot"] => SafeBootGuard.Safe,
         ["BootState"] => SafeBootModalUI.State,

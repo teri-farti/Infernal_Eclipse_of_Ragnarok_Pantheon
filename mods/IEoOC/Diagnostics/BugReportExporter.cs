@@ -19,7 +19,7 @@ internal static class BugReportExporter
             using var writer = new StreamWriter(zip.CreateEntry(name).Open());
             string clean = Regex.Replace(contents, @"(?i)([/\\](?:users|home)[/\\]+)[^/\\\r\n]+", "$1<USER>");
             if (!string.IsNullOrWhiteSpace(Environment.UserName))
-                clean = Regex.Replace(clean, @"(?i)(?<![\w])" + Regex.Escape(Environment.UserName) + @"(?![\w])", "<USER>");
+                clean = Regex.Replace(clean, @"(?i)(?<![\w<])" + Regex.Escape(Environment.UserName) + @"(?![\w])", "<USER>");
             writer.Write(clean);
         }
         Add("IEoOC_Diagnostics.log", Read(DiagnosticsLogger.FileName));

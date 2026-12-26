@@ -13,8 +13,11 @@ internal static class ShaderTextureWarmup
         if (!OptimizationConfig.Current.Warmup) return;
         foreach (var mod in ModLoader.Mods.Where(m => m.Name is "IEoRP" or "IEoL" or "Luminance" or "NoxusBoss" or "InfernumMode")) {
             int textures = 0;
-            foreach (var file in mod.GetFileNames().OrderByDescending(f => f.EndsWith(".xnb"))) {
-                bool shader = file.EndsWith(".xnb") && (file.Contains("Shader") || file.Contains("Effect"));
+            var files = mod.GetFileNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files.OrderByDescending(f => f.EndsWith(".xnb") || f.EndsWith(".fxc"))) {
+                // NoxusBoss ships FXC. An XNB in an effects folder can be a texture instead.
+                bool shader = file.EndsWith(".fxc") || file.EndsWith(".xnb") &&
+                    files.Contains(Path.ChangeExtension(file, ".fx")) && !files.Contains(Path.ChangeExtension(file, ".fxc"));
                 if (!shader && (!(file.EndsWith(".png") || file.EndsWith(".rawimg")) ||
                     !(file.Contains("Boss") || file.Contains("Noise") || file.Contains("Shader")) ||
                     ++textures > OptimizationConfig.Current.TextureLimit)) continue;
@@ -26,7 +29,8 @@ internal static class ShaderTextureWarmup
 
     private static void Slice(GameTime time)
     {
-        if (!Main.gameMenu || !OptimizationConfig.Current.Warmup) return;
+        if (!OptimizationConfig.Current.Warmup) { Stop(); return; }
+        if (!Main.gameMenu) return;
         long at = Stopwatch.GetTimestamp();
         for (int i = 0; i < 4 && Work.TryDequeue(out var job); i++) {
             try {

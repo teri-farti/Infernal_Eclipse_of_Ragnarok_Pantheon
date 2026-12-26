@@ -6,5 +6,10 @@
   <ItemGroup>
     <Compile Include="../mods/IEoOC/Multiplayer/QuarantineWindow.cs" />
     <Compile Include="../mods/IEoOC/Rebalance/Core/BalanceMath.cs" />
+    <Compile Include="../mods/IEoOC/Compatibility/WorldGen/ReservationMap.cs" />
+    <Compile Include="../mods/IEoOC/Compatibility/WorldGen/StructureShiftPlacer.cs" />
+    <Compile Include="../mods/IEoOC/Compatibility/WorldGen/WorldSizeAdapter.cs" />
+    <Reference Update="$(tMLLibraryPath)/**/FNA.dll" Private="true" />
+    <Reference Update="$(tMLLibraryPath)/**/Hjson.dll" Private="true" />
   </ItemGroup>
 </Project>

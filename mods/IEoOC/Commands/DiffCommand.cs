@@ -19,7 +19,15 @@ public sealed class DiffCommand : ModCommand
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
+        if (caller.CommandType == CommandType.Console) StructureRepairSystem.Schedule(() => Execute(caller, args));
+        else Execute(caller, args);
+    }
+
+    private void Execute(CommandCaller caller, string[] args)
+    {
         switch (args.FirstOrDefault()?.ToLowerInvariant()) {
+            case "worldaudit": WorldAuditCommand.Run(caller); break;
+            case "repair": RepairCommand.Run(caller, args); break;
             case "unstuck": UnstuckCommand.Run(caller); break;
             case "perf": PerfCommand.Run(caller); break;
             case "report":
@@ -28,7 +36,11 @@ public sealed class DiffCommand : ModCommand
                 break;
             case "diff":
                 if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Diff).Send();
-                else foreach (var row in Manifest()) caller.Reply($"{row.Key} {row.Value}");
+                else {
+                    var lines = Manifest().Select(row => $"{row.Key} {row.Value}").ToArray();
+                    Last = string.Join("\n", lines);
+                    foreach (var line in lines) caller.Reply(line);
+                }
                 break;
             case "reset":
                 if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Reset).Send();
@@ -77,7 +89,7 @@ public sealed class DiffCommand : ModCommand
         foreach (var cfg in Configs.Where(c => c.Mode == ConfigScope.ServerSide))
             rows["config/" + cfg.FullName] = Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cfg))));
-        foreach (string name in SafeDetourManager.Active.Where(n => n != "VisualBudget")) rows["patch/" + name] = "on";
+        foreach (string name in SafeDetourManager.Active.Where(n => !n.StartsWith("Visual", StringComparison.Ordinal) && !n.StartsWith("Server/", StringComparison.Ordinal))) rows["patch/" + name] = "on";
         var config = CompatibilityConfig.Current;
         rows["patch/PrioritySync"] = config.PrioritySync.ToString();
         rows["patch/Reconnect"] = config.Reconnect.ToString();

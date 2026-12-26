@@ -22,6 +22,7 @@ public sealed class BossReconnectResync : ModPlayer
     {
         int peer = Player.whoAmI;
         Last.Remove(peer);
+        ModContent.GetInstance<Core.IEoOC>().Disconnected(peer);
         CoopIFramesArbiter.Disconnect(peer);
         PacketQuarantineManager.Window.Reset(peer);
     }

@@ -101,6 +101,7 @@ public sealed class PrioritySyncQueue : ModSystem
         pending.Clear();
         sent.Clear();
         Combat = false;
+        WorldSnapshotManager.Clear();
         BossReconnectResync.Clear();
         CoopIFramesArbiter.Clear();
         PacketQuarantineManager.Window.Reset();

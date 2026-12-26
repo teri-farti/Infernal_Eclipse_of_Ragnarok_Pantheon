@@ -28,7 +28,7 @@ public sealed class UnkillableBossDetector : GlobalNPC
         if (++ticks < 60 * Math.Clamp(WorldProtectionConfig.Current.StuckSeconds, 15, 180)) return;
         ticks = 0;
         // Scripted cross-mod departures require an explicit recovery contract.
-        if (!invalid && !Recover.ContainsKey(npc.type) &&
+        if (!invalid && !Recover.ContainsKey(npc.type) && !BossReconnectResync.Providers.ContainsKey(npc.type) &&
             npc.ModNPC?.Mod.Name is "InfernumMode" or "NoxusBoss" or "FargowiltasSouls" or "CalamityMod") return;
         var point = nearest.Center - new Vector2(0, 400);
         if (state.Arena != Rectangle.Empty) point = state.Arena.Center.ToVector2();

@@ -86,21 +86,59 @@ internal static class WorldSnapshotManager
         });
     }
 
+    private static Task<bool>? groupSnapshot;
     private static long lastMove;
+    private static bool entering;
+
+    private static void AfterSnapshot(Task<bool> backup, Action resume)
+    {
+        var world = Main.ActiveWorldFileData;
+        _ = backup.ContinueWith(task => Main.QueueMainThreadAction(() => {
+            if (world != Main.ActiveWorldFileData) return;
+            if (task.IsCompletedSuccessfully && task.Result) resume();
+            else {
+                entering = false;
+                DiagnosticsLogger.Write("Subworld transition cancelled: " + DiffCommand.Text("BackupFailed"));
+                if (!Main.dedServ) Main.NewText(DiffCommand.Text("BackupFailed"));
+            }
+        }), TaskScheduler.Default);
+    }
+
+    internal static void Clear()
+    {
+        groupSnapshot = null;
+        entering = false;
+        lastMove = 0;
+    }
     private static void BeforeMove(Action<int, ushort> orig, int peer, ushort index)
     {
         long now = Environment.TickCount64;
-        if (index != ushort.MaxValue && now - lastMove > 5000 && BossReconnectResync.CurrentSubworld() == "") {
-            lastMove = now;
-            _ = Capture("Subserver/" + index);
+        if (index == ushort.MaxValue || BossReconnectResync.CurrentSubworld() != "" ||
+            (uint)peer >= Main.maxPlayers || !Main.player[peer].active) {
+            orig(peer, index);
+            return;
         }
-        orig(peer, index);
+        if (groupSnapshot == null || now - lastMove > 5000) {
+            lastMove = now;
+            groupSnapshot = Capture("Subserver/" + index);
+        }
+        var player = Main.player[peer];
+        AfterSnapshot(groupSnapshot, () => {
+            if (Main.player[peer] == player && player.active) orig(peer, index);
+        });
     }
 
     private static void BeforeEnter(Action<int> orig, int index)
     {
-        if (Main.netMode == NetmodeID.SinglePlayer && BossReconnectResync.CurrentSubworld() == "")
-            _ = Capture("Subworld/" + index);
-        orig(index);
+        if (Main.netMode != NetmodeID.SinglePlayer || BossReconnectResync.CurrentSubworld() != "" || index < 0) {
+            orig(index);
+            return;
+        }
+        if (entering) return;
+        entering = true;
+        AfterSnapshot(Capture("Subworld/" + index), () => {
+            entering = false;
+            orig(index);
+        });
     }
 }
