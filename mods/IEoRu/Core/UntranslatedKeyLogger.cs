@@ -1,5 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Newtonsoft.Json;
+using Terraria;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
 namespace IEoRu.Core;
 
-internal sealed class UntranslatedKeyLogger
+internal static class UntranslatedKeyLogger
 {
+    private static readonly SortedDictionary<string, (string Source, string Version)> Keys = new();
+    private static bool enabled;
+
+    internal static void Toggle(bool on)
+    {
+        if (Main.dedServ || enabled == on) return;
+        enabled = on;
+        if (on) On_LanguageManager.GetText += Observe;
+        else { On_LanguageManager.GetText -= Observe; Flush(); }
+    }
+
+    private static LocalizedText Observe(On_LanguageManager.orig_GetText orig, LanguageManager manager, string key)
+    {
+        var text = orig(manager, key);
+        if (!RuCompatibilityGuard.Russian || !key.StartsWith("Mods.", StringComparison.Ordinal) ||
+            key == text.Value || !RuCompatibilityGuard.English(text.Value)) return text;
+        var parts = key.Split('.', 3);
+        if (parts.Length != 3 || parts[1] is "IEoOC" or "IEoRP" or "IEoRu" or "IEoL" ||
+            !ModLoader.TryGetMod(parts[1], out var mod)) return text;
+        lock (Keys)
+            if (Keys.Count < 12000) Keys.TryAdd(key, (text.Value, mod.Version.ToString()));
+        return text;
+    }
+
+    internal static bool Flush()
+    {
+        if (Main.dedServ) return false;
+        lock (Keys) {
+            if (Keys.Count == 0) return false;
+            var result = new StringBuilder();
+            foreach (var (key, info) in Keys) {
+                result.AppendLine($"// {key.Split('.')[1]} v{info.Version} • {JsonConvert.ToString(info.Source)}");
+                result.AppendLine($"{JsonConvert.ToString(key)}: \"\"");
+            }
+            try {
+                string path = Path.Combine(Main.SavePath, "IEoRu_Missing.ru-RU.hjson");
+                File.WriteAllText(path + ".tmp", result.ToString());
+                File.Move(path + ".tmp", path, true);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                ModContent.GetInstance<IEoRu>()?.Logger.Warn(ex.Message);
+                return false;
+            }
+        }
+    }
+
+    internal static void Clear() { lock (Keys) Keys.Clear(); }
 }

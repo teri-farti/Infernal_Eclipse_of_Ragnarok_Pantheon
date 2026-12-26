@@ -1,17 +1,17 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-> **Development scaffold.** The feature descriptions and commands below are the roadmap. Only project entry points, build infrastructure and pack manifests are implemented. See [Architecture](docs/ARCHITECTURE.md) and the [Workshop inventory](docs/MODLIST_MANIFEST.json).
+> **Stage 2 development build.** The four mods now build as `.tmod` packages. See [server checks and compatibility limits](docs/STAGE2.md), [architecture](docs/ARCHITECTURE.md) and the [Workshop inventory](docs/MODLIST_MANIFEST.json). The 73-mod Core set passed dedicated server startup and small world generation with [pinned third-party packages](docs/CORE_TESTED.json). Some newer Workshop versions are incompatible. HUD panels, the lensing shader and final art and sound are scheduled for stages 3–4.
 
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
 ![HLSL Shaders](https://img.shields.io/badge/HLSL%20Shaders-E34F26?style=flat)
 ![84+ Mods](https://img.shields.io/badge/84%2B%20Mods-8A2BE2?style=flat)
 ![Multiplayer](https://img.shields.io/badge/Multiplayer-0078D6?style=flat)
-![Steam Deck Ready](https://img.shields.io/badge/Steam%20Deck%20Ready-1A9FFF?style=flat&logo=steamdeck&logoColor=white)
+![Steam Deck Profile](https://img.shields.io/badge/Steam%20Deck%20Profile-1A9FFF?style=flat&logo=steamdeck&logoColor=white)
 ![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat&logo=windows&logoColor=white)
 ![Active](https://img.shields.io/badge/Active-brightgreen?style=flat)
 
-A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods into one cohesive, rebalanced, deeply optimized, crash-resilient, multiplayer-ready experience.
+A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods with shared progression, server diagnostics and configurable balance.
 
 ---
 
@@ -26,7 +26,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark-cosmic UI, custom soundscape, and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
 
-> **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. Players running **Edition 1 (Core EN)**, **Edition 2 (Full + Graphics)**, and the **RU Addon** can all play together seamlessly on the same dedicated server.
+> **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. The mixed-client test matrix is still open. Third-party mods declared as `Both` remain subject to normal tModLoader parity checks.
 
 ---
 
@@ -49,7 +49,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Planned Features
+## Feature roadmap and release targets
 
 ### Gameplay & Content (`IEoRP`)
 - **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
@@ -93,14 +93,16 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Planned Commands (`IEoOC`)
+## Stage 2 commands (`IEoOC`)
 
 | Command | Description |
 | :--- | :--- |
 | `/ieooc diff` | Compares client/server `.tmod` SHA-256 hashes, active patches, and configs in chat. |
-| `/ieooc perf` | Toggles the corner mini-profiler showing top-5 mods by `Update`/`Draw` time and projectiles. |
+| `/ieooc perf` | Starts profiling on the client. Repeat to print the top five mods and stop. |
 | `/ieooc unstuck` | Safely resets a stuck boss script, releases camera locks, and extracts players from frozen subworlds. |
-| `/ieooc repair <structure>` | Creates a safety snapshot and rebuilds a specific damaged structure without regenerating the world. |
+| `/ieooc repair <structure>` | Backs up the saved world and restores the recorded central room. Omit the key to list available structures. |
+| `/ieooc reset` | Clears packet quarantine on the host. |
+| `/ieooc report` | Exports local diagnostics and cached hashes as a ZIP file. |
 | `/ieooc worldaudit` | Displays a compact seed conflict audit (`OK`, `Shifted`, `Repaired`, `Missing`) with exact coordinates. |
 
 ---

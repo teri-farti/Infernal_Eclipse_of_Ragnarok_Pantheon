@@ -1,3 +1,40 @@
 {
-  "DisplayName": "Infernal Eclipse of Light"
+  "DisplayName": "Infernal Eclipse of Light",
+  "Menu": "Black Hole",
+  "Configs": {
+    "VisualConfig": {
+      "DisplayName": "Visual settings",
+      "Profile": {
+        "Label": "Graphics profile",
+        "Tooltip": ""
+      },
+      "LensScale": {
+        "Label": "Lensing resolution scale",
+        "Tooltip": ""
+      },
+      "MenuFps": {
+        "Label": "Menu frame rate limit",
+        "Tooltip": ""
+      },
+      "BatteryFallback": {
+        "Label": "Use SpriteBatch on battery",
+        "Tooltip": ""
+      }
+    },
+    "VisualProfile": {
+      "Tooltip": "",
+      "Automatic": {
+        "Label": "Automatic",
+        "Tooltip": ""
+      },
+      "Quality": {
+        "Label": "Quality",
+        "Tooltip": ""
+      },
+      "LowEndSteamDeck": {
+        "Label": "Low-end PC / Steam Deck",
+        "Tooltip": ""
+      }
+    }
+  }
 }

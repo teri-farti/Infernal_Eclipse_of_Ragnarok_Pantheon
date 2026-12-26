@@ -1,0 +1,16 @@
+{
+  "DisplayName": "Адское затмение — русская локализация",
+  "Configs": {
+    "LocalizationConfig": {
+      "DisplayName": "Локализация",
+      "ContributorMode": {
+        "Label": "Записывать непереведённые ключи",
+        "Tooltip": ""
+      },
+      "FillGaps": {
+        "Label": "Дополнять переводы других модов",
+        "Tooltip": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "DisplayName": "Адское затмение — Пантеон Рагнарёка",
+  "Menu": "Пантеон Рагнарёка",
+  "Checklist": "Список трофеев Пантеона",
+  "Trial": "Испытание {0} • волна {1} • урон в секунду {2:F0} • попадания {3} • смерти {4}",
+  "ClassStats": "{0} • {1} • урон ×{2:F2}",
+  "HasTrophy": "Трофей получен",
+  "Defeated": "Побеждён",
+  "OpenRecipe": "Показать в Recipe Browser",
+  "NPCs": {
+    "PantheonBoss": {
+      "DisplayName": "Хранитель затмения"
+    },
+    "CinderAnchor": {
+      "DisplayName": "Пепельный якорь"
+    },
+    "TideAnchor": {
+      "DisplayName": "Приливный якорь"
+    },
+    "AstralAnchor": {
+      "DisplayName": "Астральный якорь"
+    }
+  },
+  "Projectiles": {
+    "EclipseBolt": {
+      "DisplayName": "Искра затмения"
+    }
+  },
+  "Items": {
+    "CalamitasSeal": {
+      "DisplayName": "Печать Каламитас",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "VassalSeal": {
+      "DisplayName": "Печать Вассала",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "DeitySeal": {
+      "DisplayName": "Печать Безымянного божества",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "ExoSeal": {
+      "DisplayName": "Печать экзомехов",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "PrimordialSeal": {
+      "DisplayName": "Печать Первородных",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "MutantSeal": {
+      "DisplayName": "Печать Мутанта",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "LuxSeal": {
+      "DisplayName": "Печать Люкса",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "NebuleusSeal": {
+      "DisplayName": "Печать Небулеус",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "SonSeal": {
+      "DisplayName": "Печать Сына",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "CecitiorSeal": {
+      "DisplayName": "Печать Цецитиора",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "OcramSeal": {
+      "DisplayName": "Печать Окрама",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "PyrogenSeal": {
+      "DisplayName": "Печать Пирогена",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "VoidSeal": {
+      "DisplayName": "Печать Бездны",
+      "Tooltip": "Часть ядра затмения Пантеона"
+    },
+    "PantheonEclipseCore": {
+      "DisplayName": "Ядро затмения Пантеона",
+      "Tooltip": "Призывает Хранителя после победы над Лунным лордом\nНе расходуется"
+    },
+    "CinderKey": {
+      "DisplayName": "Пепельный ключ",
+      "Tooltip": "Начинает первое испытание после победы над Скелетроном"
+    },
+    "TideKey": {
+      "DisplayName": "Приливный ключ",
+      "Tooltip": "Начинает второе испытание после победы над Плантерой"
+    },
+    "AstralKey": {
+      "DisplayName": "Астральный ключ",
+      "Tooltip": "Начинает третье испытание после победы над Лунатиком-культистом"
+    },
+    "PantheonBag": {
+      "DisplayName": "Мешок с сокровищами (Хранитель затмения)",
+      "Tooltip": "Нажмите правой кнопкой мыши, чтобы открыть"
+    },
+    "PantheonRelic": {
+      "DisplayName": "Реликвия Хранителя затмения",
+      "Tooltip": ""
+    },
+    "PantheonTrophy": {
+      "DisplayName": "Трофей Хранителя затмения",
+      "Tooltip": ""
+    },
+    "SoulOfTheInfernalPantheon": {
+      "DisplayName": "Душа Адского Пантеона",
+      "Tooltip": "+20% к урону, +10% к шансу критического удара\n+80 к здоровью и 2 дополнительных миньона"
+    },
+    "EclipseScepter": {
+      "DisplayName": "Скипетр затмения",
+      "Tooltip": "Выпускает поток звёздного огня"
+    }
+  }
+}

@@ -1,5 +1,49 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+
 namespace IEoL.Core;
 
-internal sealed class PowerProfileDetector
+internal static class PowerProfileDetector
 {
+    internal static bool Deck => Environment.GetEnvironmentVariable("SteamDeck") == "1" ||
+        Environment.GetEnvironmentVariable("SteamOS") == "1";
+    private static long next;
+    private static bool? cached;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Power
+    {
+        public byte AC, Flags, Percent, Saver;
+        public uint Seconds, Capacity;
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetSystemPowerStatus(out Power status);
+
+    internal static bool? OnBattery()
+    {
+        if (Environment.TickCount64 < next) return cached;
+        next = Environment.TickCount64 + 5000;
+        cached = null;
+        if (OperatingSystem.IsWindows() && GetSystemPowerStatus(out var status) && status.AC < 2)
+            cached = status.AC == 0;
+        if (OperatingSystem.IsLinux()) {
+            try {
+                const string path = "/sys/class/power_supply";
+                if (Directory.Exists(path))
+                    foreach (string dir in Directory.EnumerateDirectories(path)) {
+                        var file = Path.Combine(dir, "status");
+                        if (!File.Exists(file)) continue;
+                        string value = File.ReadAllText(file).Trim();
+                        if (value == "Discharging") { cached = true; break; }
+                        if (value is "Charging" or "Full") cached = false;
+                    }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+        return cached;
+    }
+
+    internal static void Clear() { next = 0; cached = null; }
 }

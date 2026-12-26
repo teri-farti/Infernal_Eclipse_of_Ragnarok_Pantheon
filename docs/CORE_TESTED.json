@@ -1,0 +1,357 @@
+{
+  "AbilityToRead": {
+    "version": "0.1",
+    "folder": "2024.11",
+    "sha256": "14ecadd972e8233ce8a91ce892351cea31f162d1aa96f3cc8badab53a4202c79"
+  },
+  "AlchemistNPCLite": {
+    "version": "1.9.9",
+    "folder": "2025.10",
+    "sha256": "2af2b21c10410811f9fe8cc8f1efd4a458b4ce07a555f5711bb18ce3309f92f7"
+  },
+  "BetterDialogue": {
+    "version": "1.1.7",
+    "folder": "2026.3",
+    "sha256": "85e7af22e83a18b7c61256d555774cf361369bc985a76bd37f6be6cce05e68a3"
+  },
+  "BossChecklist": {
+    "version": "2.2.4",
+    "folder": "2026.3",
+    "sha256": "2fa4bb4240c969b5bb3d8e8354e0ce27e5595c2401e8008f4c6152dbac07b92d"
+  },
+  "BossCursor": {
+    "version": "3.0.1",
+    "folder": "2025.6",
+    "sha256": "d6c58b6b529e5af0678b4e8143f005fbca8d37ba33b306d80aab4e7fd4af26bb"
+  },
+  "CalAddonMultiplayerWorkaround": {
+    "version": "2.0",
+    "folder": "2026.1",
+    "sha256": "863b8157efa26338dd3f9e0b598d38f8301616674bbab4458b02f2812ad81135"
+  },
+  "CalamityBardHealer": {
+    "version": "0.13.10",
+    "folder": "2026.7",
+    "sha256": "be0842e5e3eee63ca4866b822b52bf0bccc9b07c5fddc5137d6e986e4d8b55a1"
+  },
+  "CalamityBossResyncer": {
+    "version": "0.1",
+    "folder": "2024.11",
+    "sha256": "8ab22e0a97fd78bfb1a12784072eaed13ce34149583dcf146ccb5329fcd55948"
+  },
+  "CalamityCrossmodVulnerabilities": {
+    "version": "1.3",
+    "folder": "2024.10",
+    "sha256": "b4cf5d099ca20b50fd0a78df3047e5a51841e9fc1346b142aa6e4ffd330777c8"
+  },
+  "CalamityEntropy": {
+    "version": "4.3",
+    "folder": "2026.8",
+    "sha256": "3189c2694a88301c362310433de374de8c8eb57b4ddb9d4cbd7c5d4c937376e9"
+  },
+  "CalamityHunt": {
+    "version": "1.2.3",
+    "folder": "2026.4",
+    "sha256": "c86055528833a72d4c456a897841c0c9efafd723e9648b403373adb041b9e73a"
+  },
+  "CalamityMod": {
+    "version": "2.2.4",
+    "folder": "2026.6",
+    "sha256": "d50fea9025f88ee2073c00e3482976ca1e6ea54d0b8770eb7810bb7b280397d6"
+  },
+  "CalamityModMusic": {
+    "version": "2.1",
+    "folder": "2025.12",
+    "sha256": "ca202bc18ae690d5ea7267b42c9ec8162241a19aafc9efdf40eff0a59eada9e5"
+  },
+  "CalamitySyncFix": {
+    "version": "0.1.3.1",
+    "folder": "2026.3",
+    "sha256": "d9093cb5de77db0bb42b62b386ca09f096697513c8715894622168f853523e28"
+  },
+  "CatalystMod": {
+    "version": "1.1.8",
+    "folder": "2026.6",
+    "sha256": "043cd2656a0873d1b33ff7a3f7bfbd3c10bdc77a7d1e48832d61f373bbb97aaa"
+  },
+  "Census": {
+    "version": "0.5.2.8",
+    "folder": "2026.7",
+    "sha256": "9a1a8c891ea1557b446001fcf352c1d3469af5f2ca5b9f9c216a84146a6a39a9"
+  },
+  "Clamity": {
+    "version": "1.0.4.6",
+    "folder": "2026.7",
+    "sha256": "961a1347d6dccb0322f709293cd2e116e240086085ebc37f1689a5a9214472a1"
+  },
+  "ClamityMusic": {
+    "version": "1.0.3.4",
+    "folder": "2025.12",
+    "sha256": "1e4c80beeeb4819cc90f830d814f359c614c40efd7b5c3d2e9d26621fbe8d9fb"
+  },
+  "CollisionLib": {
+    "version": "3.7",
+    "folder": "2026.6",
+    "sha256": "e8c22d3231442f670ae3e785af039a6e2fc9818a5cb10150c890e911c966c248"
+  },
+  "Consolaria": {
+    "version": "2.2.3",
+    "folder": "2026.5",
+    "sha256": "dadc4b00b6e9f310e41209116cd49d7891a64bdf0d5f35db30096117c941b41f"
+  },
+  "ContinentOfJourney": {
+    "version": "0.8.71.33",
+    "folder": "2026.10",
+    "sha256": "e436e596953c18a5263e0ea49e4b10d688cca254b568fe1aaf0575d2e99f99ef"
+  },
+  "CraftableCalamityItems": {
+    "version": "4.7.12",
+    "folder": "2026.6",
+    "sha256": "2ca479ae26edfe862adb4e9e2f1939055c565e434f639ce3d5b0dbb68875cd2e"
+  },
+  "Daybreak": {
+    "version": "2.4.1",
+    "folder": "2026.10",
+    "sha256": "a571cd201a6afc764aae6505358375852478fb7105bdf33352b4109b62d1d36f"
+  },
+  "EbonianMod": {
+    "version": "2.0.3",
+    "folder": "2025.11",
+    "sha256": "902a81dd1f4a3d442c2fac8968ca0da2184071164fb35ebb6ea31bd2b86d7115"
+  },
+  "FargoSeeds": {
+    "version": "1.0.2",
+    "folder": "2026.10",
+    "sha256": "ebcfc3126be53b8b399e7d1bee6eb89f65f2b6eb4e2bfb5f6aa538c36a13b882"
+  },
+  "FargosSoulsModDLCRecreated": {
+    "version": "0.49",
+    "folder": "2026.7",
+    "sha256": "f6b5069f269979e172c260efe36fe85badb54c865ead6741f9049a3e9bbd9bf3"
+  },
+  "Fargowiltas": {
+    "version": "3.3.6.7",
+    "folder": "2026.2",
+    "sha256": "08606f98ecd659923c9dd7dd1988e962a9cb5548f05665a1a15ccb8539656a12"
+  },
+  "FargowiltasCrossmod": {
+    "version": "1.2.0.28",
+    "folder": "2026.6",
+    "sha256": "42f501282977a570f22886decd25538f23e60c96a65357a8ce0bc28a39241be1"
+  },
+  "FargowiltasMusic": {
+    "version": "0.1.8",
+    "folder": "2026.10",
+    "sha256": "193acfe58ff4af861b37e2c768e824104025e893f0023b6afb9292af2f344af3"
+  },
+  "FargowiltasSouls": {
+    "version": "1.7.3.9",
+    "folder": "2026.3",
+    "sha256": "d30c74544fae2ad4d53adccc0a9d42bfd9124fec96191740b980e77af1fa48ca"
+  },
+  "FixRetroLighting": {
+    "version": "0.3",
+    "folder": "2025.8",
+    "sha256": "1fbe88c089e01d7de64c70ed2f69267e7872782b69e1e52e2c31f2771f572a29"
+  },
+  "FixedAchievements": {
+    "version": "1.5.2",
+    "folder": "2025.9",
+    "sha256": "fb3b9e6599d5b1398a6067417532032f13bc1f11370190c0c746dce1891c690e"
+  },
+  "HelpfulHotkeys": {
+    "version": "1.9.3",
+    "folder": "2025.9",
+    "sha256": "06f0c26e4cc966e29d754b10674424684f15bd1e9685bf7a0b77514d351bff62"
+  },
+  "HighFPSSupport": {
+    "version": "0.6.6.5",
+    "folder": "2025.3",
+    "sha256": "ae5fae62bc13fcd71129b8259d1499fdaaffc9f9ece48e392ff007bda4ae7bf1"
+  },
+  "HomewardRagnarok": {
+    "version": "0.9.7",
+    "folder": "2026.9",
+    "sha256": "e9b4bd61be9100d639dec3bd7a3a27a256e02f02bf50ead6872d3f72d6250248"
+  },
+  "HomewardWorldGenFix": {
+    "version": "0.2.1",
+    "folder": "2026.4",
+    "sha256": "0b0cc298c405b7a4caddde42ea60849d084131386d3ea9d431f9d8146c6a57e4"
+  },
+  "HypnosMod": {
+    "version": "1.0.6",
+    "folder": "2025.12",
+    "sha256": "5ef0a9d8b5b850ef42b2675b7755e7226bfa96837c8667296a073cc83d9d02ea"
+  },
+  "ImproveGame": {
+    "version": "1.8.3",
+    "folder": "2026.10",
+    "sha256": "067585f7005d93cc98d845d798b4717dcbfe243baa5dbb473cc0dc4da989546d"
+  },
+  "InfernalEclipseAPI": {
+    "version": "0.10.8",
+    "folder": "2026.7",
+    "sha256": "6ad4fa0281ea2860706ae2b83d3ba3edf95b5e3517fe6c952adb52f4ff0a2413"
+  },
+  "InfernalEclipseWeaponsDLC": {
+    "version": "1.6.0.4",
+    "folder": "2026.6",
+    "sha256": "07b35057a6647b10a9184796e39c1ab9c969cc55576b9720ba1a37fb542945c3"
+  },
+  "InfernumMode": {
+    "version": "2.0.1.35",
+    "folder": "2026.6",
+    "sha256": "a3c942b0ea77023f94740da24d23497ec65ae52feacc436eb21ddf91060bce66"
+  },
+  "InfernumMultiplayerPatch": {
+    "version": "2.4.3",
+    "folder": "2026.10",
+    "sha256": "d32e1dce625f317b90f0a1b0257653dc655f187a3ca1de9d5a1fbdf55b14443f"
+  },
+  "InfernumSOTSSanctuaryAdjuster": {
+    "version": "1.2",
+    "folder": "2026.9",
+    "sha256": "ba678836d58cecb3c24fd68ceca0ddee7d3a500bcbb0b6f9fa942e5a7aadf404"
+  },
+  "InnoVault": {
+    "version": "1.9.107",
+    "folder": "2026.10",
+    "sha256": "8f548e27ce55986d805f0002a43ba1fad4b466e42a1d19cb0b0ea5844235e5cf"
+  },
+  "LPBossFightStats": {
+    "version": "1.2",
+    "folder": "2024.5",
+    "sha256": "20b61b8e62ca27a0cadfa7ee6867ac7bee04b7259d4a9f1d4822b05ab9be65cc"
+  },
+  "Luminance": {
+    "version": "1.0.14",
+    "folder": "2026.4",
+    "sha256": "47a1ce462a4b407efcb1f043419d58bb750cc60addffcb4e3e442612c0495cad"
+  },
+  "MagicStorage": {
+    "version": "0.7.0.11",
+    "folder": "2025.7",
+    "sha256": "58b382ec0f9845f5430e5f4746642cb938a482dfacb3b62eac79b932fb6b959f"
+  },
+  "ModOfRedemptionElementalDamageCrossMod": {
+    "version": "1.1.1",
+    "folder": "2026.9",
+    "sha256": "b66649c1e10820bd48686c74fcf9dea03b129ef9e920afe74ab6cefa3ed35de0"
+  },
+  "Munchies": {
+    "version": "1.4.2",
+    "folder": "2024.7",
+    "sha256": "73eabbe0d3613dcb4f5210a7fcc6290150c951c4c9009738c7f78127f2450dfd"
+  },
+  "MunchiesAuricSoulsAddon": {
+    "version": "2.4",
+    "folder": "2026.8",
+    "sha256": "65d43975cb184c46b241ace56ae9e80425ba85a6700b3528d1366cfd38018048"
+  },
+  "NoxusBoss": {
+    "version": "1.2.31",
+    "folder": "2026.4",
+    "sha256": "a58ac6516046678f60bba28877794fc38e28644f8ba6b910d9f718a88e96e7b8"
+  },
+  "PackBuilder": {
+    "version": "2.0.1",
+    "folder": "2026.5",
+    "sha256": "dac8970f56fc770aacae425e749aa4c3715173aa85e39c8bb3380072f2d50ccd"
+  },
+  "ParticleLibrary": {
+    "version": "3.2.1.0",
+    "folder": "2026.6",
+    "sha256": "4c3f16d5a241484b0689ca6d7c85a4ad8d2aee7f27967e6532ebfcee6262391e"
+  },
+  "RagnarokMod": {
+    "version": "1.6.0.10",
+    "folder": "2026.8",
+    "sha256": "43882990974a81aa08449dd8a65915531afd911391e214850965724780f8915d"
+  },
+  "RagnarokOfRedemptionAPI": {
+    "version": "0.3",
+    "folder": "2026.8",
+    "sha256": "4daa3360d6aa40bf63ef8c06eeaec4c051be52076206442e8b94383fa8695871"
+  },
+  "RecipeBrowser": {
+    "version": "0.12.0.3",
+    "folder": "2026.7",
+    "sha256": "efc90e330ae365244ca8f024904351e6a97668ffd4fac7cd5d936d857eb6958b"
+  },
+  "Redemption": {
+    "version": "0.8.0.4502",
+    "folder": "2026.9",
+    "sha256": "a9d5ec3955e9131b0c75a430427be6417d7f6aec5ece7b4cdfc4a721c44afcdd"
+  },
+  "RevengeancePlus": {
+    "version": "0.6.1",
+    "folder": "2026.2",
+    "sha256": "38b0315ff1f8088175cbda561d0299cb003a28615f8c59941ab05f6b8d9877e1"
+  },
+  "SOTS": {
+    "version": "0.25.1.9",
+    "folder": "2026.5",
+    "sha256": "4642380a29751664afa9122f01a8cf4491232ef9cd7bdb40e15c6d8e4e7c3790"
+  },
+  "SerousCommonLib": {
+    "version": "1.0.7",
+    "folder": "2026.9",
+    "sha256": "1c5e51111ed01a1dfda943ff42651b756152d8d6cab6484c4b792924c0815ded"
+  },
+  "ShopExpander": {
+    "version": "1.8.1",
+    "folder": "2025.2",
+    "sha256": "cf56d7d69b2228303823ce45311a0fc63e186143e9f0e11d91bd9dbd41603b1b"
+  },
+  "SilkyUIFramework": {
+    "version": "0.3.0",
+    "folder": "2026.3",
+    "sha256": "b116cfdbbd66ec8dad5a9a51ee98df3aa852a0feb2ec8bc25124982657468509"
+  },
+  "StructureHelper": {
+    "version": "3.1.1",
+    "folder": "2026.3",
+    "sha256": "29ae998124f3bb7ba4d064f74b8bd48962864f211f701b83dcd55ee23c0aa078"
+  },
+  "SubworldLibrary": {
+    "version": "2.3.0.1",
+    "folder": "2026.6",
+    "sha256": "d45218bc3381b3fe7b596ea7f42a4d07abd91cfcb661ae581d74601223e9ced1"
+  },
+  "ThoriumMod": {
+    "version": "1.7.2.8",
+    "folder": "2026.6",
+    "sha256": "8bfb470598de2c46629a2fbd29981b3a73c2e285d464a02f3681a91483331459"
+  },
+  "ThoriumRework": {
+    "version": "1.6.6",
+    "folder": "2026.8",
+    "sha256": "d5293ba6aac89d105639a736a94db76dcb240f1b12cc667900c6f26358a612ad"
+  },
+  "ThrowerUnification": {
+    "version": "0.3.15.6",
+    "folder": "2026.7",
+    "sha256": "bf0e0b5636e043fbda2d27defab01d6574518c17f19e497add77850cb4201ea0"
+  },
+  "WHummusMultiModBalancing": {
+    "version": "1.6.7",
+    "folder": "2026.9",
+    "sha256": "d74837ea41f343c90320304506cfd373b25009c9ea43b4ff673efd013667365a"
+  },
+  "WMITF": {
+    "version": "2.7.1",
+    "folder": "2024.4",
+    "sha256": "fbd1a1560607366a4579091d53a0c81d551a0b94f44c67c5e3e5ffbdc37e53c0"
+  },
+  "WoTM": {
+    "version": "1.0.5",
+    "folder": "2026.5",
+    "sha256": "586ff7218594264f0119098d7546401ce97463ba65e16e59feb9fed561bfbab6"
+  },
+  "homejourfarg": {
+    "version": "0.2",
+    "folder": "2025.10",
+    "sha256": "610e08d5ad092e2fc087d3d3ae55d6236f9fef2544aae834e27976d363f6edf3"
+  }
+}
