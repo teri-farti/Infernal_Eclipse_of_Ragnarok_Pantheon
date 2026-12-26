@@ -85,6 +85,11 @@ Configs: {
 			Tooltip: ""
 		}
 
+		LowPowerAudio: {
+			Label: Low-power audio
+			Tooltip: Limit noncritical sound effects to 16 voices. Enabled automatically on Steam Deck.
+		}
+
 		DensityThreshold: {
 			Label: Density Threshold
 			Tooltip: ""

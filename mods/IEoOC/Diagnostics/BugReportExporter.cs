@@ -13,6 +13,13 @@ internal static class BugReportExporter
     internal static string Export()
     {
         string path = Path.Combine(Main.SavePath, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.zip");
+        WriteReport(path);
+        EclipsePanel.Cue("ReportExported");
+        return path;
+    }
+
+    private static void WriteReport(string path)
+    {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
         void Add(string name, string contents)
         {
@@ -33,7 +40,6 @@ internal static class BugReportExporter
             $"{m.Name} {m.Version} {DiffCommand.Hashes.GetValueOrDefault(m.Name)}")));
         foreach (var cfg in DiffCommand.Configs)
             Add($"configs/{cfg.Mod.Name}_{cfg.Name}.json", JsonConvert.SerializeObject(cfg, Formatting.Indented));
-        return path;
     }
 
     private static string Read(string path) => File.Exists(path) ? File.ReadAllText(path) : "";

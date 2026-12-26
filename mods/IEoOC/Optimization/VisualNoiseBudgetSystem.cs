@@ -7,6 +7,11 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     private static float opacity = 1;
     private static float target = 1;
     [ThreadStatic] private static bool allied;
+    [ThreadStatic] private static bool protectedSource;
+    internal static bool ProtectedSource => protectedSource;
+    internal static bool AlliedSource => allied;
+    internal static float AlliedPressure { get; private set; }
+    private static float pressureTarget;
     [ThreadStatic] private static Projectile? tinted;
     private static int sequence;
     private static Rectangle viewport;
@@ -18,9 +23,10 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     public override void PostUpdateProjectiles()
     {
         if (Main.dedServ || Protection.SafeBootGuard.Safe) return;
-        if (!PrioritySyncQueue.Combat || !OptimizationConfig.Current.VisualBudget) {
+        if (!PrioritySyncQueue.Combat) {
             target = 1;
             opacity = MathHelper.Lerp(opacity, 1, .09f);
+            pressureTarget = AlliedPressure = 0;
             if (opacity >= .999f && !viewport.IsEmpty) Reset();
             return;
         }
@@ -29,16 +35,22 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
         if (Main.GameUpdateCount % 8 == 0) {
             var points = ProjectileDustPool.RentTrail();
             var dust = ProjectileDustPool.RentDust();
-            int count = 0, particles = 0, visible = 0;
-            foreach (var p in Main.ActiveProjectiles) points[count++] = p.Center;
+            int count = 0, particles = 0, visible = 0, allies = 0;
+            foreach (var p in Main.ActiveProjectiles) {
+                points[count++] = p.Center;
+                if (Inside(p.Center) && Eligible(p)) allies++;
+            }
             for (int i = 0; i < Math.Min(Main.maxDustToDraw, dust.Length); i++) if (Main.dust[i].active) dust[particles++] = i;
             for (int i = 0; i < count; i++) if (Inside(points[i])) visible += 4;
             for (int i = 0; i < particles; i++) if (Inside(Main.dust[dust[i]].position)) visible++;
             var cfg = OptimizationConfig.Current;
-            target = Math.Clamp(cfg.DensityThreshold * 4f / Math.Max(1, visible), Math.Clamp(cfg.OpacityFloor, .15f, 1f), 1f);
+            pressureTarget = Math.Clamp((allies * 2f / Math.Max(1, cfg.DensityThreshold)) - .5f, 0, 1);
+            target = cfg.VisualBudget ? Math.Clamp(cfg.DensityThreshold * 4f / Math.Max(1, visible),
+                Math.Clamp(cfg.OpacityFloor, .15f, 1f), 1f) : 1;
             ProjectileDustPool.Return(points, dust);
         }
         opacity = MathHelper.Lerp(opacity, target, .09f);
+        AlliedPressure = MathHelper.Lerp(AlliedPressure, pressureTarget, .09f);
     }
 
     private static bool Inside(Vector2 v) => viewport.Contains((int)v.X, (int)v.Y);
@@ -69,27 +81,29 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
 
     private static void Simulate(On_Projectile.orig_AI orig, Projectile p)
     {
-        bool previous = allied;
-        allied = opacity < .999f && Eligible(p);
+        var previous = (allied, protectedSource);
+        allied = Eligible(p);
+        protectedSource = !allied;
         try { orig(p); }
-        finally { allied = previous; }
+        finally { (allied, protectedSource) = previous; }
     }
 
     // Include effects created in PreDraw/PostDraw. Nested projectile draws can
     // change allegiance, so never leak the outer projectile's budget into them.
     private static void Draw(On_Main.orig_DrawProjDirect orig, Main main, Projectile p)
     {
-        bool previous = allied;
+        var previous = (allied, protectedSource);
         var oldTint = tinted;
-        allied = opacity < .999f && Eligible(p);
+        allied = Eligible(p);
+        protectedSource = !allied;
         tinted = null;
         try { orig(main, p); }
-        finally { allied = previous; tinted = oldTint; }
+        finally { (allied, protectedSource) = previous; tinted = oldTint; }
     }
 
     internal static void Tint(Projectile p, ref Color light)
     {
-        if (!allied || p.ModProjectile == null || !Eligible(p)) return;
+        if (!Budgeting || p.ModProjectile == null || !Eligible(p)) return;
         // Only pass premultiplied light to custom renderers. Leave alpha,
         // AI, beam shaders, SpriteBatch state and the draw decision untouched.
         light *= opacity;
@@ -120,6 +134,7 @@ public sealed class VisualNoiseBudgetSystem : ModSystem
     {
         ProjectileDustPool.Clear();
         opacity = target = 1;
+        pressureTarget = AlliedPressure = 0;
         sequence = 0;
         viewport = Rectangle.Empty;
     }

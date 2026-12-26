@@ -75,7 +75,7 @@ public sealed class StructureRepairSystem : ModSystem
             || !WorldAuditSystem.Map.Zones.TryGetValue(key, out var zone) || !WorldAuditSystem.Map.Inside(zone.Bounds)) {
             Notify(peer, "Failed"); return;
         }
-        pending = (zone, WorldSnapshotManager.Capture("repair/" + key), peer);
+        pending = (zone, WorldSnapshotManager.Capture("repair/" + key, peer), peer);
         Notify(peer, "BackingUp");
     }
 

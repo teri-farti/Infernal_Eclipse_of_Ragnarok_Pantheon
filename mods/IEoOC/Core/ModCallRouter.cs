@@ -8,6 +8,7 @@ internal static class ModCallRouter
         ["Crowding", int width, int height] => WorldSizeWarningUI.Estimate(width, height),
         ["WorldAudit"] => WorldAuditSystem.Report(),
         ["Snapshot", string reason] => WorldSnapshotManager.Capture(reason),
+        ["Snapshot", string reason, int peer] => WorldSnapshotManager.Capture(reason, peer),
         ["SafeBoot"] => SafeBootGuard.Safe,
         ["BootState"] => SafeBootModalUI.State,
         ["Report"] => BugReportExporter.Export(),
@@ -21,6 +22,8 @@ internal static class ModCallRouter
         ["AllowParticle", Vector2 point] => VisualNoiseBudgetSystem.AllowVisual(point),
         ["UpdateDecorativeTileEntity", Vector2 point] => VisualNoiseBudgetSystem.UpdateDecoration(point),
         ["RegisterTelegraph", int id] when id > 0 => PrioritySyncQueue.Telegraphs.Add(id),
+        ["RegisterTelegraphSound", string path] => AudioChannelOptimizer.Protect(path),
+        ["RegisterTelegraphSound", Terraria.Audio.SoundStyle style] => AudioChannelOptimizer.Protect(style.SoundPath),
         ["RegisterPhase", int type, Func<NPC, (int, Rectangle, int, bool)> provider] when type > 0 =>
             BossReconnectResync.Providers.TryAdd(type, provider),
         ["GetPhase", NPC n] => BossReconnectResync.State(n),

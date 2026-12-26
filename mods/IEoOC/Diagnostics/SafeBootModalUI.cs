@@ -16,6 +16,7 @@ internal sealed class SafeBootModalUI : UIState
     {
         Main.menuMode = 888;
         Main.MenuUI.SetState(new SafeBootModalUI());
+        EclipsePanel.Cue("SafeBootAlert");
     }
 
     protected override void DrawSelf(SpriteBatch spriteBatch)

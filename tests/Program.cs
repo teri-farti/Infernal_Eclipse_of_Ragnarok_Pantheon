@@ -16,6 +16,23 @@ Check(Suspect("[tML]: Настройка ресурсов: Example (Name) v1") =
 Check(Suspect("[Other]: An error occurred while loading Fake") == null, "unrelated log line");
 Console.WriteLine("BootHistory OK");
 
+var audio = new IEoOC.Optimization.AudioChannelBudget<int>();
+float Admit(uint tick, float pressure = 0, bool low = false, float distance = 0) =>
+    audio.Admit("shot", tick, distance * distance, .6f, low, true, pressure);
+Check(Admit(0, 1) == 1 && Admit(0, distance: 3000) == 0, "first shot / distance");
+audio.Track(1, "shot", uint.MaxValue, .6f);
+Check(Admit(0) == 0 && Admit(2, low: true) == 0 && Admit(2, 1) < Admit(2), "wrap, cooldown and ducking");
+audio.Track(2, "shot", 3, .6f);
+Check(Admit(12, low: true) == 0 && Admit(12) > 0, "per-style limit");
+audio.Update(id => id == 1);
+Check(Admit(12, low: true) > 0, "reclaimed channel");
+audio.Clear();
+for (int i = 0; i < 16; i++) audio.Track(i, "fx" + i, 0, 1);
+Check(Admit(1, low: true) == 0 && Admit(1) is > 0 and < .5f, "profile limit and soft knee");
+for (int i = 0; i < 160; i++) audio.Update(_ => false);
+Check(Admit(200) > .99f, "limiter release");
+Console.WriteLine("AudioChannelBudget OK");
+
 var window = new QuarantineWindow();
 var key = ("Addon", 7, 5);
 long Error(long at) => window.Fail(key, at, 2, 100, 500);

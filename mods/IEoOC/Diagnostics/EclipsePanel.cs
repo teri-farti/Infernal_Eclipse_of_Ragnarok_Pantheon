@@ -12,6 +12,25 @@ public readonly struct EclipsePanel
     public readonly float Scale;
     private static long checkTheme;
     private static bool dark;
+    private static Rectangle lastHover;
+    private static long lastSeen;
+
+    public static bool Cue(string name)
+    {
+        if (Main.dedServ || !Terraria.Audio.SoundEngine.IsAudioSupported) return false;
+        return ModLoader.TryGetMod("IEoL", out var light) && light.Call("PlayUI", name) is true;
+    }
+
+    public bool HoverControl(int x, int y, int w, int h)
+    {
+        if (!Hover(x, y, w, h)) return false;
+        var current = Rect(x, y, w, h);
+        long now = Environment.TickCount64;
+        if (current != lastHover || now - lastSeen > 180) Cue("MenuHover");
+        lastHover = current;
+        lastSeen = now;
+        return true;
+    }
 
     public static bool Dark {
         get {
@@ -47,6 +66,7 @@ public readonly struct EclipsePanel
     {
         if (!Main.mouseLeft || !Main.mouseLeftRelease) return false;
         Main.mouseLeftRelease = false;
+        Cue("MenuClick");
         return true;
     }
 
@@ -86,7 +106,7 @@ public readonly struct EclipsePanel
 
     public bool Button(string text, int x, int y, int w, int h, bool selected = false, string? icon = null)
     {
-        bool hot = Hover(x, y, w, h);
+        bool hot = HoverControl(x, y, w, h);
         Fill(x, y, w, h, (hot || selected ? Accent : Muted) * (hot ? .32f : selected ? .2f : .1f));
         if (hot || selected) Fill(x, y + h - 2, w, 2, Accent);
         if (icon != null) Icon(icon, x + 7, y + (h - 24) / 2, 24);

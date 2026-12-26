@@ -1,6 +1,6 @@
 namespace IEoOC.Core;
 
-internal enum Op : byte { Join, Snapshot, Diff, Result, Reset, Unstuck, Release, Denied, Repair, Notice }
+internal enum Op : byte { Join, Snapshot, Diff, Result, Reset, Unstuck, Release, Denied, Repair, Notice, BackupResult }
 
 public sealed class IEoOC : Mod
 {
@@ -53,6 +53,7 @@ public sealed class IEoOC : Mod
                 case Op.Snapshot: BossReconnectResync.Receive(reader); break;
                 case Op.Notice: Main.NewText(DiffCommand.Text(reader.ReadString())); break;
                 case Op.Release: UnstuckFightManager.Release(); break;
+                case Op.BackupResult: WorldSnapshotManager.Notify(reader.ReadBoolean()); break;
                 case Op.Denied: Main.NewText(DiffCommand.Text("Denied")); break;
                 case Op.Result: DiffCommand.Receive(reader); break;
             }

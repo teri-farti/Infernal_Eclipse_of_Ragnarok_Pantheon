@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Remove="EncounterQA/**/*.cs;ClientQA/**/*.cs" />
     <Compile Include="../mods/IEoOC/Protection/BootHistory.cs" />
+    <Compile Include="../mods/IEoOC/Optimization/AudioChannels/AudioChannelBudget.cs" />
     <Compile Include="../mods/IEoOC/Multiplayer/QuarantineWindow.cs" />
     <Compile Include="../mods/IEoOC/Rebalance/Core/BalanceMath.cs" />
     <Compile Include="../mods/IEoOC/Compatibility/WorldGen/ReservationMap.cs" />

@@ -85,6 +85,11 @@ Configs: {
 			Tooltip: ""
 		}
 
+		LowPowerAudio: {
+			Label: Экономичный режим звука
+			Tooltip: До 16 одновременных второстепенных звуков. На Steam Deck включается автоматически.
+		}
+
 		DensityThreshold: {
 			Label: Порог плотности
 			Tooltip: ""

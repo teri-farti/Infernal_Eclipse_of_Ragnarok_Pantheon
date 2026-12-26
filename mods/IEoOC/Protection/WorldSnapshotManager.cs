@@ -12,15 +12,38 @@ internal static class WorldSnapshotManager
     private static readonly object? SaveGate = typeof(WorldFile).GetField("IOLock",
         BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
 
-    internal static Task<bool> Capture(string reason)
+    internal static void Notify(bool success)
+    {
+        if (Main.dedServ) return;
+        EclipsePanel.Cue(success ? "SnapshotSaved" : "SafeBootAlert");
+    }
+
+    internal static Task<bool> Capture(string reason, int peer = -1)
     {
         var world = Main.ActiveWorldFileData;
-        if (Main.netMode == NetmodeID.MultiplayerClient || world == null || world.IsCloudSave ||
-            SaveGate == null || string.IsNullOrEmpty(world.Path)) return Task.FromResult(false);
+        if (Main.netMode == NetmodeID.MultiplayerClient) return Task.FromResult(false);
+        var requester = (uint)peer < Main.maxPlayers ? Main.player[peer] : null;
+        void Complete(bool success)
+        {
+            if (world != Main.ActiveWorldFileData) return;
+            if (Main.netMode == NetmodeID.SinglePlayer) Notify(success);
+            else if (Main.netMode == NetmodeID.Server && requester is { active: true } && Main.player[peer] == requester) {
+                var p = Core.IEoOC.Packet(Op.BackupResult);
+                p.Write(success);
+                p.Send(peer);
+            }
+        }
+        if (world == null || world.IsCloudSave || SaveGate == null || string.IsNullOrEmpty(world.Path)) {
+            Main.QueueMainThreadAction(() => Complete(false));
+            return Task.FromResult(false);
+        }
         string file = world.Path;
         string folder = Path.Combine(Main.SavePath, "Worlds", "IEoOC_Snapshots", Path.GetFileNameWithoutExtension(file));
         int keep = Math.Clamp(WorldProtectionConfig.Current.Snapshots, 1, 30);
-        return Task.Run(() => Copy(file, folder, keep, reason));
+        var task = Task.Run(() => Copy(file, folder, keep, reason));
+        _ = task.ContinueWith(t => Main.QueueMainThreadAction(() => Complete(t.IsCompletedSuccessfully && t.Result)),
+            TaskScheduler.Default);
+        return task;
     }
 
     private static (long, DateTime) Stamp(string path)
@@ -120,7 +143,7 @@ internal static class WorldSnapshotManager
         }
         if (groupSnapshot == null || now - lastMove > 5000) {
             lastMove = now;
-            groupSnapshot = Capture("Subserver/" + index);
+            groupSnapshot = Capture("Subserver/" + index, peer);
         }
         var player = Main.player[peer];
         AfterSnapshot(groupSnapshot, () => {

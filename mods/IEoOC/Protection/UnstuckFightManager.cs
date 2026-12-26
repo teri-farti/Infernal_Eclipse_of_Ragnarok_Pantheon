@@ -58,5 +58,6 @@ internal static class UnstuckFightManager
         if (BossReconnectResync.CurrentSubworld() != "" && ModLoader.TryGetMod("SubworldLibrary", out var library))
             library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetMethod("Exit", Type.EmptyTypes)?.Invoke(null, null);
         Main.NewText(DiffCommand.Text("Released"));
+        EclipsePanel.Cue("SafeBootAlert");
     }
 }
