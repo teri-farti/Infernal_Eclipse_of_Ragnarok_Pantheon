@@ -1,0 +1,26 @@
+using ReLogic.Content;
+using Terraria.DataStructures;
+
+namespace IEoRP.Content.NPCs;
+
+public sealed class PantheonBossBar : ModBossBar
+{
+    public override Asset<Texture2D> GetIconTexture(ref Rectangle? iconFrame) =>
+        Request<Texture2D>("IEoRP/Assets/Boss/Head");
+
+    public override bool PreDraw(SpriteBatch spriteBatch, NPC npc, ref BossBarDrawParams drawParams)
+    {
+        if (Main.dedServ || npc.ModNPC is not Encounter fight || ModLoader.HasMod("BetterBossBarPlus")) return true;
+        var ui = new EclipsePanel((int)drawParams.BarCenter.X - 226, (int)drawParams.BarCenter.Y - 28, 1f);
+        ui.Frame(452, 56);
+        ui.Icon("IEoRP/Assets/Boss/Head", 9, 8, 40);
+        ui.Label(npc.TypeName, 59, 7, 200, Color.White);
+        ui.Label(CrossModRefs.Text("Phase", Math.Max(1, (int)npc.ai[0]), fight.Phases), 260, 7, 99, fight.Glow, .8f, 1);
+        float progress = MathHelper.Clamp(drawParams.Life / Math.Max(1, drawParams.LifeMax), 0, 1);
+        ui.Label($"{progress:P1}", 362, 7, 75, Color.White, .78f, 1);
+        ui.Fill(59, 33, 378, 10, Color.Black * .75f);
+        ui.Fill(59, 33, (int)(378 * progress), 10, fight.Glow);
+        for (int i = 1; i < fight.Phases; i++) ui.Fill(58 + i * 378 / fight.Phases, 31, 3, 14, EclipsePanel.Ink);
+        return false;
+    }
+}

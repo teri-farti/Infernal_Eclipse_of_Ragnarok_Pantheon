@@ -1,3 +1,5 @@
+using Terraria.ModLoader.IO;
+
 namespace IEoRP.Content.NPCs;
 
 public sealed class CinderAnchor : Encounter { protected override int Tier => 1; }
@@ -29,7 +31,37 @@ public sealed class AnchorTelemetry : ModPlayer
         wave = phase;
     }
 
-    internal static void Stop() => slot = -1;
+    internal readonly List<TagCompound> History = new();
+
+    internal static void Stop(bool won = false)
+    {
+        if (slot < 0) return;
+        slot = -1;
+        if (Main.dedServ || elapsed == 0 || !Main.LocalPlayer.active) return;
+        if (won) remaining = 0;
+        var history = Main.LocalPlayer.GetModPlayer<AnchorTelemetry>().History;
+        history.Insert(0, new TagCompound {
+            ["tier"] = tier, ["wave"] = wave, ["won"] = won, ["ticks"] = elapsed, ["dps"] = (int)Read().Dps,
+            ["hits"] = hits, ["deaths"] = deaths, ["profile"] = profile
+        });
+        if (history.Count > 30) history.RemoveAt(history.Count - 1);
+    }
+
+    public override void SaveData(TagCompound tag) => tag["trials"] = History;
+    public override void LoadData(TagCompound tag)
+    {
+        History.Clear();
+        History.AddRange(tag.GetList<TagCompound>("trials").Take(30));
+    }
+
+    public override void PostUpdate()
+    {
+        if (Player.whoAmI != Main.myPlayer || slot < 0) return;
+        var n = Main.npc[slot];
+        if (!n.active || n.ModNPC is not CinderAnchor and not TideAnchor and not AstralAnchor)
+            Stop(n.life <= 0);
+    }
+
     public override void OnHurt(Player.HurtInfo info)
     {
         if (slot >= 0 && Player.whoAmI == Main.myPlayer) hits++;

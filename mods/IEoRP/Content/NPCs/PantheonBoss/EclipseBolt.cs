@@ -4,7 +4,9 @@ public sealed class EclipseBolt : ModProjectile
 {
     private const int Lifetime = 220;
     private const int Warning = 35;
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => "IEoRP/Assets/Boss/EclipseBolt";
+
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1960;
 
     public override void SetDefaults()
     {
@@ -31,17 +33,26 @@ public sealed class EclipseBolt : ModProjectile
             Projectile.velocity = Projectile.ai[0].ToRotationVector2() * Projectile.ai[1];
     }
 
+
+    internal static void Guide(Vector2 center, float direction, float length, float thickness)
+    {
+        void Line(Color color, float height) => Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, center,
+            new Rectangle(0, 0, 1, 1), color, direction, new Vector2(0, .5f),
+            new Vector2(length, height), SpriteEffects.None, 0);
+        Line(new Color(35, 7, 29), thickness + 4);
+        Line(new Color(255, 91, 56), thickness + 2);
+        Line(new Color(255, 245, 188), thickness);
+    }
+
     public override bool PreDraw(ref Color lightColor)
     {
-        bool warning = CanDamage() == false;
-        var pixel = TextureAssets.MagicPixel.Value;
+        if (Main.dedServ) return false;
         var center = Projectile.Center - Main.screenPosition;
-        if (warning) Main.spriteBatch.Draw(pixel, center, new Rectangle(0, 0, 1, 1), Color.OrangeRed * .65f,
-            Projectile.ai[0], new Vector2(0, .5f), new Vector2(720, 3), SpriteEffects.None, 0);
-        Main.spriteBatch.Draw(pixel, center, new Rectangle(0, 0, 1, 1), warning ? Color.Gold : Color.Red,
-            Projectile.ai[0], new Vector2(.5f), new Vector2(22, 16), SpriteEffects.None, 0);
-        Main.spriteBatch.Draw(pixel, center, new Rectangle(0, 0, 1, 1), Color.White,
-            Projectile.ai[0], new Vector2(.5f), new Vector2(12, 8), SpriteEffects.None, 0);
+        if (CanDamage() == false)
+            Guide(center, Projectile.ai[0], Math.Min(1900, Projectile.ai[1] * (Lifetime - Warning)),
+                1 + (Lifetime - Projectile.timeLeft) / (float)Warning);
+        var tex = TextureAssets.Projectile[Type].Value;
+        Main.spriteBatch.Draw(tex, center, null, Color.White, Projectile.ai[0], tex.Size() / 2, 1, SpriteEffects.None, 0);
         return false;
     }
 }

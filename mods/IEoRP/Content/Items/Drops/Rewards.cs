@@ -2,7 +2,7 @@ namespace IEoRP.Content.Items;
 
 public sealed class PantheonBag : ModItem
 {
-    public override string Texture => $"Terraria/Images/Item_{ItemID.FairyQueenBossBag}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetStaticDefaults() => ItemID.Sets.BossBag[Type] = true;
     public override void SetDefaults()
     {
@@ -23,7 +23,7 @@ public sealed class PantheonBag : ModItem
 
 public sealed class PantheonRelic : ModItem
 {
-    public override string Texture => $"Terraria/Images/Item_{ItemID.MoonLordMasterTrophy}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
         Item.DefaultToPlaceableTile(TileType<Tiles.RelicTile>());
@@ -34,7 +34,7 @@ public sealed class PantheonRelic : ModItem
 
 public sealed class PantheonTrophy : ModItem
 {
-    public override string Texture => $"Terraria/Images/Item_{ItemID.MoonLordTrophy}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
         Item.DefaultToPlaceableTile(TileType<Tiles.TrophyTile>());
@@ -44,7 +44,7 @@ public sealed class PantheonTrophy : ModItem
 
 public sealed class SoulOfTheInfernalPantheon : ModItem
 {
-    public override string Texture => $"Terraria/Images/Item_{ItemID.FragmentStardust}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
         Item.accessory = true;
@@ -64,7 +64,7 @@ public sealed class SoulOfTheInfernalPantheon : ModItem
 
 public sealed class EclipseScepter : ModItem
 {
-    public override string Texture => $"Terraria/Images/Item_{ItemID.LunarFlareBook}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
         Item.DefaultToMagicWeapon(ProjectileID.NebulaBlaze1, 6, 18f, true);

@@ -3,7 +3,7 @@ namespace IEoRP.Content.Items;
 public abstract class EncounterKey : ModItem
 {
     protected abstract byte Tier { get; }
-    public override string Texture => $"Terraria/Images/Item_{ItemID.FragmentSolar + Tier}";
+    public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
         Item.width = Item.height = 30;

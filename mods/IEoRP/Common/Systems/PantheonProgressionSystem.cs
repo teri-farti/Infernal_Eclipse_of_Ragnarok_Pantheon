@@ -6,7 +6,7 @@ namespace IEoRP.Common.Systems;
 public sealed class PantheonProgressionSystem : ModSystem
 {
     internal static int[] BossTypes => [NPCType<PantheonBoss>(), NPCType<CinderAnchor>(), NPCType<TideAnchor>(), NPCType<AstralAnchor>()];
-    private static int[] Summons => [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
+    internal static int[] Summons => [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
     internal static readonly HashSet<string> Defeated = new();
     private static byte flags;
     private static bool firstSummon;
@@ -40,8 +40,10 @@ public sealed class PantheonProgressionSystem : ModSystem
 
     internal static void Request(Player player, int tier)
     {
-        if (!player.active || player.dead || player.ghost || player.HeldItem.type != Summons[tier] ||
-            !Available(tier) || Environment.TickCount64 < next) return;
+        if ((uint)tier > 3 || !player.active || player.dead || player.ghost || Environment.TickCount64 < next) return;
+        // The codex may be held instead of an anchor key. Validate inventory
+        // and progression on the server, just like a direct key use.
+        if (!(tier == 0 ? player.HeldItem.type == Summons[0] : player.HasItem(Summons[tier])) || !Available(tier)) return;
         next = Environment.TickCount64 + 2000;
         if (tier == 0 && !firstSummon) {
             pending = (player, (Task<bool>)CrossModRefs.Engine.Call("Snapshot", "PantheonEclipseCore"));
@@ -68,7 +70,9 @@ public sealed class PantheonProgressionSystem : ModSystem
     private static void Spawn(Player player, int tier)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
-        int slot = NPC.NewNPC(player.GetSource_ItemUse(player.HeldItem), (int)player.Center.X, (int)player.Center.Y - 350,
+        int key = Summons[tier];
+        var item = player.inventory.FirstOrDefault(i => i.type == key && !i.IsAir) ?? player.HeldItem;
+        int slot = NPC.NewNPC(player.GetSource_ItemUse(item), (int)player.Center.X, (int)player.Center.Y - 350,
             BossTypes[tier], Target: player.whoAmI);
         if (slot >= Main.maxNPCs) return;
         if (tier == 0) firstSummon = true;

@@ -8,12 +8,14 @@ public abstract class Encounter : ModNPC
     private Vector2 Center => new(NPC.ai[2], NPC.ai[3]);
     internal (int, Rectangle, int, bool) State => (Phase,
         new Rectangle((int)Center.X - 1100, (int)Center.Y - 660, 2200, 1320), Clock, Clock < 90);
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => "IEoRP/Assets/Boss/" + Name;
 
     public override void SetDefaults()
     {
         NPC.width = NPC.height = Tier == 0 ? 108 : 76;
         NPC.boss = true;
+        if (!Main.dedServ && !ModLoader.HasMod("BetterBossBarPlus"))
+            NPC.BossBar = GetInstance<PantheonBossBar>();
         NPC.aiStyle = -1;
         NPC.noGravity = NPC.noTileCollide = true;
         NPC.knockBackResist = 0;
@@ -73,11 +75,11 @@ public abstract class Encounter : ModNPC
         NPC.damage = Clock < 90 ? 0 : NPC.defDamage;
         if (server && NPC.Distance(Center) > 2800) Recover();
         if (server && Clock % 60 == 0) NPC.netUpdate = true;
-        int pattern = Tier == 0 ? Phase : (Tier + Phase - 2) % 4 + 1;
+        int pattern = Pattern;
         var point = Vector2.Clamp(target.Center, Center - new Vector2(730, 300), Center + new Vector2(730, 300));
         var orbit = (Clock * .016f).ToRotationVector2();
         var goal = Clock < 90 ? Center - new Vector2(0, 320) : point + new Vector2(orbit.X * 380, -250 + orbit.Y * 110);
-        int period = Tier == 0 ? 48 - Phase * 5 : 76 - Tier * 8 - Phase * 5;
+        int period = Period;
         int beat = Clock % (period * 4);
         if (pattern == 3 && beat == 0 && Clock > 90) {
             NPC.velocity = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitY) * (Tier == 0 ? 28 : 18);
@@ -129,23 +131,38 @@ public abstract class Encounter : ModNPC
 
     public override void OnKill()
     {
-        if (Tier != 0) AnchorTelemetry.Stop();
+        if (Tier != 0) AnchorTelemetry.Stop(true);
         if (Main.netMode != NetmodeID.MultiplayerClient) PantheonProgressionSystem.Win(Tier);
     }
 
+
+    private int Pattern => Tier == 0 ? Phase : (Tier + Phase - 2) % 4 + 1;
+    private int Period => Tier == 0 ? 48 - Phase * 5 : 76 - Tier * 8 - Phase * 5;
+    internal int Phases => Tier == 0 ? 4 : 3;
+    internal Color Glow => Pattern switch {
+        2 => new(92, 238, 255), 3 => new(255, 104, 63), 4 => new(230, 131, 255), _ => new(255, 204, 100)
+    };
+
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color lightColor)
     {
-        var tint = Phase switch { 2 => Color.Cyan, 3 => Color.OrangeRed, 4 => Color.Magenta, _ => Color.Gold };
-        float size = NPC.width * .5f;
+        if (Main.dedServ) return false;
         Vector2 center = NPC.Center - screenPos;
-        for (int i = 0; i < 16; i++) {
-            float angle = i * MathHelper.TwoPi / 16 + Clock * .018f;
-            var at = center + angle.ToRotationVector2() * (size - 6 + (NPC.dontTakeDamage ? 12 : 0));
-            batch.Draw(TextureAssets.MagicPixel.Value, at, new Rectangle(0, 0, 1, 1), tint, angle,
-                new Vector2(.5f), new Vector2(10, size * .39f), SpriteEffects.None, 0);
+        var ring = Request<Texture2D>("IEoRP/Assets/Boss/RuneRing").Value;
+        float radius = NPC.width * (NPC.dontTakeDamage ? .85f : .69f);
+        float spin = Main.GlobalTimeWrappedHourly * .58f;
+        for (int i = 0; i < (Tier == 0 ? Math.Clamp(Phase, 1, 4) : 1); i++) {
+            float turn = spin * (1 + i * .24f) * (i % 2 == 0 ? 1 : -1);
+            batch.Draw(ring, center, null, Glow * (.87f - .15f * i), turn,
+                ring.Size() / 2, (radius + 14 * i) * 2 / ring.Width, SpriteEffects.None, 0);
         }
-        batch.Draw(TextureAssets.MagicPixel.Value, center, new Rectangle(0, 0, 1, 1), Color.White,
-            MathHelper.PiOver4, new Vector2(.5f), size * .61f, SpriteEffects.None, 0);
+        // Last 35 ticks of the cycle show the moving dash aim.
+        if (Pattern == 3 && NPC.HasValidTarget && Clock > 90 && Clock % (Period * 4) >= Period * 4 - 35)
+            EclipseBolt.Guide(center, NPC.AngleTo(Main.player[NPC.target].Center), Tier == 0 ? 728 : 468, 2);
+        var body = TextureAssets.Npc[NPC.type].Value;
+        batch.Draw(body, center, null, Color.White, NPC.velocity.X * .004f, body.Size() / 2, 1f, SpriteEffects.None, 0);
+        var core = Request<Texture2D>("IEoRP/Assets/Boss/Eye").Value;
+        batch.Draw(core, center, null, Glow, 0f, core.Size() / 2, (Tier == 0 ? 1 : .72f) *
+            (1 + .07f * MathF.Sin(spin * 8)), SpriteEffects.None, 0);
         return false;
     }
 }

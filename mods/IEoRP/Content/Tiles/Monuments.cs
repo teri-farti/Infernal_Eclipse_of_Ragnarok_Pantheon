@@ -4,7 +4,7 @@ namespace IEoRP.Content.Tiles;
 
 public abstract class Monument : ModTile
 {
-    public override string Texture => $"Terraria/Images/Tiles_{TileID.MasterTrophyBase}";
+    public override string Texture => "IEoRP/Assets/Tiles/" + Name;
     public override void SetStaticDefaults()
     {
         Main.tileFrameImportant[Type] = true;
@@ -17,19 +17,12 @@ public abstract class Monument : ModTile
 
     public override bool PreDraw(int i, int j, SpriteBatch batch)
     {
+        if (Main.dedServ || this is not RelicTile || !ModLoader.TryGetMod("IEoL", out var light) ||
+            light.Call("ColoredRelic") is not Texture2D texture) return true;
         var tile = Main.tile[i, j];
         Vector2 offset = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
-        Vector2 p = new Vector2(i, j) * 16 - Main.screenPosition + offset;
-        int x = tile.TileFrameX / 18, y = tile.TileFrameY / 18;
-        var color = Lighting.GetColor(i, j);
-        if (x == 1 && y == 1) {
-            int type = this is TrophyTile ? ItemType<PantheonTrophy>() : ItemType<PantheonRelic>();
-            Main.instance.LoadItem(type);
-            batch.Draw(TextureAssets.Item[type].Value,
-                new Rectangle((int)p.X - 12, (int)p.Y - 12, 40, 40), color);
-        }
-        if (this is RelicTile && y == 3)
-            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle((int)p.X, (int)p.Y + 4, 16, 12), Color.Goldenrod);
+        batch.Draw(texture, new Vector2(i, j) * 16 - Main.screenPosition + offset,
+            new Rectangle(tile.TileFrameX % 54, tile.TileFrameY % 72, 16, 16), Lighting.GetColor(i, j));
         return false;
     }
 }

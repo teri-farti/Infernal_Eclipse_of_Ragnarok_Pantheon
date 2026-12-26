@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../IEoOC/IEoOC.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../IEoOC/IEoOC.csproj" Private="false" />
   </ItemGroup>
 </Project>

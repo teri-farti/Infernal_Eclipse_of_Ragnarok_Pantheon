@@ -15,3 +15,5 @@ global using IEoRP.Common.Systems;
 global using IEoRP.Content.Items;
 global using IEoRP.Content.NPCs;
 global using static Terraria.ModLoader.ModContent;
+global using IEoOC.Diagnostics;
+global using Terraria.UI;
