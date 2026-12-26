@@ -1,3 +1,8 @@
 {
-  "DisplayName": "Infernal Eclipse of Optimization & Compatibility"
+  "DisplayName": "Infernal Eclipse of Optimization & Compatibility",
+  "Help": "/ieooc diff | reset",
+  "Reset": "Packet quarantine cleared.",
+  "Allowed": "Allowed local extension: {0}",
+  "Mismatch": "{0} • client {1} • server {2}",
+  "Count": "Differences: {0}"
 }

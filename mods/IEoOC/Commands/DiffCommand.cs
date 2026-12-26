@@ -1,5 +1,116 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+using Terraria.ModLoader.Config;
+
 namespace IEoOC.Commands;
 
-internal sealed class DiffCommand
+public sealed class DiffCommand : ModCommand
 {
+    internal static readonly Dictionary<string, string> Hashes = new();
+    private static readonly Dictionary<string, string> Remote = new();
+    internal static string Last = "";
+    public override string Command => "ieooc";
+    public override CommandType Type => CommandType.Chat | CommandType.Console;
+    public override string Description => Text("Help");
+    internal static string Text(string key, params object[] args) =>
+        Language.GetTextValue("Mods.IEoOC." + key, args);
+
+    public override void Action(CommandCaller caller, string input, string[] args)
+    {
+        switch (args.FirstOrDefault()?.ToLowerInvariant()) {
+            case "diff":
+                if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Diff).Send();
+                else foreach (var row in Manifest()) caller.Reply($"{row.Key} {row.Value}");
+                break;
+            case "reset":
+                if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Reset).Send();
+                else { ModCallRouter.Reset(); caller.Reply(Text("Reset")); }
+                break;
+            default: caller.Reply(Description); break;
+        }
+    }
+
+    internal static void Clear()
+    {
+        Hashes.Clear();
+        Remote.Clear();
+        Last = "";
+    }
+
+    internal static void Cache()
+    {
+        var property = typeof(Mod).GetProperty("File", BindingFlags.Instance | BindingFlags.NonPublic);
+        foreach (Mod mod in ModLoader.Mods) {
+            var file = property?.GetValue(mod);
+            var path = file?.GetType().GetField("path")?.GetValue(file) as string;
+            if (path == null) { Hashes[mod.Name] = "embedded"; continue; }
+            try {
+                using var stream = File.OpenRead(path);
+                Hashes[mod.Name] = Convert.ToHexString(SHA256.HashData(stream));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                Hashes[mod.Name] = "unreadable";
+                DiagnosticsLogger.Write($"{mod.Name}: {ex.Message}");
+            }
+        }
+    }
+
+    internal static IEnumerable<ModConfig> Configs => ModLoader.Mods
+        .Where(m => m.Name is "IEoOC" or "IEoRP" or "IEoRu" or "IEoL")
+        .SelectMany(m => m.Code.GetTypes().Where(t => !t.IsAbstract && typeof(ModConfig).IsAssignableFrom(t))
+            .Select(t => m.GetConfig(t.Name))).OfType<ModConfig>();
+
+    internal static Dictionary<string, string> Manifest()
+    {
+        var rows = new Dictionary<string, string>();
+        foreach (Mod mod in ModLoader.Mods)
+            if (mod.Side != ModSide.Server)
+                rows["mod/" + mod.Name] = $"{mod.Version} {Hashes.GetValueOrDefault(mod.Name)}";
+        foreach (var cfg in Configs.Where(c => c.Mode == ConfigScope.ServerSide))
+            rows["config/" + cfg.FullName] = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cfg))));
+        foreach (string name in SafeDetourManager.Active) rows["patch/" + name] = "on";
+        var config = CompatibilityConfig.Current;
+        rows["patch/PrioritySync"] = config.PrioritySync.ToString();
+        rows["patch/Reconnect"] = config.Reconnect.ToString();
+        return rows;
+    }
+
+    internal static void Send(int peer)
+    {
+        var chunks = Manifest().Chunk(32).ToArray();
+        for (int i = 0; i < chunks.Length; i++) {
+            var p = Core.IEoOC.Packet(Op.Result);
+            p.Write(i == 0);
+            p.Write(i == chunks.Length - 1);
+            p.Write((byte)chunks[i].Length);
+            foreach (var (name, value) in chunks[i]) { p.Write(name); p.Write(value); }
+            p.Send(peer);
+        }
+    }
+
+    internal static void Receive(BinaryReader r)
+    {
+        if (r.ReadBoolean()) Remote.Clear();
+        bool done = r.ReadBoolean();
+        int count = r.ReadByte();
+        if (count > 32 || Remote.Count > 8192) throw new InvalidDataException();
+        for (int i = 0; i < count; i++) Remote[r.ReadString()] = r.ReadString();
+        if (!done) return;
+        var local = Manifest();
+        var report = new List<string>();
+        int differences = 0;
+        foreach (var k in local.Keys.Union(Remote.Keys).Order()) {
+            string a = local.GetValueOrDefault(k, "—"), b = Remote.GetValueOrDefault(k, "—");
+            if (a == b && !a.Contains("unreadable")) continue;
+            if (k.StartsWith("mod/") && b == "—" && ModLoader.TryGetMod(k[4..], out var m) && ClientSideSyncGuard.Allowed(m))
+                report.Add(Text("Allowed", m.Name));
+            else { differences++; report.Add(Text("Mismatch", k, a, b)); }
+        }
+        report.Add(Text("Count", differences));
+        Last = string.Join("\n", report);
+        foreach (var line in report) Main.NewText(line);
+    }
 }
