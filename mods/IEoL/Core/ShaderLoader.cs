@@ -9,5 +9,5 @@ internal static class ShaderLoader
 {
     internal static Asset<Effect>? Request(string asset) =>
         Main.dedServ || GraphicsCapabilities.Read().SpriteBatch || !ModContent.HasAsset(asset)
-            ? null : ModContent.Request<Effect>(asset, AssetRequestMode.AsyncLoad);
+            ? null : ModContent.Request<Effect>(asset, AssetRequestMode.ImmediateLoad);
 }

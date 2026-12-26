@@ -10,11 +10,11 @@
       },
       "LensScale": {
         "Label": "Lensing resolution scale",
-        "Tooltip": ""
+        "Tooltip": "Low-end mode caps the background resolution at 50%."
       },
       "MenuFps": {
         "Label": "Menu frame rate limit",
-        "Tooltip": ""
+        "Tooltip": "0 is unlimited. Low-end mode uses 30 FPS."
       },
       "BatteryFallback": {
         "Label": "Use SpriteBatch on battery",

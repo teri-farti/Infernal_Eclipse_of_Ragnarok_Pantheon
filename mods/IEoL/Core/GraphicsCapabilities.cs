@@ -20,6 +20,12 @@ internal static class GraphicsCapabilities
         bool low = cfg.Profile == VisualProfile.LowEndSteamDeck || cfg.Profile == VisualProfile.Automatic && (deck || basic);
         bool fallback = basic || SafeBoot || power == true && cfg.BatteryFallback;
         return (Math.Clamp(cfg.LensScale, .25f, low ? .5f : 1f),
-            Math.Clamp(cfg.MenuFps, 15, low ? 30 : 144), fallback, deck, power);
+            FrameRate(int.TryParse(cfg.MenuFps, out int limit) ? limit : 60, low), fallback, deck, power);
+    }
+
+    private static int FrameRate(int requested, bool low)
+    {
+        if (low) return 30;
+        return requested switch { <= 0 => 0, <= 30 => 30, <= 45 => 45, _ => 60 };
     }
 }

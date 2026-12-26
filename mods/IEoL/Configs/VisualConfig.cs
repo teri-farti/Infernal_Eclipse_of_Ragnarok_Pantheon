@@ -10,6 +10,6 @@ public sealed class VisualConfig : ModConfig
     public override ConfigScope Mode => ConfigScope.ClientSide;
     [DefaultValue(VisualProfile.Automatic)] public VisualProfile Profile;
     [Range(.25f, 1f), DefaultValue(1f)] public float LensScale = 1f;
-    [Range(15, 144), DefaultValue(60)] public int MenuFps = 60;
+    [OptionStrings(new[] { "0", "30", "45", "60" }), DefaultValue("60")] public string MenuFps = "60";
     [DefaultValue(true)] public bool BatteryFallback = true;
 }

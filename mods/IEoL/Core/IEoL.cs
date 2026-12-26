@@ -14,7 +14,6 @@ public sealed class IEoL : Mod
     public override void Unload()
     {
         PowerProfileDetector.Clear();
-        Menu.BlackHoleRenderer.Reset();
         Compatibility.ClientSideGraphicsBridge.Clear();
     }
 }
