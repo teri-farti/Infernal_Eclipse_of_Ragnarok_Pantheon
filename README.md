@@ -1,5 +1,7 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
+> **Development scaffold.** The feature descriptions and commands below are the roadmap. Only project entry points, build infrastructure and pack manifests are implemented. See [Architecture](docs/ARCHITECTURE.md) and the [Workshop inventory](docs/MODLIST_MANIFEST.json).
+
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
 ![HLSL Shaders](https://img.shields.io/badge/HLSL%20Shaders-E34F26?style=flat)
@@ -47,7 +49,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Key Features
+## Planned Features
 
 ### Gameplay & Content (`IEoRP`)
 - **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
@@ -91,7 +93,7 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Built-In Commands (`IEoOC`)
+## Planned Commands (`IEoOC`)
 
 | Command | Description |
 | :--- | :--- |
@@ -198,51 +200,13 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ---
 
-## Installation
+## Building and staging packs
 
-1. Download the latest release archive (`InfernalEclipse_Core` or `InfernalEclipse_FullLight`) and `.tmod` files from **Releases**.
-2. Copy the `.tmod` files (`IEoRP.tmod`, `IEoOC.tmod`, and optionally `IEoL.tmod` / `IEoRu.tmod`) into your tModLoader `Mods/` folder.
-3. Extract your chosen ModPack folder into tModLoader's `ModPacks/` directory:
-   - **Windows:** `Documents\My Games\Terraria\tModLoader\Mods\ModPacks\`
-   - **Linux / Steam Deck:** `~/.local/share/Terraria/tModLoader/Mods/ModPacks/`
-   - **macOS:** `~/Library/Application Support/Terraria/tModLoader/Mods/ModPacks/`
-4. Launch **tModLoader (64-bit, 16 GB RAM recommended)** → **Workshop** → **Mod Packs** → enable the pack and let tModLoader download any missing Workshop mods.
-5. *(Optional)* Run `apply_ru_addon.ps1` / `apply_ru_addon.sh` from `InfernalEclipse_RU_Addon` to enable Russian localization.
-6. *(Dedicated Servers)* Install **Edition 1 (`InfernalEclipse_Core`)** on the server — clients with Edition 2 (`IEoL`) and/or the RU Addon (`IEoRu`) can join directly, and admins can run `/ieooc diff` or `/ieooc worldaudit` at any time.
+See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 
----
-
-## Repository Structure
-
-```text
-├── mods/
-│   ├── IEoRP/        # Final Boss, Pantheon Checklist, Anchor Trials, Class Converter & Base Menu
-│   ├── IEoOC/        # Netcode Hardening, Profiler, WorldGen Protection, Safe Boot, Rebalance & Diagnostics
-│   ├── IEoL/         # Black Hole Menu, Steam Deck Profile, Dark UI, Shaders & Graphics Client Bridge
-│   └── IEoRu/        # RU Localization, Client Bridge & PR-Ready Untranslated Keys Logger
-├── modpacks/
-│   ├── InfernalEclipse_Core/
-│   ├── InfernalEclipse_FullLight/
-│   └── InfernalEclipse_RU_Addon/
-├── scripts/          # Cross-platform build, asset/audio generation, and QA audit scripts
-└── docs/             # Architecture specs, 84-mod manifest, and QA reports
-```
-
----
-
-## Building from Source
-
-```bash
-# Windows (PowerShell)
-./scripts/build_release.ps1
-
-# Linux / macOS
-./scripts/build_release.sh
-```
-
-Requires **.NET 8 SDK** and a local **tModLoader 1.4.4** installation (auto-detected or configured via `TMODLOADER_PATH`).
-
----
+- PowerShell: `./scripts/build_all.ps1`
+- Bash: `bash scripts/build_all.sh`
+- Verify manifests: `python scripts/sync_modpacks.py --check`
 
 ## Support my projects
 

@@ -1,0 +1,4 @@
+Infernal Eclipse of Russian
+
+Planned scope: Optional client Russian localization and translation diagnostics.
+Development scaffold. Gameplay features are not implemented yet.

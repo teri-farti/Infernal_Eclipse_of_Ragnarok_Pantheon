@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../IEoOC/IEoOC.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

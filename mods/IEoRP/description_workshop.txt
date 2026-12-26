@@ -1,0 +1,4 @@
+Infernal Eclipse of Ragnarok Pantheon
+
+Planned scope: Pantheon progression, class conversion and the base menu. Requires IEoOC.
+Development scaffold. Gameplay features are not implemented yet.

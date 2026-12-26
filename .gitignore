@@ -1,0 +1,19 @@
+# Local reference collections (Windows shares Mods with mods)
+/[Mm]ods/allinneeds/
+/[Mm]ods/allinworks/
+/[Mm]ods/withoutmods/
+/infernal.txt
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.tmod
+*.log
+*.wld
+*.twld
+__pycache__/
+.DS_Store
+Thumbs.db
+/artifacts/

@@ -1,0 +1,4 @@
+Infernal Eclipse of Light
+
+Planned scope: Optional client visuals, menu and graphics compatibility.
+Development scaffold. Gameplay features are not implemented yet.

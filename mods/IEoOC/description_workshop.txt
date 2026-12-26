@@ -1,0 +1,4 @@
+Infernal Eclipse of Optimization & Compatibility
+
+Planned scope: Shared multiplayer, performance, world protection and balance infrastructure.
+Development scaffold. Gameplay features are not implemented yet.

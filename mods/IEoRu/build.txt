@@ -1,0 +1,6 @@
+displayName = Infernal Eclipse of Russian
+author = teri-farti
+version = 0.1.0
+side = Client
+buildIgnore = *.csproj, *.user, bin/*, obj/*, */.gitkeep
+sortAfter = CalamityRuTranslate, NoxusBossRu, IEoRP, IEoOC, IEoL

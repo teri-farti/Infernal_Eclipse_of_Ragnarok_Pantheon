@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TmlTargets Condition="'$(TMODLOADER_PATH)' != ''">$(TMODLOADER_PATH)/tMLMod.targets</TmlTargets>
+    <PackageRoot>$(MSBuildThisFileDirectory)artifacts/tModLoader</PackageRoot>
+    <ExtraBuildModFlags Condition="'$(ExtraBuildModFlags)' == ''">-tmlsavedirectory &quot;$(PackageRoot)&quot;</ExtraBuildModFlags>
+  </PropertyGroup>
+  <Target Name="PreparePackageDirectory" BeforeTargets="BuildMod" Condition="'$(BuildMod)' == 'true'">
+    <MakeDir Directories="$(PackageRoot)/Mods" />
+  </Target>
+  <Import Project="$(TmlTargets)" Condition="Exists('$(TmlTargets)')" />
+  <Target Name="ValidateTmlPath" BeforeTargets="PrepareForBuild" Condition="!Exists('$(TmlTargets)')">
+    <Error Text="Set TMODLOADER_PATH to the tModLoader directory containing tMLMod.targets." />
+  </Target>
+</Project>

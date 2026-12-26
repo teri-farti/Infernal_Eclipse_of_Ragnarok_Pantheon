@@ -1,0 +1,85 @@
+"""Generate tModLoader manifests from the versioned Workshop inventory."""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+COUNTS = {"Content": 23, "Libraries": 12, "CrossMods": 22,
+          "QualityOfLife": 14, "Graphics": 11, "Russian": 2}
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def inventory():
+    path = ROOT / "docs/MODLIST_MANIFEST.json"
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    sections = data["sections"]
+    if {key: len(group) for key, group in sections.items()} != COUNTS:
+        raise ValueError("Unexpected section names or sizes")
+    mods = {name: wid for group in sections.values() for name, wid in group.items()}
+    resources = data["resourcePacks"]
+    ids = [*mods.values(), *resources]
+    if len(set(map(str.casefold, mods))) != 84 or len(resources) != 8 or len(set(ids)) != 92:
+        raise ValueError("Expected 84 distinct mods and 8 distinct resource packs")
+    if not all(re.fullmatch(r"[1-9][0-9]*", wid) for wid in ids):
+        raise ValueError("Invalid Workshop ID")
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", data["tmlVersion"]):
+        raise ValueError("Invalid tModLoader version")
+
+    # The order in build.txt is intentional, including case-sensitive internal names.
+    expected = ", ".join([*sections["Content"], *sections["CrossMods"], "RecipeBrowser"])
+    build = (ROOT / "mods/IEoRP/build.txt").read_text(encoding="utf-8").splitlines()
+    for field in ("weakReferences", "sortAfter"):
+        if f"{field} = {expected}" not in build:
+            raise ValueError(f"Update IEoRP/build.txt {field} to match the inventory")
+    return data
+
+
+def manifests(data, overlay):
+    groups = data["sections"]
+    core = {name: wid for key in ("Content", "Libraries", "CrossMods", "QualityOfLife")
+            for name, wid in groups[key].items()}
+    packs = {
+        "Core": (core, ["IEoOC", "IEoRP"]),
+        "FullLight": ({**core, **groups["Graphics"]}, ["IEoOC", "IEoRP", "IEoL"]),
+        "RU_Addon": (groups["Russian"], ["IEoRu"]),
+    }
+    if overlay:
+        base, local = packs[overlay]
+        packs = {overlay + "_RU": ({**base, **groups["Russian"]}, local + ["IEoRu"])}
+    for edition, (external, local) in packs.items():
+        parent = ROOT / ("artifacts/ModPacks" if overlay else "modpacks")
+        folder = parent / ("InfernalEclipse_" + edition)
+        yield folder / "Mods/enabled.json", json.dumps([*external, *local], indent=2) + "\n"
+        yield folder / "Mods/install.txt", "".join(wid + "\n" for wid in external.values())
+        yield folder / "Mods/tmlversion.txt", data["tmlVersion"]
+        if edition.startswith("FullLight"):
+            yield folder / "ResourcePacks.json", json.dumps(list(data["resourcePacks"]), indent=2) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Fail on missing or stale files")
+    parser.add_argument("--with-ru", choices=["Core", "FullLight"], help="Export merged pack under artifacts")
+    args = parser.parse_args()
+    stale = False
+    for path, content in manifests(inventory(), args.with_ru):
+        if args.check:
+            if not path.is_file() or path.read_bytes() != content.encode("utf-8"):
+                print("Missing or stale:", path.relative_to(ROOT), file=sys.stderr)
+                stale = True
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content.encode("utf-8"))
+    return int(stale)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
