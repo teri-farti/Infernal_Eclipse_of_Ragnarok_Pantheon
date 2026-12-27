@@ -11,8 +11,9 @@ namespace IEoRu.Core;
 
 internal static class UntranslatedKeyLogger
 {
-    private static readonly SortedDictionary<string, (string Source, string Version)> Keys = new();
-    private static bool enabled;
+    private static readonly Dictionary<string, (string Source, string Version)> Keys = new(StringComparer.Ordinal);
+    private static readonly object ExportGate = new();
+    private static volatile bool enabled;
 
     internal static void Toggle(bool on)
     {
@@ -25,26 +26,37 @@ internal static class UntranslatedKeyLogger
     private static LocalizedText Observe(On_LanguageManager.orig_GetText orig, LanguageManager manager, string key)
     {
         var text = orig(manager, key);
-        if (!RuCompatibilityGuard.Russian || !key.StartsWith("Mods.", StringComparison.Ordinal) ||
-            key == text.Value || !RuCompatibilityGuard.English(text.Value)) return text;
+        if (!enabled || !RuCompatibilityGuard.Russian || !key.StartsWith("Mods.", StringComparison.Ordinal) ||
+            key.StartsWith("Mods.IEoOC.", StringComparison.Ordinal) || key.StartsWith("Mods.IEoL.", StringComparison.Ordinal) ||
+            key.StartsWith("Mods.IEoRP.", StringComparison.Ordinal) || key.StartsWith("Mods.IEoRu.", StringComparison.Ordinal)) return text;
+        lock (Keys)
+            if (Keys.Count >= 12000 || Keys.ContainsKey(key)) return text;
+        if (key == text.Value || !RuCompatibilityGuard.English(text.Value)) return text;
         var parts = key.Split('.', 3);
-        if (parts.Length != 3 || parts[1] is "IEoOC" or "IEoRP" or "IEoRu" or "IEoL" ||
+        if (parts.Length != 3 || RuCompatibilityGuard.Protected(parts[1]) ||
             !ModLoader.TryGetMod(parts[1], out var mod)) return text;
         lock (Keys)
-            if (Keys.Count < 12000) Keys.TryAdd(key, (text.Value, mod.Version.ToString()));
+            if (enabled && Keys.Count < 12000) Keys.TryAdd(key, (text.Value, mod.Version.ToString()));
         return text;
     }
 
     internal static bool Flush()
     {
         if (Main.dedServ) return false;
-        lock (Keys) {
-            if (Keys.Count == 0) return false;
+        lock (ExportGate) {
+            KeyValuePair<string, (string Source, string Version)>[] snapshot;
+            lock (Keys) {
+                if (Keys.Count == 0) return false;
+                snapshot = System.Linq.Enumerable.ToArray(Keys);
+            }
+            Array.Sort(snapshot, (a, b) => string.CompareOrdinal(a.Key, b.Key));
             var result = new StringBuilder();
-            foreach (var (key, info) in Keys) {
+            result.AppendLine("{");
+            foreach (var (key, info) in snapshot) {
                 result.AppendLine($"// {key.Split('.')[1]} v{info.Version} • {JsonConvert.ToString(info.Source)}");
                 result.AppendLine($"{JsonConvert.ToString(key)}: \"\"");
             }
+            result.AppendLine("}");
             try {
                 string path = Path.Combine(Main.SavePath, "IEoRu_Missing.ru-RU.hjson");
                 File.WriteAllText(path + ".tmp", result.ToString());
