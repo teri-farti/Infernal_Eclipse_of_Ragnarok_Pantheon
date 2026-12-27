@@ -51,6 +51,8 @@ Can be layered locally on top of **either Edition 1 or Edition 2** without requi
 
 ## Menus and interface
 
+The [audio guide](docs/AUDIO.md) covers the original score, menu music selection, Steam Deck audio limits, protected telegraphs and Vorbis checks.
+
 Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run `/ieooc perf` in a world to toggle the profiler. See the [graphics guide](docs/VISUALS.md) for the battery profile, asset generation and the pinned FullLight client setup.
 
 ## Feature roadmap and release targets

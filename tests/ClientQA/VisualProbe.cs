@@ -1,8 +1,11 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Audio;
+using Terraria.Audio;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.Localization;
@@ -65,6 +68,7 @@ public sealed class VisualProbe : ModSystem
             }
             Capture("main");
             if (!modal) ExercisePanels();
+            CheckAudio(modal);
             Log("Report " + ModLoader.GetMod("IEoOC").Call("Report"));
             Log("PASS");
         }
@@ -77,6 +81,122 @@ public sealed class VisualProbe : ModSystem
                 Main.OnPostDraw -= Frame;
                 Main.instance.Exit();
             }
+        }
+    }
+
+    private void CheckAudio(bool safe)
+    {
+        var rp = ModLoader.GetMod("IEoRP");
+        bool light = ModLoader.TryGetMod("IEoL", out var visuals);
+        if (!SoundEngine.IsAudioSupported) {
+            if (rp.Call("MenuMusic") is not -1 || visuals?.Call("PlayUI", "MenuClick") is true)
+                throw new Exception("Unsupported audio was not bypassed");
+            Log("Audio disabled safely");
+            return;
+        }
+        int music = 0, effects = 0;
+        foreach (Mod mod in ModLoader.Mods.Where(m => m.Name is "IEoRP" or "IEoL")) {
+            foreach (string file in mod.GetFileNames().Where(f => f.EndsWith(".ogg", StringComparison.Ordinal))) {
+                string path = mod.Name + "/" + file[..^4];
+                if (file.StartsWith("Assets/Music/", StringComparison.Ordinal)) {
+                    if (MusicLoader.GetMusicSlot(path) <= 0 || MusicLoader.GetMusic(path) == null)
+                        throw new Exception("Missing music " + path);
+                    music++;
+                }
+                else {
+                    var effect = ModContent.Request<SoundEffect>(path, AssetRequestMode.ImmediateLoad).Value;
+                    if (effect.Duration.TotalSeconds <= 0) throw new Exception("Empty sound " + path);
+                    effects++;
+                }
+            }
+        }
+        string menu = light && !safe ? "IEoL/Assets/Music/BlackHoleMenu" : "IEoRP/Assets/Music/PantheonMenu";
+        if (music != (light ? 5 : 4) || effects != (light ? 18 : 10) ||
+            MenuLoader.CurrentMenu.Music != MusicLoader.GetMusicSlot(menu)) throw new Exception("Audio catalog/menu mismatch");
+        Log($"Audio {music} tracks, {effects} effects");
+        if (safe) return;
+        if (visuals != null) {
+            var config = visuals.Code.GetType("IEoL.Configs.VisualConfig", true)!;
+            var instance = typeof(ModContent).GetMethod("GetInstance", Type.EmptyTypes)!
+                .MakeGenericMethod(config).Invoke(null, null);
+            var source = config.GetField("MenuMusic")!;
+            var saved = source.GetValue(instance);
+            try {
+                source.SetValue(instance, Enum.Parse(source.FieldType, "Pantheon"));
+                if (MenuLoader.CurrentMenu.Music != (int)rp.Call("MenuMusic"))
+                    throw new Exception("Pantheon menu source failed");
+                source.SetValue(instance, Enum.Parse(source.FieldType, "Terraria"));
+                if (MenuLoader.CurrentMenu.Music != Terraria.ID.MusicID.MenuMusic)
+                    throw new Exception("Terraria menu source failed");
+                Log("Menu sources OK");
+            }
+            finally { source.SetValue(instance, saved); }
+        }
+        var scene = rp.GetContent<ModSceneEffect>().Single(s => s.Name == "PantheonMusicScene");
+        var original = Main.npc[0];
+        try {
+            // Temporary in-memory slots in this isolated menu only. No NPC AI, world or packets.
+            Main.gameMenu = false;
+            foreach (var name in new[] { "PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor" }) {
+                var boss = new NPC();
+                boss.SetDefaults(rp.Find<ModNPC>(name).Type);
+                Main.npc[0] = boss;
+                boss.target = Main.myPlayer;
+                boss.active = true;
+                if (visuals != null && name == "CinderAnchor" && ModLoader.HasMod("TerrariaAmbience")) {
+                    var adapter = visuals.GetContent<ModSystem>().Single(s => s.Name == "AmbienceCompatSystem");
+                    var field = adapter.GetType().GetField("gain", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    var hooks = adapter.GetType().GetField("hooks", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    if (hooks.GetValue(adapter) is not System.Collections.ICollection { Count: 4 })
+                        throw new Exception("Missing TerrariaAmbience hooks");
+                    float before = Main.ambientVolume;
+                    for (int tick = 0; tick < 25; tick++) adapter.PostUpdateEverything();
+                    if ((float)field.GetValue(adapter)! > .23f) throw new Exception("No ambient ducking");
+                    boss.active = false;
+                    for (int tick = 0; tick < 150; tick++) adapter.PostUpdateEverything();
+                    if ((float)field.GetValue(adapter)! < .99f || Main.ambientVolume != before)
+                        throw new Exception("Ambient release or slider failed");
+                    boss.active = true;
+                    Log("Ambience ducking OK");
+                }
+                for (int i = 1; i <= (name == "PantheonBoss" ? 4 : 3); i++) {
+                    boss.ai[0] = i;
+                    var title = name == "PantheonBoss" ? "PantheonBossPhase" + (i < 3 ? 1 : 2) : "AnchorTrialTheme";
+                    if (!scene.IsSceneEffectActive(Main.LocalPlayer) || scene.Priority != SceneEffectPriority.BossHigh ||
+                        scene.Music != MusicLoader.GetMusicSlot("IEoRP/Assets/Music/" + title))
+                        throw new Exception("Wrong music " + name + " " + i);
+                }
+                boss.active = false;
+            }
+            if (scene.IsSceneEffectActive(Main.LocalPlayer)) throw new Exception("Stale boss music");
+            Log("Audio scenes OK");
+            if (!ModLoader.HasMod("TerrariaAmbience")) {
+                var style = new SoundStyle("IEoRP/Assets/Sounds/EclipsePulse") { MaxInstances = 0 };
+                var point = Main.Camera.Center;
+                if (!SoundEngine.PlaySound(style, point).IsValid || SoundEngine.PlaySound(style, point).IsValid ||
+                    SoundEngine.PlaySound(style with { Identifier = "far" }, point + new Vector2(2800, 0)).IsValid)
+                    throw new Exception("Channel admission failed");
+                var cue = new SoundStyle("IEoRP/Assets/Sounds/EclipseTelegraph") { Volume = .7f, MaxInstances = 0 };
+                for (int i = 0; i < 2; i++)
+                    if (!SoundEngine.TryGetActiveSound(SoundEngine.PlaySound(cue, point), out var active) ||
+                        active.Style.Volume != cue.Volume) throw new Exception("Protected telegraph lost");
+                Log("Audio channels OK");
+                // Simulate tML's unsupported-device result for synchronous calls
+                // in the test child. Restore before the next game update.
+                var support = typeof(SoundEngine).GetProperty(nameof(SoundEngine.IsAudioSupported))!;
+                try {
+                    support.SetValue(null, false);
+                    if (rp.Call("MenuMusic") is not -1 || visuals?.Call("PlayUI", "SafeBootAlert") is true ||
+                        scene.IsSceneEffectActive(Main.LocalPlayer))
+                        throw new Exception("Unsupported audio was not bypassed");
+                    Log("No-device fallback OK");
+                }
+                finally { support.SetValue(null, true); }
+            }
+        }
+        finally {
+            Main.npc[0] = original;
+            Main.gameMenu = true;
         }
     }
 
