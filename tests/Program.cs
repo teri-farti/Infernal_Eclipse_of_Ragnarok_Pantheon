@@ -4,6 +4,11 @@ using IEoOC.Compatibility.WorldGen;
 using IEoOC.Rebalance;
 using IEoOC.Multiplayer;
 
+if (args is ["--localization", .. var files]) {
+    LocalizationTests.Validate(files);
+    return;
+}
+
 static void Check(bool ok, string detail)
 {
     if (!ok) throw new Exception(detail);
@@ -15,6 +20,12 @@ Check(Suspect("[tML]: An error occurred while loading BrokenMod v1.2\n[tML]: Set
 Check(Suspect("[tML]: Настройка ресурсов: Example (Name) v1") == "Mod/Example", "last stage");
 Check(Suspect("[Other]: An error occurred while loading Fake") == null, "unrelated log line");
 Console.WriteLine("BootHistory OK");
+Check(IEoL.Core.PowerProfileDetector.FromEstimate(-2) == false &&
+    IEoL.Core.PowerProfileDetector.FromEstimate(-1) == null &&
+    IEoL.Core.PowerProfileDetector.FromEstimate(0) == true &&
+    IEoL.Core.PowerProfileDetector.FromEstimate(120) == true &&
+    IEoL.Core.PowerProfileDetector.FromEstimate(double.NaN) == null, "macOS power readings");
+Console.WriteLine("Power estimates OK");
 
 var audio = new IEoOC.Optimization.AudioChannelBudget<int>();
 float Admit(uint tick, float pressure = 0, bool low = false, float distance = 0) =>
@@ -72,4 +83,17 @@ Check(WorldSizeAdapter.Crowded(4200, 1200, WorldSizeAdapter.Crowding(4200, 1200,
 Check(WorldSizeAdapter.Crowded(6400, 1800, WorldSizeAdapter.Crowding(6400, 1800, 15)), "full Medium");
 Check(!WorldSizeAdapter.Crowded(8400, 2400, 1), "Large");
 Console.WriteLine("ReservationMap, ShiftPlacer, WorldSize OK");
+foreach (var (w, h) in new[] { (4200, 1200), (6400, 1800), (8400, 2400) }) {
+    var tight = new ReservationMap(w, h, WorldSizeAdapter.Padding(w, h, 20));
+    int probes = 0;
+    var missing = tight.Reserve(Plan("tight", 150), 100, 120, r => {
+        Check(tight.Inside(r) && r.Y == 100 && r.Right <= w / 2, "search escaped layer");
+        probes++;
+        return false;
+    });
+    Check(missing.Status == ZoneStatus.Missing && probes == w / 2 - 29, "one visit per candidate");
+    Check(tight.Reserve(Plan("invalid", 50), int.MinValue, int.MinValue).Status == ZoneStatus.Missing,
+        "invalid layer overflow");
+}
+Console.WriteLine("Exhausted Small/Medium/Large layers OK");
 LocalizationTests.Validate();

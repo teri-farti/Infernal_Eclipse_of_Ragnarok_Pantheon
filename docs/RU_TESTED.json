@@ -1,0 +1,12 @@
+{
+  "CalamityRuTranslate": {
+    "version": "3.2.1.161",
+    "folder": "2026.10",
+    "sha256": "d53bb8c2686e30b8515295c0cab409ad015ce86339bcab488606e96f1d155463"
+  },
+  "NoxusBossRu": {
+    "version": "1.8.1",
+    "folder": "2026.2",
+    "sha256": "6f037ee1cd7acaa3385bfc190f2efb0743fe7a2caceadfcbde14f17668c42d3e"
+  }
+}

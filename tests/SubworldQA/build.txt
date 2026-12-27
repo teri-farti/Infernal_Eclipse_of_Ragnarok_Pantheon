@@ -1,0 +1,4 @@
+displayName = Infernal Eclipse subworld test
+author = Infernal Eclipse
+version = 1.0
+modReferences = IEoOC, IEoRP, SubworldLibrary

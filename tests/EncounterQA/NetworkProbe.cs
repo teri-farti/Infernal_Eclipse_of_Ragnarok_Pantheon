@@ -1,0 +1,344 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.IO;
+using Terraria.ModLoader;
+
+namespace EncounterQA;
+
+// Isolated loopback test. No test hooks are registered outside the runner's profile.
+public sealed class NetworkProbe : ModSystem
+{
+    private readonly string folder = Environment.GetEnvironmentVariable("IEO_NETWORK_SAVE") ?? "";
+    private readonly string role = Environment.GetEnvironmentVariable("IEO_NETWORK_ROLE") ?? "";
+    private readonly string repairDir = Environment.GetEnvironmentVariable("IEO_REPAIR_DIR") ?? "";
+    private int repairStep;
+    private bool enabled, started, joined, reload, boss, diff, snapshot, flyladSeen;
+    private int frames, ticks;
+    private Mod engine = null!;
+    private const BindingFlags Flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+    private void Log(string message) => File.AppendAllText(Path.Combine(folder, "mp.txt"), message + "\n");
+
+    public override void PostSetupContent()
+    {
+        enabled = folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder) &&
+            (role == "server" ? Main.dedServ : !Main.dedServ && role is "Alpha" or "Beta");
+        if (!enabled) return;
+        engine = ModLoader.GetMod("IEoOC");
+        if (Main.dedServ) Main.OnTickForThirdPartySoftwareOnly += Server;
+        else Main.OnPostDraw += Connect;
+    }
+
+    public override void Unload()
+    {
+        if (!enabled) return;
+        if (Main.dedServ) Main.OnTickForThirdPartySoftwareOnly -= Server;
+        else Main.OnPostDraw -= Connect;
+    }
+
+    private void Command(string args)
+    {
+        var caller = (CommandCaller)Activator.CreateInstance(typeof(Mod).Assembly.GetType(
+            "Terraria.ModLoader." + (Main.dedServ ? "Console" : "Chat") + "CommandCaller", true)!, true)!;
+        engine.GetContent<ModCommand>().Single(c => c.Command == "ieooc")
+            .Action(caller, "ieooc " + args, args.Split(' '));
+    }
+
+    private Point hole, occupied;
+    private ushort original, replacement;
+
+    // Files coordinate the test only. Both clients read the actual tiles from their own worlds.
+    private bool RepairWithClients()
+    {
+        bool Both(string state) => File.Exists(Path.Combine(repairDir, "Alpha." + state)) &&
+            File.Exists(Path.Combine(repairDir, "Beta." + state));
+        if (repairStep == 0 && Both("online")) {
+            var tile = Main.tile[hole.X, hole.Y];
+            tile.HasTile = false;
+            foreach (var p in Main.ActivePlayers) {
+                foreach (var cell in new[] { hole, occupied }) {
+                    NetMessage.SendSection(p.whoAmI, Netplay.GetSectionX(cell.X), Netplay.GetSectionY(cell.Y));
+                    NetMessage.SendTileSquare(p.whoAmI, cell.X, cell.Y, 1, 1);
+                }
+            }
+            var path = Path.Combine(repairDir, "cells");
+            File.WriteAllText(path + ".tmp", $"{hole.X} {hole.Y} {original} {occupied.X} {occupied.Y} {replacement}");
+            File.Move(path + ".tmp", path);
+            Log("damage sent");
+            repairStep++;
+        }
+        else if (repairStep == 1 && Both("damaged")) {
+            Log("both saw damage");
+            Command("repair dungeon");
+            repairStep++;
+        }
+        else if (repairStep == 2 && Both("restored")) {
+            Log("both saw repair");
+            return true;
+        }
+        return false;
+    }
+
+    private void ObserveRepair()
+    {
+        if (repairStep == 0) {
+            File.WriteAllText(Path.Combine(repairDir, role + ".online"), "");
+            repairStep++;
+        }
+        if (repairStep == 1) {
+            var path = Path.Combine(repairDir, "cells");
+            if (!File.Exists(path)) return;
+            var values = File.ReadAllText(path).Split(' ').Select(int.Parse).ToArray();
+            hole = new(values[0], values[1]);
+            original = (ushort)values[2];
+            occupied = new(values[3], values[4]);
+            replacement = (ushort)values[5];
+            repairStep++;
+        }
+        if (repairStep >= 4) return;
+        var cell = Main.tile[hole.X, hole.Y];
+        var other = Main.tile[occupied.X, occupied.Y];
+        if (!other.HasTile || other.TileType != replacement) return;
+        if (repairStep == 2 && !cell.HasTile) {
+            Log($"saw damage {hole} preserved {occupied}");
+            File.WriteAllText(Path.Combine(repairDir, role + ".damaged"), "");
+            repairStep++;
+        }
+        else if (repairStep == 3 && cell.HasTile && cell.TileType == original) {
+            Log($"saw repair {hole} preserved {occupied}");
+            File.WriteAllText(Path.Combine(repairDir, role + ".restored"), "");
+            repairStep++;
+        }
+    }
+
+    private void PrepareRepair(string key)
+    {
+        var world = engine.Code.GetType("IEoOC.Compatibility.WorldGen.WorldAuditSystem")!;
+        var map = world.GetField("Map", Flags)!.GetValue(null)!;
+        var zones = (System.Collections.IDictionary)map.GetType().GetField("Zones",
+            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(map)!;
+        var zone = zones[key]!;
+        var area = (Rectangle)zone.GetType().GetProperty("Bounds")!.GetValue(zone)!;
+        var room = Rectangle.Intersect(area, new Rectangle(area.Center.X - 29, area.Center.Y - 19, 59, 39));
+        for (int x = room.Left; x < room.Right; x++) for (int y = room.Top; y < room.Bottom; y++) {
+            var tile = Main.tile[x, y];
+            if (!tile.HasTile || !Main.tileSolid[tile.TileType] || Main.tileFrameImportant[tile.TileType] ||
+                tile.HasActuator || tile.RedWire || tile.BlueWire || tile.YellowWire || tile.GreenWire ||
+                tile.LiquidAmount > 0 || tile.TileColor != PaintID.None || tile.WallColor != PaintID.None) continue;
+            if (hole == Point.Zero) {
+                hole = new Point(x, y);
+                original = tile.TileType;
+                tile.HasTile = false;
+            }
+            else {
+                occupied = new Point(x, y);
+                replacement = tile.TileType == TileID.WoodBlock ? TileID.Stone : TileID.WoodBlock;
+                tile.TileType = replacement;
+                return;
+            }
+        }
+        throw new InvalidOperationException("No pair of test cells for " + key);
+    }
+
+    private void CheckExtraAI()
+    {
+        void RoundTrip(string name, Action<BinaryWriter> send, Func<byte[]> pack, Action<byte[]> receive,
+            Action<bool> set, int length)
+        {
+            byte[] Payload()
+            {
+                using var stream = new MemoryStream();
+                using var writer = new BinaryWriter(stream);
+                send(writer);
+                return stream.ToArray();
+            }
+
+            set(true);
+            byte[] expected = Payload();
+            var frame = pack();
+            set(false);
+            if (expected.Length != length || Payload().SequenceEqual(expected))
+                throw new InvalidDataException("Invalid fixture " + name);
+            receive(frame);
+            if (!Payload().SequenceEqual(expected)) throw new InvalidDataException("Field mismatch " + name);
+            Log($"extra AI {name} {length} bytes OK");
+        }
+
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var flylad = new NPC();
+        flylad.SetDefaults(ModLoader.GetMod("EbonianMod").Find<ModNPC>("Flylad").Type);
+        var modNPC = flylad.ModNPC;
+        RoundTrip("Flylad", modNPC.SendExtraAI, () => NPCLoader.WriteExtraAI(flylad),
+            data => NPCLoader.ReceiveExtraAI(flylad, data), populated => {
+                var type = modNPC.GetType();
+                var state = type.GetField("state", fields)!;
+                state.SetValue(modNPC, Enum.ToObject(state.FieldType, populated ? 1 : 0));
+                type.GetField("counter", fields)!.SetValue(modNPC, populated ? 3.75f : 0f);
+                type.GetField("timer", fields)!.SetValue(modNPC, populated ? 17.25f : 0f);
+                type.GetField("maxVelocity", fields)!.SetValue(modNPC, populated ? -2.125f : 0f);
+            }, 16);
+        foreach (var name in new[] { "Acceptance", "LifelightEnvironmentStar", "LifeRunespearExplosion", "LifeTpTelegraph" }) {
+            var owner = ModLoader.GetMod(name == "Acceptance" ? "ContinentOfJourney" : "FargowiltasSouls");
+            var shot = new Projectile();
+            shot.SetDefaults(owner.Find<ModProjectile>(name).Type);
+            var modShot = shot.ModProjectile;
+            RoundTrip(name, modShot.SendExtraAI, () => ProjectileLoader.WriteExtraAI(shot),
+                data => ProjectileLoader.ReceiveExtraAI(shot, data), populated => {
+                    float value = populated ? -2.125f : 0f;
+                    if (name == "Acceptance") modShot.GetType().GetField("ai4", fields)!.SetValue(modShot, value);
+                    else shot.localAI[0] = value;
+                }, 4);
+        }
+    }
+
+    private void Server()
+    {
+        if (Main.worldName != "NetworkQA") return;
+        if (++ticks == 120) {
+            if (ModLoader.HasMod("EbonianMod")) CheckExtraAI();
+            if (ModLoader.TryGetMod("Clamity", out var clamity)) {
+                var global = clamity.GetContent<GlobalProjectile>().Single(g => g.Name == "ClamityGlobalProjectile");
+                global.OnHitNPC(new Projectile { owner = Main.maxPlayers }, new NPC(), default, 0);
+                Log("ownerless Clamity hit OK");
+            }
+            if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api)) {
+                var global = api.GetContent<GlobalNPC>().Single(g => g.Name == "WarMachineStatScaling");
+                global.SetDefaults(new NPC());
+                Log("WarMachine clone OK");
+            }
+            Log("ready " + engine.Call("WorldAudit"));
+            Command("diff");
+            string key = ModLoader.HasMod("Redemption") ? "lab" : "dungeon";
+            PrepareRepair(key);
+            Command("repair " + key);
+        }
+        if (ticks == 420) {
+            var cell = Main.tile[hole.X, hole.Y];
+            var other = Main.tile[occupied.X, occupied.Y];
+            if (!cell.HasTile || cell.TileType != original || !other.HasTile || other.TileType != replacement)
+                throw new InvalidOperationException($"Repair failed for {hole} or overwrote {occupied}");
+            Log($"restored {hole} preserved {occupied}");
+            Log("report " + engine.Call("Report"));
+        }
+        if (ticks % 30 != 0) return;
+        if (File.Exists(Path.Combine(folder, "stop"))) {
+            Netplay.Disconnect = true;
+            return;
+        }
+        if (boss || !Main.player.Any(p => p.active && p.name == "Alpha") ||
+            !Main.player.Any(p => p.active && p.name == "Beta")) return;
+        if (repairDir.Length > 0 && !RepairWithClients()) return;
+        var target = Main.player.First(p => p.active && p.name == "Alpha");
+        if (ModLoader.TryGetMod("EbonianMod", out var ebonian)) {
+            int flylad = NPC.NewNPC(target.GetSource_Misc("NetworkQA"), (int)target.Center.X + 260,
+                (int)target.Center.Y - 150, ebonian.Find<ModNPC>("Flylad").Type);
+            if (flylad >= Main.maxNPCs) throw new InvalidOperationException("No Flylad slot");
+            NetMessage.SendData(MessageID.SyncNPC, number: flylad);
+        }
+        int slot = NPC.NewNPC(target.GetSource_Misc("NetworkQA"), (int)target.Center.X,
+            (int)target.Center.Y - 320, ModLoader.GetMod("IEoRP").Find<ModNPC>("PantheonBoss").Type,
+            Target: target.whoAmI);
+        if (slot >= Main.maxNPCs) return;
+        Main.npc[slot].netUpdate = true;
+        boss = true;
+        Log("two clients, boss slot " + slot);
+    }
+
+    private void Connect(GameTime time)
+    {
+        if (!Main.gameMenu) return;
+        var state = Main.MenuUI?.CurrentState;
+        if (!reload && state?.GetType().Name == "UIServerModsDifferMessage") {
+            // Exercise the same reload callback tML offers to the local player.
+            reload = true;
+            Log("tML parity reload");
+            var action = (Action)state.GetType().GetField("_continueButtonAction",
+                BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(state)!;
+            action();
+            return;
+        }
+        if (started || Main.menuMode != 0 || ++frames < 12) return;
+        started = true;
+        var player = new Player { name = role, statLife = 500, statLifeMax = 500 };
+        var file = PlayerFileData.CreateAndSave(player);
+        var loaded = Player.GetFileData(file.Path, false);
+        if (loaded.Player == null || loaded.Player.name != role || loaded.Player.loadStatus != 0) {
+            Log("FAIL character load " + loaded.Player?.loadStatus);
+            return;
+        }
+        loaded.SetAsActive();
+        Netplay.ListenPort = int.Parse(Environment.GetEnvironmentVariable("IEO_PORT")!);
+        Netplay.ServerPassword = Environment.GetEnvironmentVariable("IEO_PASSWORD")!;
+        Main.autoPass = true;
+        Netplay.SetRemoteIP("127.0.0.1");
+        Main.menuMode = 10;
+        Log("connecting " + role + " mods=" + ModLoader.Mods.Length);
+        Netplay.StartTcpClient();
+    }
+
+    private void ExerciseHit(NPC target)
+    {
+        bool summon = role == "Alpha";
+        int index = Projectile.NewProjectile(Main.LocalPlayer.GetSource_Misc("NetworkQA"),
+            target.Center, Vector2.Zero, summon ? ProjectileID.Bullet : ProjectileID.WoodenArrowFriendly,
+            120, 0, Main.myPlayer);
+        if (index >= Main.maxProjectiles) return;
+        var shot = Main.projectile[index];
+        shot.DamageType = summon ? DamageClass.Summon : DamageClass.Ranged;
+        shot.minion = summon;
+        if (summon) {
+            shot.penetrate = -1;
+            shot.usesIDStaticNPCImmunity = true;
+            shot.idStaticNPCHitCooldown = 10;
+        }
+        int before = target.life;
+        shot.Damage();
+        int after = target.life;
+        if (summon) shot.Damage();
+        Log($"hit {role} tick={target.ai[1]} damage={before - after} repeated={after - target.life}");
+        if (shot.active) shot.Kill();
+    }
+
+    public override void PostUpdateEverything()
+    {
+        if (!enabled || Main.netMode != NetmodeID.MultiplayerClient || Main.gameMenu ||
+            !Main.LocalPlayer.active || Main.worldName != "NetworkQA") return;
+        Main.LocalPlayer.immune = true;
+        Main.LocalPlayer.immuneTime = 120;
+        if (repairDir.Length > 0) ObserveRepair();
+        if (!joined) {
+            joined = true;
+            Log("joined " + role + " mods=" + ModLoader.Mods.Length);
+            for (int i = 0; i < 10; i++) Command("diff");
+        }
+        if (!diff && engine.Code.GetType("IEoOC.Commands.DiffCommand")!.GetField("Last", Flags)!
+            .GetValue(null) is string { Length: > 0 } report) {
+            diff = true;
+            Log("diff " + report);
+        }
+        foreach (var n in Main.ActiveNPCs) {
+            if (!flyladSeen && n.ModNPC?.FullName == "EbonianMod/Flylad") {
+                flyladSeen = true;
+                Log("Flylad received");
+            }
+            if (n.ModNPC?.FullName != "IEoRP/PantheonBoss" || n.ai[1] < 130) continue;
+            if (!boss) {
+                boss = true;
+                Log("combat " + engine.Call("GetPhase", n));
+                if (n.ai[1] < 300) ExerciseHit(n);
+            }
+            if (snapshot) return;
+            var live = ((int Phase, Rectangle Arena, int Timer, bool Transition))engine.Call("GetSnapshot", n.whoAmI);
+            if (live.Phase <= 0 || live.Arena.IsEmpty || live.Timer <= 0) return;
+            var bolts = Main.projectile.Where(p => p.active && p.ModProjectile?.FullName == "IEoRP/EclipseBolt").ToArray();
+            if (bolts.Length == 0) return;
+            snapshot = true;
+            Log($"snapshot {live} ai={string.Join(",", n.ai)} bolts={bolts.Length} " +
+                $"unique={bolts.Select(p => (p.owner, p.identity)).Distinct().Count()}");
+        }
+    }
+}

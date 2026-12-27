@@ -26,6 +26,9 @@ def main():
                         help="Directory holding Workshop-ID/version/*.tmod folders")
     parser.add_argument("--check", action="store_true", help="Validate sources without copying")
     parser.add_argument("--full-light", action="store_true", help="Include IEoL and the pinned client graphics set")
+    parser.add_argument("--client", action="store_true", help="Use a frozen client profile and the shared Fargo music pin")
+    parser.add_argument("--ru", action="store_true", help="Include both pinned translations and IEoRu")
+    parser.add_argument("--mixed-server", action="store_true", help="Use the client-compatible Fargo music pin on Core")
     args = parser.parse_args()
     manifest = read(root / "docs/MODLIST_MANIFEST.json")
     ids = {key: value for group in manifest["sections"].values() for key, value in group.items()}
@@ -34,16 +37,30 @@ def main():
     own = {"IEoOC", "IEoRP"}
     if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
         raise SystemExit("Core list and tested versions differ")
-    if args.full_light:
+    if args.mixed_server and (args.client or args.ru or args.full_light):
+        parser.error("--mixed-server requires Core without client overlays")
+    client = args.client or args.full_light or args.ru
+    if client or args.mixed_server:
         graphics = read(root / "docs/GRAPHICS_TESTED.json")
         # Fargo's Souls 1.7.3.9 expects the client music-box slots from 0.1.7.3.
         if set(graphics) != set(manifest["sections"]["Graphics"]) | {"FargowiltasMusic"}:
             raise SystemExit("Graphics list and tested versions differ")
+        pinned["FargowiltasMusic"] = graphics["FargowiltasMusic"]
+    if args.full_light:
         pinned.update(graphics)
         own.add("IEoL")
         enabled = read(root / "modpacks/InfernalEclipse_FullLight/Mods/enabled.json")
         if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
             raise SystemExit("FullLight list and tested versions differ")
+    if args.ru:
+        translations = read(root / "docs/RU_TESTED.json")
+        if set(translations) != set(manifest["sections"]["Russian"]):
+            raise SystemExit("RU list and tested versions differ")
+        pinned.update(translations)
+        enabled += read(root / "modpacks/InfernalEclipse_RU_Addon/Mods/enabled.json")
+        own.add("IEoRu")
+        if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
+            raise SystemExit("Merged RU list and tested versions differ")
     sources = {}
     errors = []
     for name in enabled:
@@ -66,16 +83,17 @@ def main():
     target = Path(tempfile.mkdtemp(prefix=prefix, dir=root / "artifacts"))
     mods = target / "Mods"
     mods.mkdir()
-    destination = target / "Frozen" if args.full_light else mods
+    destination = target / "Frozen" if client else mods
     destination.mkdir(exist_ok=True)
     for source in sources.values():
         shutil.copyfile(source, destination / source.name)
-    if args.full_light:
+    if client:
         # A local .tmod alone loses to newer Workshop versions. An active
         # modpack has priority. Keep settings local to this new profile.
         packs = [{"FileName": key, "Enabled": True, "SortingOrder": i}
-                 for i, key in enumerate(manifest["resourcePacks"])]
-        settings = {"ModPackActive": str(destination.resolve()), "ResourcePacks": packs}
+                 for i, key in enumerate(manifest["resourcePacks"])] if args.full_light else []
+        settings = {"ModPackActive": str(destination.resolve()), "ResourcePacks": packs,
+                    "Language": "ru-RU" if args.ru else "en-US"}
         (target / "config.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     config = target / "ModConfigs"
     config.mkdir()

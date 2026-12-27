@@ -6,6 +6,7 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import zipfile
 
 root = Path(__file__).resolve().parents[1]
 tml = Path(os.environ["TMODLOADER_PATH"]).resolve()
@@ -39,3 +40,12 @@ report = result.read_text(encoding="utf-8")
 print(report)
 if exit_code or not report.splitlines()[-1].startswith("PASS bolts="):
     raise SystemExit("Server checks failed")
+report_file, = save.glob("IEoOC_*.zip")
+with zipfile.ZipFile(report_file) as archive:
+    diagnostic = archive.read("IEoOC_Diagnostics.log").decode("utf-8")
+    for marker in [r"C:\Users\<USER>\Worlds", "/Users/<USER>/Worlds", "/home/<USER>/Worlds"]:
+        if marker not in diagnostic:
+            raise SystemExit("Report did not mask test path " + marker)
+    if any(name in diagnostic for name in ("ProbeWin", "ProbeMac", "ProbeLinux")):
+        raise SystemExit("Username in exported report")
+print("Report paths redacted OK")

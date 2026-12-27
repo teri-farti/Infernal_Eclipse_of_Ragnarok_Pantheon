@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -21,15 +22,33 @@ public sealed class VisualProbe : ModSystem
     private readonly string folder = Environment.GetEnvironmentVariable("IEO_TEST_SAVE") ?? "";
     private int frames;
     private RenderTarget2D? previous;
+    private bool resized;
     private bool finished;
 
     public override void PostSetupContent()
     {
-        if (!Main.dedServ && folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder))
+        if (!Main.dedServ && folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder)) {
+            Main.OnPreDraw += PrepareBackground;
             Main.OnPostDraw += Frame;
+        }
     }
 
-    public override void Unload() => Main.OnPostDraw -= Frame;
+    // Exercise the real render path without taking OS focus from the user.
+    private void PrepareBackground(GameTime time)
+    {
+        if (Main.hasFocus || !Main.gameMenu || Main.menuMode != 0 ||
+            !ModLoader.TryGetMod("IEoL", out var light)) return;
+        var coordinator = light.Code.GetType("IEoL.Compatibility.RenderCoordinator", true)!;
+        Main.hasFocus = true;
+        try { coordinator.GetMethod("Prepare", Static)!.Invoke(null, [time]); }
+        finally { Main.hasFocus = false; }
+    }
+
+    public override void Unload()
+    {
+        Main.OnPreDraw -= PrepareBackground;
+        Main.OnPostDraw -= Frame;
+    }
     private void Log(string value) => File.AppendAllText(Path.Combine(folder, "result.txt"), value + "\n");
 
     private void Capture(string name)
@@ -47,14 +66,55 @@ public sealed class VisualProbe : ModSystem
 
     private void Frame(GameTime time)
     {
-        if (!Main.gameMenu || !Main.hasFocus) return;
+        if (!Main.gameMenu) return;
         bool modal = Main.MenuUI.CurrentState?.GetType().Name == "SafeBootModalUI";
         if (!modal && Main.menuMode != 0 || ++frames < 36) return;
         try {
+            if (frames == 36 && Environment.GetEnvironmentVariable("IEO_TEST_RELOAD") == "1") {
+                const string key = "ClientQA.Reloads";
+                // Keep only weak references and framework types across mod load contexts.
+                var previousLoads = AppDomain.CurrentDomain.GetData(key) as List<Dictionary<string, WeakReference>> ?? [];
+                CheckRenderEvents();
+                if (previousLoads.Count < 3) {
+                    previousLoads.Add(ModLoader.Mods.ToDictionary(m => m.Name, m => new WeakReference(m)));
+                    AppDomain.CurrentDomain.SetData(key, previousLoads);
+                    Log("Reload requested");
+                    Main.OnPostDraw -= Frame;
+                    typeof(ModLoader).GetMethod("Reload", Static)!.Invoke(null, null);
+                    return;
+                }
+                if (!resized) {
+                    Log("Render subscriptions OK");
+                    resized = true;
+                    frames = 0;
+                    Main.SetDisplayMode(1120, 720, false);
+                    return;
+                }
+                var mod = ModLoader.GetMod("EbonianMod");
+                var target = (RenderTarget2D)mod.GetType().GetField("blurrender")!.GetValue(mod)!;
+                if (target.IsDisposed || Main.screenWidth != 1120 || target.Width != Main.screenWidth || target.Height != Main.screenHeight)
+                    throw new Exception($"Unexpected blur target {target.Width}x{target.Height}");
+                Log("Resize OK");
+                AppDomain.CurrentDomain.SetData(key, null);
+                for (int i = 0; i < 3; i++) {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                }
+                foreach (var generation in previousLoads) {
+                    var remaining = generation.Where(pair => pair.Value.IsAlive).Select(pair => pair.Key).ToArray();
+                    Log("Retained instances " + remaining.Length + " " + string.Join(", ", remaining));
+                    if (remaining.Any(name => name is "IEoRP" or "IEoOC" or "IEoL" or "IEoRu" or "EbonianMod" or "StructureHelper"))
+                        throw new Exception("Unexpected retained instances after reload: " + string.Join(", ", remaining));
+                }
+            }
             if (!modal && ModLoader.TryGetMod("IEoL", out var test) && !PowerCycle(test)) return;
             finished = true;
+            VerifyMenuHooks();
             Log("Menu " + MenuLoader.CurrentMenu.FullName);
             Log("Modal " + modal);
+            Log("Roster " + ModLoader.Mods.Count(m => m.Name is not ("ModLoader" or "ClientQA")));
+            Log("Translations " + (ModLoader.HasMod("IEoRu") && ModLoader.HasMod("CalamityRuTranslate") &&
+                ModLoader.HasMod("NoxusBossRu")));
             Log(Language.GetTextValue("Mods.IEoRP.Items.PantheonCodex.DisplayName"));
             if (ModLoader.TryGetMod("IEoL", out var light)) {
                 Log("Packs " + ((System.Collections.ICollection)light.Call("ResourcePacks")).Count);
@@ -66,10 +126,25 @@ public sealed class VisualProbe : ModSystem
                 foreach (var field in new[] { "failed", "basic", "ready" })
                     Log(field + " " + renderer.GetField(field, Static)!.GetValue(null));
             }
-            Capture("main");
+            Capture(modal ? "safe" : "main");
             if (!modal) ExercisePanels();
             CheckAudio(modal);
-            Log("Report " + ModLoader.GetMod("IEoOC").Call("Report"));
+            var oc = ModLoader.GetMod("IEoOC");
+            Log("Report " + oc.Call("Report"));
+            if (modal) {
+                if (Environment.GetEnvironmentVariable("IEO_TEST_SAFE") != "1" ||
+                    File.Exists(Path.Combine(folder, "reset")))
+                    throw new Exception("Unexpected or repeated Safe Boot");
+                File.WriteAllText(Path.Combine(folder, "reset"), "");
+                var guard = oc.Code.GetType("IEoOC.Protection.SafeBootGuard", true)!;
+                guard.GetMethod("ResetAndReload", Static)!.Invoke(null, null);
+                if (Main.menuMode != 10006) throw new Exception("Safe Boot did not request reload");
+                Log("Reset requested");
+                Main.OnPostDraw -= Frame;
+                finished = false;
+                return;
+            }
+            CheckRelease(oc);
             Log("PASS");
         }
         catch (Exception ex) {
@@ -82,6 +157,82 @@ public sealed class VisualProbe : ModSystem
                 Main.instance.Exit();
             }
         }
+    }
+
+    private void CheckRenderEvents()
+    {
+        bool valid = true;
+        foreach (var (name, mod) in new[] {
+            ("OnResolutionChanged", "IEoL"),
+            ("OnRenderTargetsReleased", "IEoL"),
+            ("OnResolutionChanged", "EbonianMod"),
+            ("OnRenderTargetsReleased", "CalamityHunt"),
+            ("OnRenderTargetsInitialized", "CalamityHunt")
+        }) {
+            var field = typeof(Main).GetField(name, Static)!;
+            var handlers = ((Delegate?)field.GetValue(null))?.GetInvocationList() ?? [];
+            var assemblies = handlers.Select(d => d.Method.Module.Assembly)
+                .Where(a => a.GetName().Name == mod).ToArray();
+            int current = assemblies.Count(a => a == ModLoader.GetMod(mod).Code);
+            Log($"{mod} {name} current={current} stale={assemblies.Length - current}");
+            valid &= current == 1 && assemblies.Length == 1;
+        }
+        if (!valid) throw new Exception("Stale or missing render event subscriptions");
+    }
+
+    private void VerifyMenuHooks()
+    {
+        if (ModLoader.TryGetMod("ContinentOfJourney", out var journey)) {
+            var clock = journey.GetType().GetMethod("On_Main_UpdateTime", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            int calls = 0;
+            clock.Invoke(journey, [(On_Main.orig_UpdateTime)(() => calls++)]);
+            if (calls != 1) throw new Exception("Menu clock callback count " + calls);
+            Log("Menu clock OK");
+        }
+        if (ModLoader.TryGetMod("HomewardRagnarok", out var homeward)) {
+            var keybinds = (System.Collections.Generic.IEnumerable<ModKeybind>)typeof(KeybindLoader)
+                .GetProperty("Keybinds", Static)!.GetValue(null)!;
+            var fullName = typeof(ModKeybind).GetProperty("FullName", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            const string name = "ContinentOfJourney/CoJDash";
+            var key = keybinds.Single(k => (string)fullName.GetValue(k)! == name);
+            var pressed = homeward.Code.GetType(homeward.Name +
+                ".Mods.ContinentOfJourneyRebalance.Hooks.CoJServerHook", true)!
+                .GetMethod("SafeJustPressed", Static)!.CreateDelegate<Func<ModKeybind, bool>>();
+            var keys = Terraria.GameInput.PlayerInput.Triggers.JustPressed.KeyStatus;
+            bool present = keys.Remove(name, out bool original);
+            try {
+                if (pressed(key)) throw new Exception("Missing hotkey reported as pressed");
+                keys[name] = true;
+                if (!pressed(key)) throw new Exception("Hotkey did not recover");
+                Log("Homeward keybind OK");
+            }
+            finally {
+                if (present) keys[name] = original;
+                else keys.Remove(name);
+            }
+        }
+        if (ModLoader.TryGetMod("PrettyRarities", out var pretty)) {
+            var registry = pretty.Code.GetType("PrettyRarities.Graphics.Shaders.ShaderRegistry", true)!;
+            var shaders = (System.Collections.IDictionary)registry.GetProperty("ShaderLookupTable", Static)!.GetValue(null)!;
+            if (shaders.Count != 6) throw new Exception("Unexpected shader count " + shaders.Count);
+            Log("Rarity shaders " + shaders.Count);
+        }
+    }
+
+    private void CheckRelease(Mod oc)
+    {
+        var p = Main.LocalPlayer;
+        var held = p.inventory[0];
+        var before = (held.type, held.stack, held.prefix);
+        p.isControlledByFilm = p.frozen = p.stoned = p.webbed = p.noItems = Main.blockInput = true;
+        var manager = oc.Code.GetType("IEoOC.Protection.UnstuckFightManager", true)!;
+        manager.GetMethod("Release", Static)!.Invoke(null, null);
+        var after = p.inventory[0];
+        if (p.isControlledByFilm || p.frozen || p.stoned || p.webbed || p.noItems || Main.blockInput ||
+            Main.screenPosition != p.Center - new Vector2(Main.screenWidth, Main.screenHeight) / 2 ||
+            (after.type, after.stack, after.prefix) != before)
+            throw new Exception("Unstuck release failed");
+        Log("Camera and inventory OK");
     }
 
     private void CheckAudio(bool safe)
@@ -260,12 +411,71 @@ public sealed class VisualProbe : ModSystem
         Capture("encounters");
     }
 
+    private void CheckProfiler()
+    {
+        if (Main.playerInventory || Main.mapFullscreen || Main.hideUI)
+            throw new Exception("HUD hidden");
+        var hud = ModLoader.GetMod("IEoOC").Code.GetType("IEoOC.Diagnostics.MiniProfilerHUD", true)!;
+        var rows = new (string, double, double, int)[5];
+        for (int i = 0; i < rows.Length; i++) rows[i] = ("ProfilerTest", i + .01, i + .03, 100 + i);
+        hud.GetField("Top", Static)!.SetValue(null, rows);
+        hud.GetMethod("Refresh", Static)!.Invoke(null, null);
+        var draw = hud.GetMethod("Draw", Static)!.CreateDelegate<Func<bool>>();
+        long bytes = 0;
+        for (int i = 0; i < 40; i++) {
+            Main.spriteBatch.Begin();
+            try {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                draw();
+                if (i >= 8) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            finally { Main.spriteBatch.End(); }
+        }
+        Log("Profiler draw bytes for 32 frames " + bytes);
+    }
+
+    private void CheckProtections(Mod rp)
+    {
+        var oc = ModLoader.GetMod("IEoOC");
+        var budget = oc.Code.GetType("IEoOC.Optimization.VisualNoiseBudgetSystem", true)!;
+        var eligible = budget.GetMethod("Eligible", Static)!.CreateDelegate<Func<Projectile, bool>>();
+        var shot = new Projectile { owner = Main.myPlayer, friendly = true, damage = 15,
+            type = Terraria.ID.ProjectileID.WoodenArrowFriendly };
+        if (!eligible(shot)) throw new Exception("No allied budget");
+        shot.hostile = true;
+        if (eligible(shot)) throw new Exception("Hostile effect dimmed");
+        shot.hostile = false;
+        shot.type = rp.Find<ModProjectile>("EclipseBolt").Type;
+        if (eligible(shot)) throw new Exception("Telegraph dimmed");
+        Log("Hostile and telegraph excluded");
+
+        // Test a long, motionless stage on disposable NPC instances. No world slots or AI.
+        var detector = oc.GetContent<GlobalNPC>().Single(g => g.Name == "UnkillableBossDetector");
+        foreach (string key in new[] { "IEoRP/PantheonBoss", "NoxusBoss/NamelessDeityBoss",
+                     "InfernumMode/BereftVassal", "FargowiltasSouls/MutantBoss", "CalamityMod/SupremeCalamitas" }) {
+            if (!ModContent.TryFind<ModNPC>(key, out var modNpc)) continue;
+            var n = new NPC();
+            n.SetDefaults(modNpc.Type);
+            n.boss = true;
+            n.active = true;
+            n.immortal = false;
+            n.dontTakeDamage = modNpc.Mod == rp;
+            n.life = n.lifeMax;
+            n.Center = Main.LocalPlayer.Center + new Vector2(7000, 0);
+            Vector2 start = n.Center;
+            for (int tick = 0; tick < 1900; tick++) detector.PostAI(n);
+            if (n.Center != start) throw new Exception("Scripted boss moved " + key);
+            Log("No false recovery " + key);
+        }
+    }
+
     private void ExercisePanels()
     {
         var rp = ModLoader.GetMod("IEoRP");
         var ui = rp.Code.GetType("IEoRP.UI.PantheonCodexUI", true)!;
         Main.player[Main.myPlayer] = new Player { active = true, whoAmI = Main.myPlayer };
         Main.LocalPlayer.inventory[0].SetDefaults(rp.Find<ModItem>("EclipseScepter").Type);
+        CheckProtections(rp);
         int width = Main.screenWidth, height = Main.screenHeight;
         var surface = Main.instance.GraphicsDevice.PresentationParameters;
         // Match the logical bounds of a UI layer. Simulate both extremes
@@ -293,8 +503,32 @@ public sealed class VisualProbe : ModSystem
         if (!ModLoader.HasMod("BetterBossBarPlus")) DrawEncounters(rp);
         var profiler = ModLoader.GetMod("IEoOC").Code.GetType("IEoOC.Optimization.MiniProfilerSystem", true)!;
         profiler.GetMethod("Start", Static)!.Invoke(null, null);
-        try { Log("Profiler " + profiler.GetProperty("Active", Static)!.GetValue(null)); }
+        try {
+            Log("Profiler " + profiler.GetProperty("Active", Static)!.GetValue(null));
+            CheckProfiler();
+        }
         finally { profiler.GetMethod("Stop", Static)!.Invoke(null, null); }
+        if (profiler.GetProperty("Active", Static)!.GetValue(null) is not false)
+            throw new Exception("Profiler hooks remain after Stop");
+        if (ModLoader.TryGetMod("IEoRu", out var ru) && Language.ActiveCulture.Name == "ru-RU") {
+            var logger = ru.Code.GetType("IEoRu.Core.UntranslatedKeyLogger", true)!;
+            var toggle = logger.GetMethod("Toggle", Static)!;
+            toggle.Invoke(null, [true]);
+            try {
+                const string key = "Mods.ClientQA.Sample";
+                Language.GetOrRegister(key, () => "A \"quoted\" value\nwith another line");
+                // Call the detoured entrypoint, even if the JIT inlined the static wrapper before Toggle.
+                var get = typeof(LanguageManager).GetMethod("GetText", [typeof(string)])!
+                    .CreateDelegate<Func<string, LocalizedText>>(LanguageManager.Instance);
+                for (int i = 0; i < 10; i++) get(key);
+                if (ru.Call("ExportMissing") is not true) throw new Exception("No HJSON export");
+                string path = Path.Combine(folder, "IEoRu_Missing.ru-RU.hjson");
+                if (File.ReadAllText(path).Split(key).Length != 2 || Hjson.HjsonValue.Load(path)[key] == null)
+                    throw new Exception("Invalid or duplicate HJSON entry");
+                Log("HJSON OK");
+            }
+            finally { toggle.Invoke(null, [false]); }
+        }
         if (ModLoader.HasMod("RecipeBrowser"))
             Log("RecipeBrowser " + rp.Call("OpenRecipe", rp.Find<ModItem>("CinderKey").Type));
     }

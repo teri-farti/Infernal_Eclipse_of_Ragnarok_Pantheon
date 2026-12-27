@@ -1,9 +1,13 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
 using System.Reflection;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ID;
 
 namespace EncounterQA;
 
@@ -44,6 +48,98 @@ public sealed class EncounterQA : Mod
         if (attempts != 6) throw new Exception("Manual reset failed");
     }
 
+    private static void CheckImmunity(Mod engine)
+    {
+        var arbiter = engine.Code.GetType("IEoOC.Multiplayer.CoopIFramesArbiter", true)!;
+        var damage = arbiter.GetMethod("Damage", BindingFlags.Static | BindingFlags.NonPublic)!
+            .CreateDelegate<Action<On_Projectile.orig_Damage, Projectile>>();
+        var p = new Projectile { type = ProjectileID.WoodenArrowFriendly, friendly = true, minion = true,
+            penetrate = -1, usesIDStaticNPCImmunity = true, idStaticNPCHitCooldown = 10, owner = 0 };
+        var original = Projectile.perIDStaticNPCImmunity[p.type];
+        int hits = 0;
+        void Hit(Projectile shot)
+        {
+            var row = Projectile.perIDStaticNPCImmunity[shot.type];
+            if (row[0] != 0) return;
+            row[0] = 10;
+            hits++;
+        }
+        damage(Hit, p);
+        damage(Hit, p);
+        p.owner = 1;
+        damage(Hit, p);
+        if (hits != 2 || original[0] != 0) throw new Exception("Owner cooldown was shared or bypassed");
+        try { damage(_ => throw new InvalidDataException(), p); }
+        catch (InvalidDataException) { }
+        if (Projectile.perIDStaticNPCImmunity[p.type] != original) throw new Exception("Leaked immunity row");
+        p.minion = false;
+        p.DamageType = DamageClass.Ranged;
+        damage(shot => {
+            if (Projectile.perIDStaticNPCImmunity[shot.type] != original)
+                throw new Exception("Changed ranged cooldown");
+        }, p);
+    }
+
+    private static void CheckPoolsAndPriority(Mod engine, NPC boss)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var pool = engine.Code.GetType("IEoOC.Optimization.ProjectileDustPool", true)!;
+        var trail = pool.GetMethod("RentTrail", flags)!.CreateDelegate<Func<Vector2[]>>();
+        var dust = pool.GetMethod("RentDust", flags)!.CreateDelegate<Func<int[]>>();
+        var giveBack = pool.GetMethod("Return", flags)!.CreateDelegate<Action<Vector2[], int[]>>();
+        var points = trail();
+        var slots = dust();
+        points[^1] = Vector2.One;
+        slots[^1] = 123;
+        giveBack(points, slots);
+        if (trail().Any(p => p != Vector2.Zero) || dust().Any(i => i != 0))
+            throw new Exception("Stale visual buffer");
+        pool.GetMethod("Clear", flags)!.Invoke(null, null);
+
+        var queue = engine.GetContent<ModSystem>().Single(s => s.Name == "PrioritySyncQueue");
+        queue.PreUpdateEntities();
+        bool Deferred(int message, int slot) => queue.HijackSendData(-1, message, -1, -1,
+            Terraria.Localization.NetworkText.Empty, slot, 0, 0, 0, 0, 0, 0);
+        for (int i = 0; i < 100; i++)
+            if (Deferred(MessageID.SyncNPC, boss.whoAmI)) throw new Exception("Boss deferred");
+        var npc = Main.npc[1];
+        npc.SetDefaults(NPCID.Bunny);
+        npc.active = true;
+        npc.Center = Vector2.Zero;
+        if (!Deferred(MessageID.SyncNPC, 1)) throw new Exception("Distant critter not deferred");
+        npc.SetDefaults(NPCID.Angler);
+        npc.active = true;
+        if (Deferred(MessageID.SyncNPC, 1) || Deferred(MessageID.SyncItem, 0))
+            throw new Exception("Quest NPC or loot deferred");
+        npc.active = false;
+    }
+
+    private static void CheckSnapshots(Mod engine)
+    {
+        string world = Main.ActiveWorldFileData.Path;
+        string folder = Path.Combine(Main.SavePath, "Worlds", "IEoOC_Snapshots", "EclipseQA");
+        static string Hash(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream));
+        }
+        static string Pair(string file) => Hash(file) + Hash(Path.ChangeExtension(file, ".twld"));
+        var before = Pair(world);
+        var jobs = Enumerable.Range(1, 7).Select(i => (Task<bool>)engine.Call("Snapshot", "QA/" + i)).ToArray();
+        Terraria.IO.WorldFile.SaveWorld(false);
+        if (!Task.WaitAll(jobs, 30000) || jobs.Any(task => !task.Result))
+            throw new Exception("Capture failed during save");
+        var after = Pair(world);
+        if (before == after) throw new Exception("Save did not update the test world");
+        var completed = Directory.GetDirectories(folder, "snapshot-*");
+        if (completed.Length != 5 || Directory.EnumerateDirectories(folder, ".partial-*").Any())
+            throw new Exception("Snapshot rotation failed");
+        foreach (var dir in completed) {
+            var pair = Pair(Path.Combine(dir, Path.GetFileName(world)));
+            if (pair != before && pair != after) throw new Exception("Inconsistent snapshot");
+        }
+    }
+
     public sealed class Probe : ModSystem
     {
         public override void PostWorldLoad()
@@ -67,6 +163,12 @@ public sealed class EncounterQA : Mod
                     n.active = true;
                     n.target = 0;
                     n.Center = player.Center - new Vector2(0, 320);
+                    if (key == "PantheonBoss") {
+                        CheckPoolsAndPriority(oc, n);
+                        File.AppendAllText(file, "Buffers and priority under load OK\n");
+                        CheckImmunity(oc);
+                        File.AppendAllText(file, "Owner cooldown, ranged bypass and exception cleanup OK\n");
+                    }
                     int phases = key == "PantheonBoss" ? 4 : 3;
                     for (int phase = 1; phase <= phases; phase++) {
                         n.life = (int)(n.lifeMax * (1f - (phase - 1f) / phases)) - 1;
@@ -83,6 +185,11 @@ public sealed class EncounterQA : Mod
                 var item = new Item(rp.Find<ModItem>("EclipseScepter").Type);
                 var stats = ((string, string, float, int Damage, string[]))rp.Call("ClassStats", player, item);
                 if (stats.Damage <= 0) throw new Exception("Class conversion failed");
+                player.GetDamage(DamageClass.Generic) += .42f;
+                var preview = ((float Raw, float Applied))oc.Call("DamagePreview", player, item);
+                if (Math.Abs(preview.Raw - .42f) > .00001f || Math.Abs(preview.Applied - .28f) > .00001f)
+                    throw new Exception($"Damage preview {preview}");
+                File.AppendAllText(file, $"Damage preview {preview.Raw:P0} -> {preview.Applied:P0}\n");
                 int count = 0;
                 foreach (var bolt in Main.ActiveProjectiles) {
                     if (bolt.ModProjectile?.Mod != rp) continue;
@@ -93,6 +200,12 @@ public sealed class EncounterQA : Mod
                     bolt.active = false;
                 }
                 if (count == 0) throw new Exception("No projectiles");
+                player.active = false;
+                CheckSnapshots(oc);
+                File.AppendAllText(Path.Combine(Main.SavePath, "IEoOC_Diagnostics.log"),
+                    @"C:\Users\ProbeWin\Worlds /Users/ProbeMac/Worlds /home/ProbeLinux/Worlds" + "\n");
+                oc.Call("Report");
+                File.AppendAllText(file, "Seven captures, concurrent save and five retained pairs OK\n");
                 File.AppendAllText(file, $"PASS bolts={count}\n");
             }
             catch (Exception ex) { File.AppendAllText(file, "FAIL " + ex); }
