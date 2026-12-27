@@ -13,6 +13,7 @@ public abstract class ServerSettings : ModConfig
 public sealed class CompatibilityConfig : ServerSettings
 {
     internal static CompatibilityConfig Current => ModContent.GetInstance<CompatibilityConfig>();
+    [ReloadRequired, DefaultValue("")] public string DisabledPatches = "";
     [DefaultValue(true)] public bool Quarantine = true;
     [Range(2, 100), DefaultValue(5)] public int ErrorThreshold = 5;
     [Range(1, 120), DefaultValue(10)] public int WindowSeconds = 10;

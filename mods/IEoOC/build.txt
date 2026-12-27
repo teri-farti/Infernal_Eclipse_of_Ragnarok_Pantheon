@@ -2,5 +2,5 @@ displayName = Infernal Eclipse of Optimization & Compatibility
 author = teri-farti
 version = 0.1.0
 side = Both
-sortBefore = FixedAchievements, ModOfRedemptionElementalDamageCrossMod
+sortBefore = CalamityRuTranslate, ContinentOfJourney, HomewardRagnarok, PrettyRarities, FixedAchievements, ModOfRedemptionElementalDamageCrossMod
 buildIgnore = *.csproj, *.user, bin/*, obj/*, */.gitkeep

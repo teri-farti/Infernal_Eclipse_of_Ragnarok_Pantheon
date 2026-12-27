@@ -18,7 +18,7 @@ public sealed class PrioritySyncQueue : ModSystem
     {
         if (p.hostile || p.damage >= 100 || Telegraphs.Contains(p.type) || !p.friendly && p.ModProjectile != null)
             return Tier.Critical;
-        if (p.friendly || p.damage > 0 || p.minion || p.sentry || p.netImportant) return Tier.Normal;
+        if (p.friendly || p.damage > 0 || p.minion || p.sentry || p.netImportant || p.owner < Main.maxPlayers) return Tier.Normal;
         return Distant(p.Center) ? Tier.Low : Tier.Normal;
     }
 
@@ -50,7 +50,8 @@ public sealed class PrioritySyncQueue : ModSystem
             NPC n = Main.npc[number];
             type = n.type;
             identity = 0;
-            low = n.active && n.life > 0 && !BossPart(n) && (n.townNPC || n.CountsAsACritter) && Distant(n.Center);
+            low = n.active && n.life > 0 && !BossPart(n) && !n.townNPC && n.ModNPC == null &&
+                n.CountsAsACritter && !n.netAlways && !BossReconnectResync.Providers.ContainsKey(n.type) && Distant(n.Center);
         }
         else if (msgType == MessageID.SyncProjectile && (uint)number < Main.maxProjectiles) {
             Projectile p = Main.projectile[number];
@@ -98,6 +99,8 @@ public sealed class PrioritySyncQueue : ModSystem
 
     public override void OnWorldUnload()
     {
+        if (MiniProfilerSystem.Active) MiniProfilerSystem.Stop();
+        ShaderTextureWarmup.Stop();
         pending.Clear();
         sent.Clear();
         Combat = false;
@@ -105,6 +108,6 @@ public sealed class PrioritySyncQueue : ModSystem
         BossReconnectResync.Clear();
         CoopIFramesArbiter.Clear();
         PacketQuarantineManager.Window.Reset();
-        DiffCommand.Last = "";
+        DiffCommand.ResetPeer();
     }
 }

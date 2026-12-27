@@ -15,6 +15,7 @@ internal static class ShaderTextureWarmup
 
     internal static void Start()
     {
+        Stop();
         if (Main.dedServ || !OptimizationConfig.Current.Warmup) return;
         foreach (var mod in ModLoader.Mods.Where(m => m.Name is "IEoRP" or "Luminance" or "NoxusBoss" or "InfernumMode")) {
             int textures = 0;
@@ -36,11 +37,12 @@ internal static class ShaderTextureWarmup
 
     private static void Slice(GameTime time)
     {
-        if (!OptimizationConfig.Current.Warmup) { Stop(); return; }
-        if (!Main.gameMenu) return;
+        if (!Main.gameMenu || Environment.TickCount64 - started > 60000 ||
+            Main.instance?.GraphicsDevice is not { IsDisposed: false } device ||
+            OptimizationConfig.Current?.Warmup != true) { Stop(); return; }
         Pending.RemoveAll(loaded => loaded());
         long at = Stopwatch.GetTimestamp();
-        for (int i = 0; i < 4 && Work.TryDequeue(out var job); i++) {
+        for (int i = 0; i < 4 && Pending.Count < 16 && Work.TryDequeue(out var job); i++) {
             try {
                 current = job.Mod.Name;
                 if (job.Shader) Track(job.Mod.Assets.Request<Effect>(job.Name, AssetRequestMode.AsyncLoad));
@@ -52,7 +54,6 @@ internal static class ShaderTextureWarmup
         int done = total - Work.Count - Pending.Count;
         if (done == total || Environment.TickCount64 - started > 60000) { Stop(); return; }
         // OnPostDraw runs outside the UI batch and before async transfers.
-        var device = Main.instance.GraphicsDevice;
         if (!Main.hasFocus || device.GetRenderTargets().Length != 0) return;
         int w = Math.Min(420, device.Viewport.Width - 24);
         if (w < 100) return;

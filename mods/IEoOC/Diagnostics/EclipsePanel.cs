@@ -10,6 +10,8 @@ public readonly struct EclipsePanel
 {
     public readonly int X, Y;
     public readonly float Scale;
+    private static Asset<Texture2D>? frameAsset;
+    internal static void Unload() => frameAsset = null;
     private static long checkTheme;
     private static bool dark;
     private static Rectangle lastHover;
@@ -77,7 +79,8 @@ public readonly struct EclipsePanel
     {
         Fill(3, 5, w, h, Color.Black * .34f);
         Fill(1, 1, w - 2, h - 2, Ink * opacity);
-        var frame = ModContent.Request<Texture2D>("IEoOC/Assets/UI/Frame", AssetRequestMode.ImmediateLoad).Value;
+        frameAsset ??= ModContent.Request<Texture2D>("IEoOC/Assets/UI/Frame", AssetRequestMode.ImmediateLoad);
+        var frame = frameAsset.Value;
         for (int j = 0; j < 3; j++)
             for (int i = 0; i < 3; i++) {
                 if (i == 1 && j == 1) continue;

@@ -10,7 +10,7 @@ internal static class ClientSideSyncGuard
 
     // Never renumber a Both/NoSync mod or bypass tML parity checks.
     internal static bool Filter(Mod mod) => mod.Side == ModSide.Client && Candidates.Contains(mod.Name);
-    internal static bool Allowed(Mod mod) => Filter(mod) && mod.NetID < 0;
+    internal static bool Allowed(Mod mod) => (Filter(mod) || mod.Side == ModSide.NoSync && Candidates.Contains(mod.Name)) && mod.NetID < 0;
     internal static void Audit()
     {
         foreach (Mod mod in ModLoader.Mods.Where(m => Candidates.Contains(m.Name)))

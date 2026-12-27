@@ -78,6 +78,7 @@ public sealed class IEoOC : Mod
     public override void Unload()
     {
         MiniProfilerSystem.Stop();
+        EclipsePanel.Unload();
         ShaderTextureWarmup.Stop();
         SafeBootGuard.Detach();
         UnstuckFightManager.Resetters.Clear();

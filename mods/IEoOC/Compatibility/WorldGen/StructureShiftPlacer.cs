@@ -9,13 +9,14 @@ internal static class StructureShiftPlacer
     internal static Rectangle? Find(ReservationMap map, string key, Rectangle origin, int top, int bottom,
         Func<Rectangle, bool>? terrain = null)
     {
+        if (!map.Inside(origin) || bottom < top || bottom < 10) return null;
         int mid = map.Width / 2;
         bool west = origin.Center.X < mid;
         int left = west ? 10 : mid;
         int right = (west ? mid : map.Width - 10) - origin.Width;
         top = Math.Max(10, top);
         bottom = Math.Min(map.Height - 10, bottom) - origin.Height;
-        if (right < left || bottom < top || !map.Inside(origin)) return null;
+        if (right < left || bottom < top) return null;
         Rectangle? best = null;
         long cost = long.MaxValue;
         void Consider(int dx, int dy)
@@ -28,13 +29,21 @@ internal static class StructureShiftPlacer
             best = slot;
             cost = distance;
         }
-        for (int d = 0; d <= Math.Max(map.Width, map.Height) && (long)d * d < cost; d++) {
-            for (int i = -d; i <= d; i++) {
-                Consider(i, -d);
-                if (d == 0) break;
-                Consider(i, d);
-                if (Math.Abs(i) != d) { Consider(-d, i); Consider(d, i); }
-            }
+        // Clip each ring to the feasible region. A one-row layer now costs O(width).
+        int x0 = left - origin.X, x1 = right - origin.X;
+        int y0 = top - origin.Y, y1 = bottom - origin.Y;
+        int limit = Math.Max(Math.Max(-x0, x1), Math.Max(-y0, y1));
+        for (int d = 0; d <= limit && (long)d * d < cost; d++) {
+            if (-d >= y0 && -d <= y1 || d >= y0 && d <= y1)
+                for (int x = Math.Max(-d, x0); x <= Math.Min(d, x1); x++) {
+                    if (-d >= y0 && -d <= y1) Consider(x, -d);
+                    if (d != 0 && d >= y0 && d <= y1) Consider(x, d);
+                }
+            if (-d >= x0 && -d <= x1 || d >= x0 && d <= x1)
+                for (int y = Math.Max(1 - d, y0); y <= Math.Min(d - 1, y1); y++) {
+                    if (-d >= x0 && -d <= x1) Consider(-d, y);
+                    if (d >= x0 && d <= x1) Consider(d, y);
+                }
         }
         return best;
     }

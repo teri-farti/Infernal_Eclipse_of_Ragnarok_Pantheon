@@ -12,8 +12,15 @@ public sealed class UnkillableBossDetector : GlobalNPC
     public override void PostAI(NPC npc)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !npc.boss || !WorldProtectionConfig.Current.RecoverBosses) return;
-        var state = BossReconnectResync.State(npc);
         bool invalid = !float.IsFinite(npc.Center.X) || !float.IsFinite(npc.Center.Y);
+        // A read-only phase provider is not permission to move a scripted boss.
+        if (!invalid && !Recover.ContainsKey(npc.type) && (npc.ModNPC?.Mod.Name is
+            "InfernumMode" or "NoxusBoss" or "FargowiltasSouls" or "CalamityMod" ||
+            npc.ModNPC == null && (ModLoader.HasMod("InfernumMode") || ModLoader.HasMod("FargowiltasSouls")))) {
+            ticks = 0;
+            return;
+        }
+        var state = BossReconnectResync.State(npc);
         if (npc.life != life || state.Transition || npc.immortal || npc.dontTakeDamage || npc.life <= 0 ||
             npc.realLife >= 0 && npc.realLife != npc.whoAmI) { ticks = 0; life = npc.life; return; }
         Player? nearest = null;
@@ -27,9 +34,6 @@ public sealed class UnkillableBossDetector : GlobalNPC
         if (nearest == null || !invalid && !outside && distance < 5200) { ticks = 0; return; }
         if (++ticks < 60 * Math.Clamp(WorldProtectionConfig.Current.StuckSeconds, 15, 180)) return;
         ticks = 0;
-        // Scripted cross-mod departures require an explicit recovery contract.
-        if (!invalid && !Recover.ContainsKey(npc.type) && !BossReconnectResync.Providers.ContainsKey(npc.type) &&
-            npc.ModNPC?.Mod.Name is "InfernumMode" or "NoxusBoss" or "FargowiltasSouls" or "CalamityMod") return;
         var point = nearest.Center - new Vector2(0, 400);
         if (state.Arena != Rectangle.Empty) point = state.Arena.Center.ToVector2();
         point = Vector2.Clamp(point, new Vector2(320), new Vector2(Main.maxTilesX * 16 - 320, Main.maxTilesY * 16 - 320));

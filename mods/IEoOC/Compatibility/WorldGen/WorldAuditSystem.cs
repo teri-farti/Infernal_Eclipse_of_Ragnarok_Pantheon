@@ -101,12 +101,14 @@ public sealed class WorldAuditSystem : ModSystem
 
     internal static Rectangle Reserve(string key, string owner, Rectangle planned, int priority)
     {
-        if (!Generating || !WorldProtectionConfig.Current.ProtectStructures || !Map.Inside(planned)) return Rectangle.Empty;
+        if (!Generating || string.IsNullOrWhiteSpace(key) || !WorldProtectionConfig.Current.ProtectStructures || !Map.Inside(planned) ||
+            Map.Zones.TryGetValue(key, out var existing) && existing.Status != ZoneStatus.Missing) return Rectangle.Empty;
         int[] layers = [10, (int)Main.worldSurface, (int)Main.rockLayer, Main.UnderworldLayer, Main.maxTilesY - 10];
         for (int i = 0; i < layers.Length - 1; i++) {
             if (planned.Center.Y >= layers[i + 1]) continue;
             var zone = Map.Reserve(new(key, owner, priority, planned, ZoneStatus.Missing), layers[i], layers[i + 1],
-                r => GenVars.structures.CanPlace(r, Map.Padding));
+                r => r.Left >= Map.Padding && r.Top >= Map.Padding && r.Right <= Map.Width - Map.Padding &&
+                    r.Bottom <= Map.Height - Map.Padding && GenVars.structures.CanPlace(r, Map.Padding));
             if (zone.Status == ZoneStatus.Missing) return Rectangle.Empty;
             GenVars.structures.AddProtectedStructure(zone.Bounds, Map.Padding);
             return zone.Bounds;
@@ -145,10 +147,14 @@ public sealed class WorldAuditSystem : ModSystem
             if (p.Length != 4) continue;
             string key = data.GetString("key");
             Rectangle r = new(p[0], p[1], p[2], p[3]);
-            var state = Map.Inside(r) ? (ZoneStatus)data.GetInt("status") : ZoneStatus.Missing;
+            var state = (ZoneStatus)data.GetInt("status");
+            if (!Map.Inside(r) || !Enum.IsDefined(state)) {
+                state = ZoneStatus.Missing;
+                r = Rectangle.Empty;
+            }
             Map.Zones[key] = new(key, data.GetString("owner"), data.GetInt("priority"), r, state);
             var room = data.GetByteArray("room");
-            if (room.Length > 0 && Map.Inside(r)) Rooms[key] = room;
+            if (room.Length > 0 && state != ZoneStatus.Missing) Rooms[key] = room;
         }
         BugReportExporter.GenerationLog = GenPassTimingLogger.PathName;
     }

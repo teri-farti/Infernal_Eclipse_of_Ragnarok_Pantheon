@@ -26,7 +26,7 @@ public sealed class SafeBootGuard : ModSystem
             if (File.Exists(PathName)) previous = JsonConvert.DeserializeObject<Sentinel>(File.ReadAllText(PathName));
         }
         catch (Exception ex) { DiagnosticsLogger.Write(ex.Message); }
-        failures = previous is { Stage: "LoadingStarted" } ? Math.Min(99, previous.Failures + 1) : 0;
+        failures = previous is { Stage: "LoadingStarted" } ? Math.Clamp(previous.Failures, 0, 98) + 1 : 0;
         Safe = failures >= 2;
         Suspect = previous?.Suspect ?? "";
         if (Safe) {
@@ -63,10 +63,15 @@ public sealed class SafeBootGuard : ModSystem
         catch (Exception ex) { DiagnosticsLogger.Write(ex.Message); }
     }
 
+    public override void OnWorldLoad()
+    {
+        if (!Subserver && File.Exists(PathName)) Clean();
+    }
+
     public override void PostAddRecipes()
     {
         if (Subserver) return;
-        if (Main.dedServ) Clean();
+        if (Main.dedServ) Main.OnTickForThirdPartySoftwareOnly += Clean;
         else Main.OnPostDraw += AtMenu;
     }
 
@@ -92,6 +97,7 @@ public sealed class SafeBootGuard : ModSystem
 
     internal static void Detach()
     {
+        Main.OnTickForThirdPartySoftwareOnly -= Clean;
         Main.OnPostDraw -= AtMenu;
         AppDomain.CurrentDomain.UnhandledException -= Failed;
     }

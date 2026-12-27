@@ -17,7 +17,8 @@ internal static class PacketQuarantineManager
             [typeof(BinaryReader), typeof(int), typeof(int)]) ?? throw new MissingMethodException("HandleModPacket");
         var hook = new ILHook(target, il => {
             var c = new ILCursor(il);
-            c.GotoNext(i => i.MatchCallvirt<Mod>(nameof(Mod.HandlePacket)));
+            if (!c.TryGotoNext(i => i.MatchCallvirt<Mod>(nameof(Mod.HandlePacket))))
+                throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
             c.Remove();
             c.Emit(OpCodes.Ldarg_2);
             c.EmitDelegate<Action<Mod, BinaryReader, int, int>>(Dispatch);
@@ -30,28 +31,34 @@ internal static class PacketQuarantineManager
         var config = CompatibilityConfig.Current;
         int count = length - 1 - (ModNet.NetModCount < 256 ? 1 : 2);
         var stream = input.BaseStream;
-        if (count < 0 || count > ushort.MaxValue || !stream.CanSeek || count > stream.Length - stream.Position)
+        if (!stream.CanSeek || count < 0 || count > ushort.MaxValue) return;
+        if (count > stream.Length - stream.Position) {
+            stream.Position = stream.Length;
             return;
+        }
         long end = stream.Position + count;
         if (ClientSideSyncGuard.Filter(mod)) { stream.Position = end; return; }
         if (!config.Quarantine) { mod.HandlePacket(input, sender); return; }
 
+        int id = count == 0 ? -1 : stream.ReadByte();
+        if (Window.Blocked((mod.Name, id, sender), Environment.TickCount64)) {
+            stream.Position = end;
+            return;
+        }
+        stream.Position = end - count;
         // Never expose the next frame, even to a handler which overreads or closes its reader.
         var buffer = ArrayPool<byte>.Shared.Rent(count);
-        int id = -1;
         try {
             stream.ReadExactly(buffer, 0, count);
-            if (count != 0) id = buffer[0];
-            if (Window.Blocked((mod.Name, id, sender), Environment.TickCount64)) return;
             using var frame = new BinaryReader(new MemoryStream(buffer, 0, count, false));
             mod.HandlePacket(frame, sender);
         }
-        catch (Exception e) when (e is EndOfStreamException or IndexOutOfRangeException or
-            InvalidOperationException or NullReferenceException or FormatException or InvalidDataException) {
+        catch (Exception e) when (e is IOException or IndexOutOfRangeException or ArgumentOutOfRangeException or
+            FormatException or InvalidDataException or OverflowException) {
             long until = Window.Fail((mod.Name, id, sender), Environment.TickCount64,
                 Math.Clamp(config.ErrorThreshold, 2, 100), Math.Clamp(config.WindowSeconds, 1, 120) * 1000L,
                 Math.Clamp(config.TimeoutSeconds, 1, 600) * 1000L);
-            DiagnosticsLogger.Write($"{mod.Name} PacketId={id} peer={sender} quarantineUntil={until} {e}");
+            DiagnosticsLogger.Write($"PatchId=PacketQuarantine {mod.Name} PacketId={id} peer={sender} quarantineUntil={until} {e}");
         }
         finally {
             stream.Position = end;

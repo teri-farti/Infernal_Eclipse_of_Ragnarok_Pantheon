@@ -6,6 +6,7 @@ East: East
 Location: ({0}, {1}) • {2} ft {3} • depth {4} ft
 BackupFailed: Snapshot failed. World unchanged.
 BackingUp: Saving snapshot before repair…
+NoRepair: No empty cells could be restored safely.
 Repaired: Structure restored.
 Structures: Structure keys: {0}
 SafetyChest: Pantheon Safety Chest
@@ -30,6 +31,11 @@ Count: Differences: {0}
 Configs: {
 	CompatibilityConfig: {
 		DisplayName: Compatibility Config
+
+		DisabledPatches: {
+			Label: Disabled patches
+			Tooltip: Comma-separated PatchId values from IEoOC_Diagnostics.log. Reload required.
+		}
 
 		Quarantine: {
 			Label: Quarantine

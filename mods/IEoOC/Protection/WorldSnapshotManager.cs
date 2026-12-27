@@ -9,8 +9,16 @@ namespace IEoOC.Protection;
 internal static class WorldSnapshotManager
 {
     private static readonly SemaphoreSlim Writer = new(1);
-    private static readonly object? SaveGate = typeof(WorldFile).GetField("IOLock",
-        BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
+    // InternalSaveWorld runs under tML's IO lock. Taking that lock ourselves
+    // can make SaveWorld's TryEnter silently discard an autosave.
+    private static long epoch;
+    private static bool observing;
+    private static void Saving(Action<bool, bool> orig, bool cloud, bool resetTime)
+    {
+        Interlocked.Increment(ref epoch);
+        try { orig(cloud, resetTime); }
+        finally { Interlocked.Increment(ref epoch); }
+    }
 
     internal static void Notify(bool success)
     {
@@ -33,7 +41,7 @@ internal static class WorldSnapshotManager
                 p.Send(peer);
             }
         }
-        if (world == null || world.IsCloudSave || SaveGate == null || string.IsNullOrEmpty(world.Path)) {
+        if (world == null || world.IsCloudSave || !observing || string.IsNullOrEmpty(world.Path)) {
             Main.QueueMainThreadAction(() => Complete(false));
             return Task.FromResult(false);
         }
@@ -61,21 +69,35 @@ internal static class WorldSnapshotManager
         try {
             Directory.CreateDirectory(pending);
             for (int attempt = 0; attempt < 3; attempt++) {
-                (long, DateTime)[] before;
-                // Do not hold tML's TryEnter lock across disk I/O. A concurrent save invalidates the copy.
-                lock (SaveGate!) before = paths.Select(Stamp).ToArray();
-                foreach (var source in paths) {
-                    await using var input = new FileStream(source, FileMode.Open, FileAccess.Read,
-                        FileShare.ReadWrite | FileShare.Delete, 65536, true);
-                    await using var output = File.Create(Path.Combine(pending, Path.GetFileName(source)));
-                    await input.CopyToAsync(output);
+                long start = Environment.TickCount64;
+                long version;
+                while (((version = Interlocked.Read(ref epoch)) & 1) != 0) {
+                    if (Environment.TickCount64 - start > 30000) throw new IOException("World save still in progress");
+                    await Task.Delay(50);
                 }
-                lock (SaveGate!)
-                    if (!before.SequenceEqual(paths.Select(Stamp))) continue;
+                try {
+                    var before = paths.Select(Stamp).ToArray();
+                    foreach (var source in paths) {
+                        await using var input = new FileStream(source, FileMode.Open, FileAccess.Read,
+                            FileShare.ReadWrite | FileShare.Delete, 65536, true);
+                        await using var output = File.Create(Path.Combine(pending, Path.GetFileName(source)));
+                        await input.CopyToAsync(output);
+                    }
+                    if (!before.SequenceEqual(paths.Select(Stamp)) || version != Interlocked.Read(ref epoch)) continue;
+                }
+                catch (IOException) when (attempt < 2) { await Task.Delay(100); continue; }
                 File.WriteAllText(Path.Combine(pending, "reason.txt"), reason);
                 Directory.Move(pending, Path.Combine(folder, $"snapshot-{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Guid.NewGuid():N}"));
-                foreach (var old in Directory.GetDirectories(folder, "snapshot-*").OrderDescending().Skip(keep))
-                    if (File.Exists(Path.Combine(old, "reason.txt"))) Directory.Delete(old, true);
+                try {
+                    foreach (var old in Directory.GetDirectories(folder, "snapshot-*")
+                        .Where(d => File.Exists(Path.Combine(d, "reason.txt")) &&
+                            paths.All(p => File.Exists(Path.Combine(d, Path.GetFileName(p)))))
+                        .OrderDescending(StringComparer.Ordinal).Skip(keep))
+                        Directory.Delete(old, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                    DiagnosticsLogger.Write("Snapshot rotation failed: " + ex.Message);
+                }
                 DiagnosticsLogger.Write("Snapshot completed: " + reason);
                 return true;
             }
@@ -91,6 +113,13 @@ internal static class WorldSnapshotManager
 
     internal static void Install()
     {
+        SafeDetourManager.Add("SnapshotSaveEpoch", () => {
+            var method = typeof(WorldFile).GetMethod("InternalSaveWorld", BindingFlags.Static | BindingFlags.NonPublic,
+                [typeof(bool), typeof(bool)]) ?? throw new MissingMethodException("WorldFile.InternalSaveWorld");
+            var hook = new Hook(method, (Action<Action<bool, bool>, bool, bool>)Saving);
+            observing = true;
+            return () => { observing = false; hook.Dispose(); };
+        });
         if (!ModLoader.TryGetMod("SubworldLibrary", out var library)) return;
         if (Main.dedServ) {
             SafeDetourManager.Add("SubworldBackup", () => {

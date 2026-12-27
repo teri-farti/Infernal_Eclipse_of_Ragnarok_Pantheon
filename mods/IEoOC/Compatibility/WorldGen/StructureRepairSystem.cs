@@ -104,7 +104,10 @@ public sealed class StructureRepairSystem : ModSystem
             var zone = job.Zone;
             var r = Room(zone.Bounds);
             if (!WorldAuditSystem.Map.Inside(r)) throw new InvalidDataException();
-            Restore(r, WorldAuditSystem.Rooms[zone.Key]);
+            if (Restore(r, WorldAuditSystem.Rooms[zone.Key]) == 0) {
+                Notify(job.Peer, "NoRepair");
+                return;
+            }
             WorldAuditSystem.Map.Zones[zone.Key] = zone with { Status = ZoneStatus.Repaired };
             if (Main.netMode == NetmodeID.Server) {
                 NetMessage.SendTileSquare(-1, r.X, r.Y, r.Width, r.Height);
@@ -116,7 +119,7 @@ public sealed class StructureRepairSystem : ModSystem
         catch (Exception ex) { DiagnosticsLogger.Write(ex.ToString()); Notify(job.Peer, "Failed"); }
     }
 
-    private static void Restore(Rectangle r, byte[] data)
+    private static int Restore(Rectangle r, byte[] data)
     {
         using var stream = new DeflateStream(new MemoryStream(data), CompressionMode.Decompress);
         using var b = new BinaryReader(stream);
@@ -134,21 +137,32 @@ public sealed class StructureRepairSystem : ModSystem
             var slope = (SlopeType)b.ReadByte();
             bool half = b.ReadBoolean();
             byte amount = b.ReadByte(), liquid = b.ReadByte();
+            if ((byte)slope > 4 || liquid > 3) throw new InvalidDataException();
             if (Sensitive(x, y)) continue;
             var t = Main.tile[x, y];
+            // Only fill empty cells. Preserve furniture, wiring, paint and liquids.
+            if (t.HasTile || t.HasActuator || t.RedWire || t.GreenWire || t.BlueWire || t.YellowWire ||
+                t.TileColor != PaintID.None || t.WallColor != PaintID.None || t.LiquidAmount != 0 || amount != 0 ||
+                t.WallType != WallID.None && t.WallType != wallType) continue;
+            bool block = exists && !Main.tileFrameImportant[type];
+            bool background = wallType != 0 && t.WallType == WallID.None;
+            if (!block && !background) continue;
             changes.Add(() => {
-                t.HasTile = exists;
-                t.TileType = type;
-                t.WallType = wallType;
-                t.TileFrameX = fx;
-                t.TileFrameY = fy;
-                t.Slope = slope;
-                t.IsHalfBlock = half;
-                t.LiquidAmount = amount;
-                t.LiquidType = liquid;
+                if (block) {
+                    t.HasTile = true;
+                    t.TileType = type;
+                    t.TileFrameX = fx;
+                    t.TileFrameY = fy;
+                    t.Slope = slope;
+                    t.IsHalfBlock = half;
+                }
+                if (background) t.WallType = wallType;
             });
         }
+        if (stream.ReadByte() != -1) throw new InvalidDataException();
         foreach (var apply in changes) apply();
+        DiagnosticsLogger.Write($"Repair filled {changes.Count} cells at {r}");
+        return changes.Count;
     }
 
     public override void OnWorldUnload()

@@ -55,8 +55,18 @@ internal static class UnstuckFightManager
         Main.screenPosition = p.Center - new Vector2(Main.screenWidth, Main.screenHeight) / 2;
         try { CutsceneRecovery.Release(); }
         catch (Exception ex) { DiagnosticsLogger.Write(ex.ToString()); }
-        if (BossReconnectResync.CurrentSubworld() != "" && ModLoader.TryGetMod("SubworldLibrary", out var library))
-            library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetMethod("Exit", Type.EmptyTypes)?.Invoke(null, null);
+        if (BossReconnectResync.CurrentSubworld() != "" && ModLoader.TryGetMod("SubworldLibrary", out var library)) {
+            try {
+                var exit = library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetMethod("Exit", Type.EmptyTypes)
+                    ?? throw new MissingMethodException("SubworldSystem.Exit");
+                exit.Invoke(null, null);
+            }
+            catch (Exception ex) {
+                DiagnosticsLogger.Write($"PatchId=SubworldBackup exit failed: {ex}");
+                Main.NewText(DiffCommand.Text("Failed"));
+                return;
+            }
+        }
         Main.NewText(DiffCommand.Text("Released"));
         EclipsePanel.Cue("SafeBootAlert");
     }

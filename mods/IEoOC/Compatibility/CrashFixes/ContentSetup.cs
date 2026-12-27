@@ -10,6 +10,105 @@ internal static class ContentSetup
 {
     internal static void Install()
     {
+        RussianBindings.Install();
+        ExtraAIReaders.Install();
+        JsonMetadataCleanup.Install();
+        if (!Main.dedServ) RenderEventCleanup.Install();
+        if (!Main.dedServ && ModLoader.TryGetMod("HomewardRagnarok", out var homeward) &&
+            homeward.Version == new Version(0, 9, 7) && ModLoader.HasMod("ContinentOfJourney"))
+            SafeDetourManager.Add("Client/HomewardKeybind", () => {
+                // ResetEffects can run during player deserialization before the first input poll.
+                var safe = homeward.Code.GetType(homeward.Name +
+                    ".Mods.ContinentOfJourneyRebalance.Hooks.CoJServerHook", true)!
+                    .GetMethod("SafeJustPressed", BindingFlags.Static | BindingFlags.Public, [typeof(ModKeybind)])!;
+                var fullName = typeof(ModKeybind).GetProperty("FullName", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetMethod!.CreateDelegate<Func<ModKeybind, string>>();
+                if (safe.ReturnType != typeof(bool)) throw new MissingMethodException("SafeJustPressed");
+                return new ILHook(safe, il => {
+                    var c = new ILCursor(il);
+                    var original = c.Next!;
+                    c.Emit(OpCodes.Ldarg_0);
+                    c.EmitDelegate<Func<ModKeybind, bool>>(key => key != null &&
+                        Terraria.GameInput.PlayerInput.Triggers?.JustPressed?.KeyStatus?.ContainsKey(fullName(key)) == true);
+                    c.Emit(OpCodes.Brtrue, original);
+                    c.Emit(OpCodes.Ldc_I4_0);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
+        if (!Main.dedServ && ModLoader.TryGetMod("ContinentOfJourney", out var journey) &&
+            journey.Version == new Version(0, 8, 71, 33))
+            SafeDetourManager.Add("Client/JourneyMenuClock", () => {
+                // During reload the old local player still has the previous ModPlayer layout.
+                // TimeStopTimer belongs to the world, so continue the menu clock directly.
+                var update = journey.GetType().GetMethod("On_Main_UpdateTime",
+                    BindingFlags.Instance | BindingFlags.NonPublic, [typeof(On_Main.orig_UpdateTime)])!;
+                if (update.ReturnType != typeof(void)) throw new MissingMethodException("On_Main_UpdateTime");
+                return new ILHook(update, il => {
+                    var c = new ILCursor(il);
+                    var original = c.Next!;
+                    c.EmitDelegate<Func<bool>>(() => Main.gameMenu);
+                    c.Emit(OpCodes.Brfalse, original);
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.Emit(OpCodes.Callvirt, typeof(On_Main.orig_UpdateTime).GetMethod("Invoke")!);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
+        if (!Main.dedServ && ModLoader.TryGetMod("PrettyRarities", out var pretty) &&
+            pretty.Version == new Version(1, 4, 4))
+            SafeDetourManager.Add("Client/PrettyShaderFiles", () => {
+                var load = pretty.Code.GetType("PrettyRarities.Graphics.Shaders.ShaderRegistry", true)!
+                    .GetMethod(nameof(ModSystem.Load), Type.EmptyTypes)!;
+                return new ILHook(load, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(MoveType.After, i => i.MatchCallvirt<Mod>(nameof(Mod.GetFileNames))))
+                        throw new InvalidProgramException("Missing shader enumeration");
+                    // Preserve other assets and skip the source only when its bytecode is present.
+                    c.EmitDelegate<Func<List<string>, List<string>>>(files => {
+                        var names = files.ToHashSet(StringComparer.Ordinal);
+                        return files.Where(f => !f.StartsWith("Assets/Shaders/", StringComparison.Ordinal) ||
+                            !f.EndsWith(".fx", StringComparison.Ordinal) || !names.Contains(f + "c")).ToList();
+                    });
+                }).Dispose;
+            });
+
+        if (ModLoader.TryGetMod("Clamity", out var clamity) && clamity.Version == new Version(1, 0, 4, 6))
+            SafeDetourManager.Add("ClamityProjectileOwner", () => {
+                // This override only applies accessory debuffs. World projectiles and
+                // disconnected players have no live ClamityPlayer to read them from.
+                var type = clamity.Code.GetType("Clamity.ClamityGlobalProjectile", true)!;
+                var method = type.GetMethod(nameof(GlobalProjectile.OnHitNPC),
+                    [typeof(Projectile), typeof(NPC), typeof(NPC.HitInfo), typeof(int)])!;
+                if (method.DeclaringType != type) throw new MissingMethodException(type.FullName, "OnHitNPC");
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    var original = c.Next!;
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.EmitDelegate<Func<Projectile, bool>>(p =>
+                        (uint)p.owner < Main.maxPlayers && Main.player[p.owner] is { active: true });
+                    c.Emit(OpCodes.Brtrue, original);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
+
+        if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8))
+            SafeDetourManager.Add("WarMachineCloneDefaults", () => {
+                // CloneDefaults can temporarily clear ModNPC while tML builds global lookups.
+                var type = api.Code.GetType(api.Name + ".Content.DifficultyOverrides.Calamity.WarMachineStatScaling", true)!;
+                var method = type.GetMethod(nameof(GlobalNPC.SetDefaults), [typeof(NPC)])!;
+                if (method.DeclaringType != type) throw new MissingMethodException(type.FullName, "SetDefaults");
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    var original = c.Next!;
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.EmitDelegate<Func<NPC, bool>>(npc => npc.ModNPC != null);
+                    c.Emit(OpCodes.Brtrue, original);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
         if (ModLoader.TryGetMod("ImproveGame", out var improve) && improve.Version == new Version(1, 8, 3))
             SafeDetourManager.Add("MaterialSetup", () => {
                 var setup = improve.Code.GetType("ImproveGame.Content.Functions.Construction.MaterialCore", true)!
@@ -18,8 +117,9 @@ internal static class ContentSetup
                 // loader thread before tML advances into recipe setup or unloads content.
                 return new ILHook(setup, il => {
                     var c = new ILCursor(il);
-                    c.GotoNext(i => i.MatchNewobj<System.Threading.Thread>(),
-                        i => i.MatchCallvirt<System.Threading.Thread>(nameof(System.Threading.Thread.Start)));
+                    if (!c.TryGotoNext(i => i.MatchNewobj<System.Threading.Thread>(),
+                        i => i.MatchCallvirt<System.Threading.Thread>(nameof(System.Threading.Thread.Start))))
+                        throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
                     c.MoveAfterLabels();
                     c.RemoveRange(2);
                     c.Emit(OpCodes.Callvirt, typeof(System.Threading.ThreadStart).GetMethod("Invoke")!);
@@ -111,8 +211,10 @@ internal static class ContentSetup
                     return new ILHook(method, il => {
                         var c = new ILCursor(il);
                         foreach (var key in new[] { "RogueDamage", "RogueCritical" }) {
-                            c.GotoNext(i => i.MatchLdstr("AddStat"));
-                            c.GotoNext(i => i.MatchCallvirt<Mod>(nameof(Mod.Call)));
+                            if (!c.TryGotoNext(i => i.MatchLdstr("AddStat")))
+                                throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
+                            if (!c.TryGotoNext(i => i.MatchCallvirt<Mod>(nameof(Mod.Call))))
+                                throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
                             c.Remove();
                             c.EmitDelegate<Func<Mod, object[], object?>>((target, args) => {
                                 if (target != fargo || args is not ["AddStat", int, Func<string> text])
@@ -130,7 +232,8 @@ internal static class ContentSetup
                         .GetMethod("PostSetupContent")!;
                     return new ILHook(method, il => {
                         var c = new ILCursor(il);
-                        c.GotoNext(i => i.MatchLdstr("SeaFood"));
+                        if (!c.TryGotoNext(i => i.MatchLdstr("SeaFood")))
+                            throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
                         c.Next!.Operand = "Seafood";
                     }).Dispose;
                 });

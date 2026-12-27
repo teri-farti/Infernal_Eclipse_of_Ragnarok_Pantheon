@@ -29,6 +29,13 @@ internal static class CoopIFramesArbiter
             ProjectileID.Sets.MinionShot[p.type] || ProjectileID.Sets.SentryShot[p.type];
         if (!(summon ? config.SplitSummonCooldowns : config.SplitOtherCooldowns)) { orig(p); return; }
 
+        // Scripted immunity must stay in the original shared table.
+        foreach (var npc in Main.ActiveNPCs)
+            if (npc.boss && (npc.ModNPC?.Mod.Name is "NoxusBoss" or "InfernumMode" or "FargowiltasSouls" ||
+                ModLoader.HasMod("InfernumMode") && npc.ModNPC?.Mod.Name is null or "CalamityMod")) {
+                orig(p);
+                return;
+            }
         int type = p.type;
         var previous = Projectile.perIDStaticNPCImmunity[type];
         if (!Rows.TryGetValue((p.owner, type), out var row))

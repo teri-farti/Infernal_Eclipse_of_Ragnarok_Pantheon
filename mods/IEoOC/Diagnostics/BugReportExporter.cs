@@ -12,7 +12,7 @@ internal static class BugReportExporter
 
     internal static string Export()
     {
-        string path = Path.Combine(Main.SavePath, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.zip");
+        string path = Path.Combine(Main.SavePath, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.zip");
         WriteReport(path);
         EclipsePanel.Cue("ReportExported");
         return path;
@@ -34,6 +34,7 @@ internal static class BugReportExporter
         Add("WorldGen.log", Read(GenerationLog));
         Add("worldaudit.txt", Audit());
         Add("diff.txt", DiffCommand.Last);
+        Add("patches.txt", string.Join("\n", SafeDetourManager.Active.Order(StringComparer.Ordinal)));
         Add("environment.txt", $"{ModLoader.versionedName}\n{RuntimeInformation.OSDescription}\n" +
             $"{RuntimeInformation.FrameworkDescription}\n{RebalanceConfig.Current.Balance}");
         Add("mods.txt", string.Join("\n", ModLoader.Mods.Select(m =>
@@ -42,5 +43,11 @@ internal static class BugReportExporter
             Add($"configs/{cfg.Mod.Name}_{cfg.Name}.json", JsonConvert.SerializeObject(cfg, Formatting.Indented));
     }
 
-    private static string Read(string path) => File.Exists(path) ? File.ReadAllText(path) : "";
+    private static string Read(string path)
+    {
+        if (!File.Exists(path)) return "";
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(file);
+        return reader.ReadToEnd();
+    }
 }

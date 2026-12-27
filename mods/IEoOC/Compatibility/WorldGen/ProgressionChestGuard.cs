@@ -42,7 +42,7 @@ internal static class ProgressionChestGuard
     internal static void Finish()
     {
         foreach (var chest in Main.chest) {
-            if (chest == null || !Main.tile[chest.x, chest.y].HasTile ||
+            if (chest == null || !Terraria.WorldGen.InWorld(chest.x, chest.y) || !Main.tile[chest.x, chest.y].HasTile ||
                 !Main.tileContainer[Main.tile[chest.x, chest.y].TileType]) continue;
             foreach (var item in chest.item)
                 if (item != null && item.stack > 0) Existing.Add(item.type);
@@ -56,6 +56,7 @@ internal static class ProgressionChestGuard
             chest.name = DiffCommand.Text("SafetyChest");
             for (int i = 0; i < batch.Length; i++) {
                 chest.item[i].SetDefaults(batch[i]);
+                Existing.Add(batch[i]);
                 GenPassTimingLogger.Log($"Recovered {chest.item[i].ModItem?.FullName} at {chest.x},{chest.y}");
             }
         }
@@ -68,6 +69,11 @@ internal static class ProgressionChestGuard
             for (int y = Main.spawnTileY - 25; y <= Main.spawnTileY + 25; y++) {
                 if (!Terraria.WorldGen.InWorld(x, y, 10) || Main.tile[x, y].HasTile || Main.tile[x + 1, y].HasTile ||
                     !Terraria.WorldGen.SolidTile(x, y + 1) || !Terraria.WorldGen.SolidTile(x + 1, y + 1)) continue;
+                var site = new Rectangle(x, y - 1, 2, 3);
+                if (Main.tile[x, y - 1].HasTile || Main.tile[x + 1, y - 1].HasTile ||
+                    Main.tile[x, y].LiquidAmount > 0 || Main.tile[x + 1, y].LiquidAmount > 0 ||
+                    Main.tile[x, y - 1].LiquidAmount > 0 || Main.tile[x + 1, y - 1].LiquidAmount > 0 ||
+                    WorldAuditSystem.Map.Zones.Values.Any(z => z.Status != ZoneStatus.Missing && site.Intersects(z.Bounds))) continue;
                 int id = Terraria.WorldGen.PlaceChest(x, y);
                 if (id >= 0) return id;
             }

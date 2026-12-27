@@ -41,6 +41,7 @@ internal static class MiniProfilerSystem
                 }
             }
             Main.OnPostDraw += FinishFrame;
+            MiniProfilerHUD.Attach(Hooks);
         }
         catch (Exception ex) { Stop(); DiagnosticsLogger.Write("Profiler: " + ex); }
     }
@@ -87,15 +88,20 @@ internal static class MiniProfilerSystem
         }
         MiniProfilerHUD.Top = Samples.OrderByDescending(row => row.Value.AvgDraw + row.Value.AvgUpdate)
             .Take(5).Select(row => (row.Key, row.Value.AvgUpdate, row.Value.AvgDraw, row.Value.Projectiles)).ToArray();
+        MiniProfilerHUD.Refresh();
     }
 
     internal static void Stop()
     {
         Main.OnPostDraw -= FinishFrame;
-        while (Hooks.TryPop(out var hook)) hook.Dispose();
+        while (Hooks.TryPop(out var hook)) {
+            try { hook.Dispose(); }
+            catch (Exception ex) { DiagnosticsLogger.Write("Profiler detach: " + ex); }
+        }
         Samples.Clear();
         MiniProfilerHUD.Top = [];
         MiniProfilerHUD.Count = 0;
+        MiniProfilerHUD.Clear();
         frames = 0;
     }
 }

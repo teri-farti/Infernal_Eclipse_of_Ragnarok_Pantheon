@@ -11,6 +11,13 @@ public sealed class DiffCommand : ModCommand
     internal static readonly Dictionary<string, string> Hashes = new();
     private static readonly Dictionary<string, string> Remote = new();
     internal static string Last = "";
+    private static long next;
+    internal static void ResetPeer()
+    {
+        Remote.Clear();
+        Last = "";
+        next = 0;
+    }
     public override string Command => "ieooc";
     public override CommandType Type => CommandType.Chat | CommandType.Console;
     public override string Description => Text("Help");
@@ -35,6 +42,8 @@ public sealed class DiffCommand : ModCommand
                 catch (Exception ex) { DiagnosticsLogger.Write(ex.ToString()); caller.Reply(Text("Failed")); }
                 break;
             case "diff":
+                if (Environment.TickCount64 < next) return;
+                next = Environment.TickCount64 + 3000;
                 if (Main.netMode == NetmodeID.MultiplayerClient) Core.IEoOC.Packet(Op.Diff).Send();
                 else {
                     var lines = Manifest().Select(row => $"{row.Key} {row.Value}").ToArray();
@@ -84,12 +93,14 @@ public sealed class DiffCommand : ModCommand
     {
         var rows = new Dictionary<string, string>();
         foreach (Mod mod in ModLoader.Mods)
-            if (mod.Side != ModSide.Server)
+            if (mod.Side != ModSide.Server && (mod.Side != ModSide.Client || ClientSideSyncGuard.Allowed(mod)))
                 rows["mod/" + mod.Name] = $"{mod.Version} {Hashes.GetValueOrDefault(mod.Name)}";
         foreach (var cfg in Configs.Where(c => c.Mode == ConfigScope.ServerSide))
             rows["config/" + cfg.FullName] = Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cfg))));
-        foreach (string name in SafeDetourManager.Active.Where(n => !n.StartsWith("Visual", StringComparison.Ordinal) && !n.StartsWith("Server/", StringComparison.Ordinal))) rows["patch/" + name] = "on";
+        foreach (string name in SafeDetourManager.Active.Where(n => !n.StartsWith("Visual", StringComparison.Ordinal) && !n.StartsWith("Server/", StringComparison.Ordinal) &&
+            !n.StartsWith("Client/", StringComparison.Ordinal) && n is not ("AudioChannels" or "WeaponAudio" or "EnemyAudio" or "AmbienceBiomes") &&
+            !n.EndsWith("/AudioGuard", StringComparison.Ordinal))) rows["patch/" + name] = "on";
         var config = CompatibilityConfig.Current;
         rows["patch/PrioritySync"] = config.PrioritySync.ToString();
         rows["patch/Reconnect"] = config.Reconnect.ToString();

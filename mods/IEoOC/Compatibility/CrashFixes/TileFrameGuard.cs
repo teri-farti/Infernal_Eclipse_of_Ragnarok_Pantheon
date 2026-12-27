@@ -21,7 +21,8 @@ internal static class TileFrameGuard
 
         void Guard(Action<int, int, int> orig, int x, int y, int type)
         {
-            if (type <= TileID.Count || Terraria.WorldGen.destroyObject) { orig(x, y, type); return; }
+            if (type < TileID.Count || Terraria.WorldGen.destroyObject) { orig(x, y, type); return; }
+            if (!Terraria.WorldGen.InWorld(x, y)) return;
             if (WorldAuditSystem.Generating && type == shadowType) {
                 // ShadowWallPass temporarily removes support tiles while placing the room.
                 var t = Main.tile[x, y];
