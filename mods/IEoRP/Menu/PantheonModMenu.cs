@@ -3,6 +3,12 @@ using ReLogic.Content;
 
 namespace IEoRP.Menu;
 
+public sealed class MenuConfig : Terraria.ModLoader.Config.ModConfig
+{
+    public override Terraria.ModLoader.Config.ConfigScope Mode => Terraria.ModLoader.Config.ConfigScope.ClientSide;
+    [System.ComponentModel.DefaultValue(false)] public bool SelectPantheon;
+}
+
 public sealed class PantheonModMenu : ModMenu
 {
     public override bool IsAvailable => !Main.dedServ && (!ModLoader.HasMod("IEoL") || CrossModRefs.Engine.Call("SafeBoot") is true);
@@ -36,7 +42,7 @@ public sealed class PantheonModMenu : ModMenu
             originalTheme == "Terraria/MenutML" || originalTheme?.StartsWith("IEoL/") == true);
         var known = typeof(MenuLoader).GetField("KnownMenuSaveString", Flags)?.GetValue(null) as string;
         // 1.4.4 has no public setter. Queue one normal transition, with OnDeselected/OnSelected.
-        if (forced || saved?.StartsWith("IEoL/") == true ||
+        if (ModContent.GetInstance<MenuConfig>().SelectPantheon || forced || saved?.StartsWith("IEoL/") == true ||
             (saved == "Terraria/MenutML" && known?.Split(',').Contains(FullName) == false))
             typeof(MenuLoader).GetField("switchToMenu", Flags)?.SetValue(null, this);
     }

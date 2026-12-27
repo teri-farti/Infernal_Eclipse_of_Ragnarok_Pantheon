@@ -7,6 +7,7 @@ public sealed class OptimizationConfig : ModConfig
 {
     internal static OptimizationConfig Current => ModContent.GetInstance<OptimizationConfig>();
     public override ConfigScope Mode => ConfigScope.ClientSide;
+    [DefaultValue(true)] public bool ShowSoftCapTooltips = true;
     [DefaultValue(true)] public bool VisualBudget = true;
     [DefaultValue(false)] public bool LowPowerAudio;
     [DefaultValue(140), Range(30, 800)] public int DensityThreshold = 140;

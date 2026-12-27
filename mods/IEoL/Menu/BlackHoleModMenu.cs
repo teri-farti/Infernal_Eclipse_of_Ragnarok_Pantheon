@@ -54,7 +54,7 @@ public sealed class BlackHoleModMenu : ModMenu
             originalTheme == "Terraria/MenutML" || originalTheme?.StartsWith("IEoRP/") == true);
         var known = typeof(MenuLoader).GetField("KnownMenuSaveString", Flags)?.GetValue(null) as string;
         // 1.4.4 has no public setter. Queue one normal transition, with OnDeselected/OnSelected.
-        if (forced || saved?.StartsWith("IEoRP/") == true ||
+        if (ModContent.GetInstance<VisualConfig>().SelectBlackHole || forced || saved?.StartsWith("IEoRP/") == true ||
             (saved == "Terraria/MenutML" && known?.Split(',').Contains(FullName) == false))
             typeof(MenuLoader).GetField("switchToMenu", Flags)?.SetValue(null, this);
     }

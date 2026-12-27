@@ -167,3 +167,13 @@ NoTrials: Пока нет попыток.
 Victory: Победа
 Stopped: Прервано
 Phase: Фаза {0} / {1}
+
+Configs: {
+	MenuConfig: {
+		DisplayName: Меню
+		SelectPantheon: {
+			Label: Выбирать Пантеон при запуске
+			Tooltip: ""
+		}
+	}
+}

@@ -1,1 +1,1 @@
-Shared multiplayer, performance, world protection and balance infrastructure. Development scaffold only.
+Shared multiplayer, performance, world protection and balance infrastructure.

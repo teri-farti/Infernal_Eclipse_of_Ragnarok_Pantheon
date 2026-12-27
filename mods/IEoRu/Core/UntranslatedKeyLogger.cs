@@ -58,7 +58,7 @@ internal static class UntranslatedKeyLogger
             }
             result.AppendLine("}");
             try {
-                string path = Path.Combine(Main.SavePath, "IEoRu_Missing.ru-RU.hjson");
+                string path = Path.Combine(Main.SavePath, "IEoRu_Contributor_MissingKeys.hjson");
                 File.WriteAllText(path + ".tmp", result.ToString());
                 File.Move(path + ".tmp", path, true);
                 return true;

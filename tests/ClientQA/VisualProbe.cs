@@ -522,7 +522,7 @@ public sealed class VisualProbe : ModSystem
                     .CreateDelegate<Func<string, LocalizedText>>(LanguageManager.Instance);
                 for (int i = 0; i < 10; i++) get(key);
                 if (ru.Call("ExportMissing") is not true) throw new Exception("No HJSON export");
-                string path = Path.Combine(folder, "IEoRu_Missing.ru-RU.hjson");
+                string path = Path.Combine(folder, "IEoRu_Contributor_MissingKeys.hjson");
                 if (File.ReadAllText(path).Split(key).Length != 2 || Hjson.HjsonValue.Load(path)[key] == null)
                     throw new Exception("Invalid or duplicate HJSON entry");
                 Log("HJSON OK");

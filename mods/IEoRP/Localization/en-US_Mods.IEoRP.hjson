@@ -167,3 +167,14 @@ NoTrials: No attempts recorded yet.
 Victory: Cleared
 Stopped: Interrupted
 Phase: Phase {0} / {1}
+
+Configs: {
+	MenuConfig: {
+		DisplayName: Menu
+
+		SelectPantheon: {
+			Label: Select Pantheon on launch
+			Tooltip: ""
+		}
+	}
+}

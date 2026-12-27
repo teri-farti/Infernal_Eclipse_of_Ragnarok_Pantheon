@@ -60,7 +60,7 @@ def check_world(folder, mini):
         name = f"NetworkQA.{ext}"
         if digest(backup / name) != digest(folder / "Worlds" / name):
             raise RuntimeError(f"Snapshot changed {name}")
-    report, = folder.glob("IEoOC_*.zip")
+    report, = folder.glob("IEoOC_Reports/IEoOC_*.zip")
     with zipfile.ZipFile(report) as archive:
         if archive.testzip() or not all(archive.read(k) for k in
                 ["IEoOC_Diagnostics.log", "WorldGen.log", "worldaudit.txt", "diff.txt", "patches.txt"]):

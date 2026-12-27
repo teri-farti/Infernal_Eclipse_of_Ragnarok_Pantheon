@@ -1,0 +1,8 @@
+{
+  "Profile": "Automatic",
+  "BatteryFallback": true,
+  "SelectBlackHole": true,
+  "MenuMusic": "BlackHole",
+  "LensScale": 1.0,
+  "MenuFps": "60"
+}

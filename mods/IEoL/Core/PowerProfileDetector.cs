@@ -7,7 +7,23 @@ namespace IEoL.Core;
 internal static class PowerProfileDetector
 {
     internal static bool Deck => Environment.GetEnvironmentVariable("SteamDeck") == "1" ||
-        Environment.GetEnvironmentVariable("SteamOS") == "1";
+        Environment.GetEnvironmentVariable("SteamOS") == "1" || LinuxHandheld;
+
+    private static readonly bool LinuxHandheld = DetectHandheld();
+
+    internal static bool IsHandheld(string model) =>
+        Array.Exists(new[] { "Jupiter", "Galileo", "Steam Deck", "ROG Ally", "Legion Go",
+            "83E1", "AYANEO", "GPD WIN", "Claw A1M", "Claw 8 AI+" },
+            name => model.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    private static bool DetectHandheld()
+    {
+        if (!OperatingSystem.IsLinux()) return false;
+        try {
+            return IsHandheld(File.ReadAllText("/sys/class/dmi/id/product_name").Trim());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
     private static long next;
     private static bool? cached;
 

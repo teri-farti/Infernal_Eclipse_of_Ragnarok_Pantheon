@@ -1,4 +1,5 @@
-Infernal Eclipse of Optimization & Compatibility
+Infernal Eclipse of Optimization & Compatibility v1.0.0
 
-Planned scope: Shared multiplayer, performance, world protection and balance infrastructure.
-Development scaffold. Gameplay features are not implemented yet.
+Shared multiplayer, performance, world protection and balance infrastructure.
+For tModLoader 1.4.4. Installation and compatibility notes
+https://github.com/teri-farti/Infernal_Eclipse_of_tf

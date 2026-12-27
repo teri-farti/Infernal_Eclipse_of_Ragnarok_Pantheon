@@ -84,6 +84,11 @@ Configs: {
 	}
 
 	OptimizationConfig: {
+		ShowSoftCapTooltips: {
+			Label: Show soft cap tooltips
+			Tooltip: ""
+		}
+
 		DisplayName: Optimization Config
 
 		VisualBudget: {

@@ -1,0 +1,67 @@
+name: Release checks
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install verified tModLoader
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib, urllib.request, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "tml"
+          archive = root.with_suffix(".zip")
+          urllib.request.urlretrieve("https://github.com/tModLoader/tModLoader/releases/download/v2026.10.3.1/tModLoader.zip", archive)
+          if hashlib.sha256(archive.read_bytes()).hexdigest() != "dea9c28d015997e2f6f4222f29112cf62d456d3be183b088421ef00bf30fd7d4":
+              raise SystemExit("Incorrect tML download")
+          with zipfile.ZipFile(archive) as payload:
+              payload.extractall(root)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print(f"TMODLOADER_PATH={root}", file=env)
+          PY
+      - if: runner.os == 'Windows'
+        run: ./scripts/build_release.ps1
+      - if: runner.os != 'Windows'
+        run: bash scripts/build_release.sh
+      - run: python scripts/test_release.py
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/release/
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          test -f "InfernalEclipse_Core_${GITHUB_REF_NAME}.zip"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes *.zip SHA256SUMS.txt

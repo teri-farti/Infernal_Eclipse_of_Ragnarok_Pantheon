@@ -9,6 +9,7 @@ public enum MenuMusicSource { BlackHole, Pantheon, Terraria }
 public sealed class VisualConfig : ModConfig
 {
     public override ConfigScope Mode => ConfigScope.ClientSide;
+    [DefaultValue(false)] public bool SelectBlackHole;
     [DefaultValue(VisualProfile.Automatic)] public VisualProfile Profile;
     [Range(.25f, 1f), DefaultValue(1f)] public float LensScale = 1f;
     [OptionStrings(new[] { "0", "30", "45", "60" }), DefaultValue("60")] public string MenuFps = "60";

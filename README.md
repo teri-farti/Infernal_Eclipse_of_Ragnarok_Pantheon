@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-> **Stage 3 development build.** All four mods build as .tmod packages. The [graphics guide](docs/VISUALS.md) covers the menus, Codex, HUD, shader profiles and client tests. The 73-mod Core set passed [dedicated server startup and small world generation](docs/STAGE2.md). FullLight reached the main menu with 85 mods and eight resource packs using [pinned Core packages](docs/CORE_TESTED.json) and [graphics dependencies](docs/GRAPHICS_TESTED.json). Some newer Workshop versions are incompatible.
+> **v1.0.0** targets [tModLoader 2026.10.3.1](https://github.com/tModLoader/tModLoader/releases/tag/v2026.10.3.1) for Terraria 1.4.4. See the [changelog](CHANGELOG.md) and [QA results](docs/QA_AUDIT_REPORT.md). The ZIPs include our mods. Workshop dependencies and resource packs are separate downloads.
 
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -26,7 +26,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark UI and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
 
-> **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. The mixed-client test matrix is still open. Third-party mods declared as `Both` remain subject to normal tModLoader parity checks.
+> **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. The mixed-client test required one reload. Third-party mods declared as `Both` remain subject to normal tModLoader parity checks.
 
 ---
 
@@ -42,12 +42,48 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 - **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 8 curated dark-UI/texture resource packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene with Steam Deck power scaling).
 
 ### Optional — Russian Localization Addon (RU)
-Can be layered locally on top of **either Edition 1 or Edition 2** without requiring installation on the server:
+Can be layered locally on top of **either Edition 1 or Edition 2** for single player. In multiplayer, match the two Workshop translation mods with the server.
 - `CalamityRuTranslate` (`2831360228`)
 - `NoxusBossRu` (`3259964516`)
 - **`Infernal Eclipse of Russian`** (`IEoRu`)
 
 ---
+
+## Installation on Windows, Linux, Steam Deck and macOS
+
+Start tModLoader once. Open the Mods folder from the Workshop menu. Its parent is the save directory (`SAVE` below). Use that location for redirected Documents, Proton or a custom `-tmlsavedirectory`. Typical [save locations](https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Usage-Guide) are listed below.
+
+| Platform | SAVE |
+| --- | --- |
+| Windows x64 | `%USERPROFILE%\Documents\My Games\Terraria\tModLoader` |
+| Linux / SteamOS / Steam Deck in Desktop Mode | `~/.local/share/Terraria/tModLoader` |
+| macOS | `~/Library/Application Support/Terraria/tModLoader` |
+
+1. Download Core or FullLight from [Releases](https://github.com/teri-farti/Infernal_Eclipse_of_tf/releases). Check the ZIP against `SHA256SUMS.txt` with `Get-FileHash -Algorithm SHA256` on Windows, `sha256sum` on Linux or `shasum -a 256` on macOS. Back up your save directory.
+2. Extract into `SAVE/Mods/ModPacks/`. Check that `InfernalEclipse_Core/Mods/enabled.json` or its FullLight equivalent is directly inside it. Keep the pack folder in place.
+3. For Russian, extract RU_Addon alongside the base pack. From `Mods/ModPacks` run `./InfernalEclipse_RU_Addon/apply_ru_addon.ps1 ./InfernalEclipse_Core` in PowerShell or `bash InfernalEclipse_RU_Addon/apply_ru_addon.sh InfernalEclipse_Core` in Bash. Substitute FullLight as needed. Choose the new folder ending in `_RU` for the remaining steps. The original stays intact. The scripts need Python 3.9+.
+4. In Workshop → Mod Packs install missing dependencies for the chosen pack. Its `Mods/install.txt` lists the Workshop IDs. For FullLight subscribe separately to the eight Terraria resource packs in `ResourcePacks/enabled.json`. Check the tested versions below before opening a world.
+5. Close the game. From inside the chosen pack run `python ./apply_profile.py ../../..` on Windows or `python3 ./apply_profile.py ../../..` in Bash. This backs up affected files under `SAVE/IE-backup-*`, activates the pack, writes the enabled list, merges presets and sets FullLight resource priorities 0–7 in config.json. RU profiles select Russian. To switch back to Core, disable unwanted resources in the game. Restart and check the mod list before playing.
+6. For manual setup, activate the local frozen pack in Mod Packs, copy the supplied ModConfigs into `SAVE/ModConfigs` after backing up existing files, and enable FullLight resources in the listed order. tML does not import the separate resource preset automatically.
+
+Core selects PantheonModMenu. FullLight selects Black Hole with automatic power detection. Disable the menu selection option to keep another theme. For weak GPUs use Core or the LowEndSteamDeck profile (30 FPS menu and up to half resolution). Use Quality for full resolution on capable hardware. Battery fallback uses SpriteBatch when discharge is detected. If handheld detection misses your model, select the low-end profile manually.
+
+The Balanced preset uses native IEoOC fields `VisualBudget`, `Warmup`, a 2 ms warmup budget and a density threshold of 140. Pantheon Standard and soft cap previews are enabled. Co-op separates summon cooldowns. Quarantine, priority sync, reconnect recovery, reservations with shifting, seam smoothing and chest protection are enabled. Safe Boot and ClientSideSyncGuard run automatically. The profiler starts off.
+
+## Dedicated server and mixed multiplayer
+
+Use a separate server save directory. Copy Core's `Mods` and `ModConfigs` into it, add the matching Workshop .tmod files to Mods and start `start-tModLoaderServer.bat` or `bash start-tModLoaderServer.sh` with `-tmlsavedirectory "<absolute server save directory>"`. Check loaded mods before creating a world. Use the same release binaries on both sides. Leave IEoL and IEoRu on clients.
+
+The [mixed test](docs/QA_AUDIT_REPORT.md) joined a Core server with Core EN and FullLight RU. tML reloaded the second client with 81 of 88 mods. ColoredCalRelics, ColoredFargoRelics, ColouredModsRelics, TerrariaAmbience, TerrariaAmbienceAPI, CalamityRuTranslate and NoxusBossRu were Both. Match these on server and clients to retain them. Run `/ieooc diff` after joining. Server console commands omit the slash.
+
+Workshop IDs follow updates. Check [Core](docs/CORE_TESTED.json), [Graphics](docs/GRAPHICS_TESTED.json) and [RU](docs/RU_TESTED.json) if versions diverge. For clients and mixed servers use the Graphics pin for FargowiltasMusic 0.1.7.3. Version 0.1.8 conflicts with FargowiltasSouls 1.7.3.9 on clients.
+
+## Troubleshooting
+
+- After two interrupted loads, Safe Boot skips optional hooks. Export diagnostics, correct the suspect mod or version and choose **Reset Safe Boot and reload mods**. `/ieooc reset` clears packet quarantine only.
+- For local worlds, stop the game or server and back up the current files. Copy both .wld and .twld from one complete `SAVE/Worlds/IEoOC_Snapshots/<world>/snapshot-*` directory into Worlds. Keep the pair together. Ignore partial directories. The default retains five pairs. Cloud worlds require a local copy.
+- Use the pause menu or `/ieooc report` to export `SAVE/IEoOC_Reports/IEoOC_*.zip`. Review log text and environment details before sharing. GenPass timings are in `SAVE/IEoOC_WorldGen_<world>.log`. Contributor Mode writes `SAVE/IEoRu_Contributor_MissingKeys.hjson` on world exit.
+- To undo profile activation with tML closed, restore the files from the printed backup into SAVE and remove only newly created preset files that did not have backups.
 
 ## Menus and interface
 
@@ -55,7 +91,7 @@ The [audio guide](docs/AUDIO.md) covers the original score, menu music selection
 
 Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run `/ieooc perf` in a world to toggle the profiler. See the [graphics guide](docs/VISUALS.md) for the battery profile, asset generation and the pinned FullLight client setup.
 
-## Feature roadmap and release targets
+## Features
 
 ### Gameplay & Content (`IEoRP`)
 - **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
@@ -209,6 +245,10 @@ Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run 
 ---
 
 ## Building and staging packs
+
+Use a Git checkout without spaces in its path, Python 3.9+, .NET 8 SDK/runtime and the target loader above. Set `TMODLOADER_PATH` to the directory containing tMLMod.targets. Run `./scripts/build_release.ps1` or `bash scripts/build_release.sh`. This replaces generated `dist/ModPacks` and `dist/release`. Run `python scripts/audit_repo.py` independently or add `--archive <Workshop-ID directory>` for pinned hashes.
+
+CI checks main and tags on Windows, Linux and macOS. Pushing a matching version tag publishes one shared set of archives to GitHub Releases after checks pass. For Steam Workshop, use tML's Develop Mods publishing flow for each owned mod with its icon and description_workshop.txt. Publish IEoOC before IEoRP. Link the dependency collection and release instructions. Keep third-party downloads separate.
 
 See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 

@@ -3,6 +3,10 @@ Menu: Black Hole
 
 Configs: {
 	VisualConfig: {
+		SelectBlackHole: {
+			Label: Select Black Hole on launch
+			Tooltip: ""
+		}
 		DisplayName: Visual settings
 
 		Profile: {

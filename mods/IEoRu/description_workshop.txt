@@ -1,4 +1,5 @@
-Infernal Eclipse of Russian
+Infernal Eclipse of Russian v1.0.0
 
-Planned scope: Optional client Russian localization and translation diagnostics.
-Development scaffold. Gameplay features are not implemented yet.
+Optional client Russian localization and translation diagnostics.
+For tModLoader 1.4.4. Installation and compatibility notes
+https://github.com/teri-farti/Infernal_Eclipse_of_tf

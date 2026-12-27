@@ -84,6 +84,10 @@ Configs: {
 	}
 
 	OptimizationConfig: {
+		ShowSoftCapTooltips: {
+			Label: Показывать подсказки о мягком пределе
+			Tooltip: ""
+		}
 		DisplayName: Производительность
 
 		VisualBudget: {

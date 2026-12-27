@@ -1,6 +1,7 @@
 displayName = Infernal Eclipse of Light
 author = teri-farti
-version = 0.1.0
+version = 1.0.0
+includeSource = false
 side = Client
-buildIgnore = *.csproj, *.user, bin/*, obj/*, */.gitkeep
+buildIgnore = *.csproj, *.user, *.suo, .DS_Store, Thumbs.db, */.DS_Store, */Thumbs.db, bin/*, obj/*, */.gitkeep
 sortAfter = IEoRP

@@ -60,8 +60,33 @@ def manifests(data, overlay):
         yield folder / "Mods/enabled.json", json.dumps([*external, *local], indent=2) + "\n"
         yield folder / "Mods/install.txt", "".join(wid + "\n" for wid in external.values())
         yield folder / "Mods/tmlversion.txt", data["tmlVersion"]
-        if edition.startswith("FullLight"):
-            yield folder / "ResourcePacks.json", json.dumps(list(data["resourcePacks"]), indent=2) + "\n"
+        full = edition.startswith("FullLight")
+        configs = {}
+        if edition != "RU_Addon":
+            # Balanced uses the native optimization fields. Safe Boot and the sync guard
+            # are always installed, and the profiler starts only on command.
+            configs.update(
+                IEoOC_OptimizationConfig=dict(VisualBudget=True, DensityThreshold=140, OpacityFloor=0.4,
+                    Warmup=True, WarmupMs=2, TextureLimit=96, LowPowerAudio=False, ShowSoftCapTooltips=True),
+                IEoOC_RebalanceConfig=dict(Balance="PantheonStandard"),
+                IEoOC_CompatibilityConfig=dict(Quarantine=True, PrioritySync=True, Reconnect=True,
+                    SplitSummonCooldowns=True, SplitOtherCooldowns=False),
+                IEoOC_WorldProtectionConfig=dict(Snapshots=5, ProtectStructures=True, SmoothSeams=True,
+                    ChestGuard=True, RecoverBosses=True),
+                IEoRP_MenuConfig=dict(SelectPantheon=not full),
+                SubworldLibrary_Config=dict(PreloadSubservers=False),
+                CalamityBardHealer_BalanceConfig=dict(generalItemBalanceChanges=False),
+                ThoriumRework_ItemReworksConfig=dict(ChampionsRebuttal=False))
+        if "IEoRu" in local:
+            configs["IEoRu_LocalizationConfig"] = dict(ContributorMode=False, FillGaps=True)
+        if full:
+            configs["IEoL_VisualConfig"] = dict(Profile="Automatic", BatteryFallback=True,
+                SelectBlackHole=True, MenuMusic="BlackHole", LensScale=1.0, MenuFps="60")
+            resources = [dict(FileName=wid, Enabled=True, SortingOrder=i)
+                         for i, wid in enumerate(data["resourcePacks"])]
+            yield folder / "ResourcePacks/enabled.json", json.dumps(resources, indent=2) + "\n"
+        for name, config in configs.items():
+            yield folder / f"ModConfigs/{name}.json", json.dumps(config, indent=2) + "\n"
 
 
 def main():

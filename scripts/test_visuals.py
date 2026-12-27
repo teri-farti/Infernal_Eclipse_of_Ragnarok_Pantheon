@@ -155,7 +155,7 @@ else:
                 raise SystemExit(f"Missing tab {tab} at {scale}%")
 if status or required.difference(report) or not (save / "main.png").is_file():
     raise SystemExit(f"Client checks failed, missing {required.difference(report)}")
-with zipfile.ZipFile(next(save.glob("IEoOC_*.zip"))) as archive:
+with zipfile.ZipFile(next(save.glob("IEoOC_Reports/IEoOC_*.zip"))) as archive:
     if archive.testzip() or not {"mods.txt", "diff.txt", "IEoOC_Diagnostics.log", "WorldGen.log",
                                 "worldaudit.txt", "patches.txt"}.issubset(archive.namelist()):
         raise SystemExit("Invalid report")

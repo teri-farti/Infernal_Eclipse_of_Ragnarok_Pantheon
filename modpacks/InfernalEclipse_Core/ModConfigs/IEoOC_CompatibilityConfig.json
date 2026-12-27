@@ -1,0 +1,7 @@
+{
+  "Quarantine": true,
+  "PrioritySync": true,
+  "Reconnect": true,
+  "SplitSummonCooldowns": true,
+  "SplitOtherCooldowns": false
+}

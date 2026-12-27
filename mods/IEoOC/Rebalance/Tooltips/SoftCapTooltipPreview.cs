@@ -4,7 +4,7 @@ public sealed class SoftCapTooltipPreview : GlobalItem
 {
     public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
     {
-        if (Main.dedServ || !WeaponBalance.Applies(item)) return;
+        if (Main.dedServ || !OptimizationConfig.Current.ShowSoftCapTooltips || !WeaponBalance.Applies(item)) return;
         var (raw, applied) = WeaponBalance.Preview(Main.LocalPlayer, item);
         if (raw > applied + .0001f)
             tooltips.Add(new TooltipLine(Mod, "SoftCap", DiffCommand.Text("Cap",

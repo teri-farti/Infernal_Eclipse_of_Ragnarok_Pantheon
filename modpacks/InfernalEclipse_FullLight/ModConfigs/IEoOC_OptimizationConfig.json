@@ -1,0 +1,10 @@
+{
+  "VisualBudget": true,
+  "DensityThreshold": 140,
+  "OpacityFloor": 0.4,
+  "Warmup": true,
+  "WarmupMs": 2,
+  "TextureLimit": 96,
+  "LowPowerAudio": false,
+  "ShowSoftCapTooltips": true
+}

@@ -1,4 +1,5 @@
-Infernal Eclipse of Ragnarok Pantheon
+Infernal Eclipse of Ragnarok Pantheon v1.0.0
 
-Planned scope: Pantheon progression, class conversion and the base menu. Requires IEoOC.
-Development scaffold. Gameplay features are not implemented yet.
+Pantheon progression, class conversion and the base menu. Requires IEoOC.
+For tModLoader 1.4.4. Installation and compatibility notes
+https://github.com/teri-farti/Infernal_Eclipse_of_tf

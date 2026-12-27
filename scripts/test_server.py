@@ -15,8 +15,9 @@ save = Path(tempfile.mkdtemp(prefix="server-test-", dir=artifacts))
 mods = save / "Mods"
 mods.mkdir()
 print(f"Test output in {save}", flush=True)
+source = Path(os.environ.get("IEO_RELEASE_MODS", artifacts / "tModLoader" / "Mods"))
 for mod in ("IEoOC.tmod", "IEoRP.tmod"):
-    shutil.copyfile(artifacts / "tModLoader" / "Mods" / mod, mods / mod)
+    shutil.copyfile(source / mod, mods / mod)
 subprocess.run([
     "dotnet", "build", "tests/EncounterQA/EncounterQA.csproj", "-c", "Release",
     "-p:RunEncounterTests=true", "-p:BuildMod=true", f"-p:PackageRoot={save}"
@@ -40,7 +41,7 @@ report = result.read_text(encoding="utf-8")
 print(report)
 if exit_code or not report.splitlines()[-1].startswith("PASS bolts="):
     raise SystemExit("Server checks failed")
-report_file, = save.glob("IEoOC_*.zip")
+report_file, = save.glob("IEoOC_Reports/IEoOC_*.zip")
 with zipfile.ZipFile(report_file) as archive:
     diagnostic = archive.read("IEoOC_Diagnostics.log").decode("utf-8")
     for marker in [r"C:\Users\<USER>\Worlds", "/Users/<USER>/Worlds", "/home/<USER>/Worlds"]:

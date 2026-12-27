@@ -3,6 +3,10 @@ Menu: Чёрная дыра
 
 Configs: {
 	VisualConfig: {
+		SelectBlackHole: {
+			Label: Выбирать Чёрную дыру при запуске
+			Tooltip: ""
+		}
 		DisplayName: Настройки графики
 
 		Profile: {

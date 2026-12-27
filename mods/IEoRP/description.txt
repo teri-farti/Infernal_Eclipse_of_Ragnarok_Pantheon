@@ -1,1 +1,1 @@
-Pantheon progression, class conversion and the base menu. Requires IEoOC. Development scaffold only.
+Pantheon progression, class conversion and the base menu. Requires IEoOC.

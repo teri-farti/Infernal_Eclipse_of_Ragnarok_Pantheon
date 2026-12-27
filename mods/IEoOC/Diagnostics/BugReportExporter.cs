@@ -12,7 +12,9 @@ internal static class BugReportExporter
 
     internal static string Export()
     {
-        string path = Path.Combine(Main.SavePath, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.zip");
+        string folder = Path.Combine(Main.SavePath, "IEoOC_Reports");
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, $"IEoOC_{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.zip");
         WriteReport(path);
         EclipsePanel.Cue("ReportExported");
         return path;

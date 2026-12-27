@@ -1,0 +1,7 @@
+{
+  "Snapshots": 5,
+  "ProtectStructures": true,
+  "SmoothSeams": true,
+  "ChestGuard": true,
+  "RecoverBosses": true
+}

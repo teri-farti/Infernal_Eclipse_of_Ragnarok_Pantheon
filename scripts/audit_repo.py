@@ -22,6 +22,12 @@ def paths():
     require(len(files) == len({p.casefold() for p in files}), "Case-insensitive path collision")
     for path in files:
         require((ROOT / path).is_file(), f"Missing {path}")
+        if path.startswith(("mods/", "modpacks/")):
+            parent = ROOT
+            for part in path.split("/"):
+                if not (sys.platform == "win32" and parent == ROOT and part == "mods"):
+                    require(part in {p.name for p in parent.iterdir()}, f"Wrong on-disk case: {path}")
+                parent /= part
     return files
 
 
@@ -37,6 +43,10 @@ def check_assets(files):
             continue
         mod = path.split("/")[1]
         source = (ROOT / path).read_text(encoding="utf-8-sig")
+        require(not re.search(r'"(?:[A-Za-z]:[\\/]|/(?:Users|home|mnt|Volumes)/|\\\\\\\\)', source),
+                f"{path}: machine-specific absolute path")
+        require(not re.search(r'"[^"\n]*Assets[\\/][^"\n]*\\', source, re.I),
+                f"{path}: backslash in asset path")
         # A prefix predicate on filenames (e.g. a third-party shader registry)
         # does not request assets from the declaring mod.
         for value in re.findall(r'(?<!\.StartsWith\()"((?:\w+/)?Assets/[^"]+)"', source, re.I):
@@ -61,15 +71,7 @@ def check_assets(files):
     require(required == media, f"Assets missing or wrong case: {sorted(required - media)}\n"
             f"Unmapped assets: {sorted(media - required)}")
     for path in sorted(media):
-        # Use the actual directory entries even on a case-insensitive volume.
-        parent = ROOT
-        for part in path.split("/"):
-            if parent == ROOT and sys.platform == "win32":
-                # Existing Windows checkouts may share mods/ with the local Mods/ archive.
-                require(part == "mods", path)
-            else:
-                require(part in {p.name for p in parent.iterdir()}, f"Wrong on-disk case: {path}")
-            parent /= part
+        parent = ROOT / path
         with parent.open("rb") as stream:
             header = stream.read(8)
         magic = {".png": b"\x89PNG\r\n\x1a\n", ".ogg": b"OggS"}.get(parent.suffix, b"")
@@ -119,6 +121,11 @@ def main():
     parser.add_argument("--archive", type=Path, help="Additionally hash the local Workshop-ID/version archive")
     args = parser.parse_args()
     files = paths()
+    for name in ("IEoOC", "IEoRP", "IEoL", "IEoRu"):
+        build = (ROOT / f"mods/{name}/build.txt").read_text(encoding="utf-8").splitlines()
+        side = "Both" if name in ("IEoOC", "IEoRP") else "Client"
+        for field in ("version = 1.0.0", "includeSource = false", f"side = {side}"):
+            require(field in build, f"{name}: expected {field}")
     check_inventory(files, args.archive)
     check_assets(files)
     # Use the same Hjson.dll as the current tModLoader installation.

@@ -20,6 +20,9 @@ Check(Suspect("[tML]: An error occurred while loading BrokenMod v1.2\n[tML]: Set
 Check(Suspect("[tML]: Настройка ресурсов: Example (Name) v1") == "Mod/Example", "last stage");
 Check(Suspect("[Other]: An error occurred while loading Fake") == null, "unrelated log line");
 Console.WriteLine("BootHistory OK");
+Check(IEoL.Core.PowerProfileDetector.IsHandheld("Galileo") &&
+    IEoL.Core.PowerProfileDetector.IsHandheld("ROG ALLY RC71L") &&
+    !IEoL.Core.PowerProfileDetector.IsHandheld("Desktop"), "Linux handheld models");
 Check(IEoL.Core.PowerProfileDetector.FromEstimate(-2) == false &&
     IEoL.Core.PowerProfileDetector.FromEstimate(-1) == null &&
     IEoL.Core.PowerProfileDetector.FromEstimate(0) == true &&
