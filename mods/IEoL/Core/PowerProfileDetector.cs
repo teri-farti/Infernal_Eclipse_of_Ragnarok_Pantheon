@@ -21,6 +21,13 @@ internal static class PowerProfileDetector
     [DllImport("kernel32.dll")]
     private static extern bool GetSystemPowerStatus(out Power status);
 
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit")]
+    private static extern double IOPSGetTimeRemainingEstimate();
+
+    internal static bool? FromEstimate(double seconds) => seconds switch {
+        -2 => false, >= 0 when double.IsFinite(seconds) => true, _ => null
+    };
+
     internal static bool? OnBattery()
     {
         if (Environment.TickCount64 < next) return cached;
@@ -28,11 +35,19 @@ internal static class PowerProfileDetector
         cached = null;
         if (OperatingSystem.IsWindows() && GetSystemPowerStatus(out var status) && status.AC < 2)
             cached = status.AC == 0;
+        if (OperatingSystem.IsMacOS()) {
+            try { cached = FromEstimate(IOPSGetTimeRemainingEstimate()); }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return null; }
+        }
         if (OperatingSystem.IsLinux()) {
             try {
                 const string path = "/sys/class/power_supply";
                 if (Directory.Exists(path))
                     foreach (string dir in Directory.EnumerateDirectories(path)) {
+                        var type = Path.Combine(dir, "type");
+                        var scope = Path.Combine(dir, "scope");
+                        if (!File.Exists(type) || File.ReadAllText(type).Trim() != "Battery" ||
+                            File.Exists(scope) && File.ReadAllText(scope).Trim() == "Device") continue;
                         var file = Path.Combine(dir, "status");
                         if (!File.Exists(file)) continue;
                         string value = File.ReadAllText(file).Trim();

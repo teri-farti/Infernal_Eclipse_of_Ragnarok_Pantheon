@@ -65,7 +65,8 @@ public sealed class AmbienceCompatSystem : ModSystem
                     });
                     return;
                 }
-                c.GotoNext(i => i.MatchCallvirt<SoundEffectInstance>("set_Volume"));
+                if (!c.TryGotoNext(i => i.MatchCallvirt<SoundEffectInstance>("set_Volume")))
+                    throw new InvalidProgramException("Expected IL pattern missing in " + il.Method.FullName);
                 c.MoveAfterLabels();
                 c.EmitDelegate<Func<float, float>>(volume => volume * gain);
             }));
