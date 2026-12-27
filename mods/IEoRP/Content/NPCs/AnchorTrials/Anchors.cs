@@ -19,10 +19,10 @@ public sealed class AnchorTelemetry : ModPlayer
 
     internal static void Tick(NPC n, int trial, int phase)
     {
-        if (slot != n.whoAmI || n.ai[1] == 0 && phase == 1) {
+        if (slot != n.whoAmI || tier != trial) {
             Clear();
             slot = n.whoAmI;
-            initial = n.lifeMax;
+            initial = n.life;
             tier = trial;
             profile = (string)CrossModRefs.Engine.Call("Profile");
         }
@@ -38,8 +38,8 @@ public sealed class AnchorTelemetry : ModPlayer
         if (slot < 0) return;
         int slotBeforeStop = slot;
         slot = -1;
-        if (Main.dedServ || elapsed == 0 || !Main.LocalPlayer.active) return;
-        if (!silent && PantheonAudio.Nearby(Main.npc[slotBeforeStop], Main.LocalPlayer))
+        if (silent || Main.dedServ || elapsed == 0 || !Main.LocalPlayer.active) return;
+        if (PantheonAudio.Nearby(Main.npc[slotBeforeStop], Main.LocalPlayer))
             PantheonAudio.Play(won ? PantheonAudio.Victory : PantheonAudio.Failure);
         if (won) remaining = 0;
         var history = Main.LocalPlayer.GetModPlayer<AnchorTelemetry>().History;

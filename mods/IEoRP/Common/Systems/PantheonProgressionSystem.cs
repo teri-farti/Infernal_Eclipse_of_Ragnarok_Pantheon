@@ -40,7 +40,7 @@ public sealed class PantheonProgressionSystem : ModSystem
 
     internal static void Request(Player player, int tier)
     {
-        if ((uint)tier > 3 || !player.active || player.dead || player.ghost || Environment.TickCount64 < next) return;
+        if (Main.netMode == NetmodeID.MultiplayerClient || (uint)tier > 3 || !player.active || player.dead || player.ghost || Environment.TickCount64 < next) return;
         // The codex may be held instead of an anchor key. Validate inventory
         // and progression on the server, just like a direct key use.
         if (!(tier == 0 ? player.HeldItem.type == Summons[0] : player.HasItem(Summons[tier])) || !Available(tier)) return;
@@ -57,14 +57,15 @@ public sealed class PantheonProgressionSystem : ModSystem
         if (pending is not { } job || !job.Backup.IsCompleted) return;
         pending = null;
         var player = job.Player;
+        if (!player.active || player.dead || player.ghost || (uint)player.whoAmI >= Main.maxPlayers ||
+            Main.player[player.whoAmI] != player) return;
         if (!job.Backup.IsCompletedSuccessfully || !job.Backup.Result) {
             if (Main.netMode == NetmodeID.Server)
                 Terraria.Chat.ChatHelper.SendChatMessageToClient(NetworkText.FromKey("Mods.IEoOC.BackupFailed"), Color.Orange, player.whoAmI);
             else Main.NewText(Language.GetTextValue("Mods.IEoOC.BackupFailed"));
             return;
         }
-        if (player.active && !player.dead && Main.player[player.whoAmI] == player &&
-            player.HasItem(Summons[0]) && Available(0)) Spawn(player, 0);
+        if (player.HasItem(Summons[0]) && Available(0)) Spawn(player, 0);
     }
 
     private static void Spawn(Player player, int tier)

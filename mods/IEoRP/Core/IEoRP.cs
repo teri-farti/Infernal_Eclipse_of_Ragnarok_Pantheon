@@ -22,7 +22,8 @@ public sealed class IEoRP : Mod
     public override void HandlePacket(BinaryReader reader, int whoAmI)
     {
         byte tier = reader.ReadByte();
-        if (Main.netMode != NetmodeID.Server || tier > 3 || (uint)whoAmI >= Main.maxPlayers) return;
+        if (Main.netMode != NetmodeID.Server || tier > 3 || (uint)whoAmI >= Main.maxPlayers ||
+            !Main.player[whoAmI].active || Netplay.Clients[whoAmI].State < 10) return;
         PantheonProgressionSystem.Request(Main.player[whoAmI], tier);
     }
 

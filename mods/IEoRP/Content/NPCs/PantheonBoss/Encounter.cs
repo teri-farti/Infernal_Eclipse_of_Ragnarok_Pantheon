@@ -65,7 +65,6 @@ public abstract class Encounter : ModNPC
             NPC.ai[0] = 1;
             Recover();
         }
-        if (Tier != 0) AnchorTelemetry.Tick(NPC, Tier, Phase);
         float fraction = NPC.life / (float)NPC.lifeMax;
         int phases = Tier == 0 ? 4 : 3;
         if (server && Phase < phases && Clock >= 120 && fraction <= 1f - Phase / (float)phases) {
@@ -73,10 +72,17 @@ public abstract class Encounter : ModNPC
             NPC.ai[1] = 0;
             NPC.netUpdate = true;
         }
+        if (Tier != 0) AnchorTelemetry.Tick(NPC, Tier, Phase);
         NPC.ai[1]++;
         NPC.dontTakeDamage = Clock < 90;
         NPC.damage = Clock < 90 ? 0 : NPC.defDamage;
-        if (server && NPC.Distance(Center) > 2800) Recover();
+        if (server && NPC.Distance(Center) > 2800) {
+            NPC.Center = target.Center - new Vector2(0, 320);
+            Recover();
+            NPC.dontTakeDamage = true;
+            NPC.damage = 0;
+            return;
+        }
         if (server && Clock % 60 == 0) NPC.netUpdate = true;
         int pattern = Pattern;
         var point = Vector2.Clamp(target.Center, Center - new Vector2(730, 300), Center + new Vector2(730, 300));

@@ -22,7 +22,12 @@ public sealed class PantheonCodexUI : ModSystem
     }
 
     public override void Load() => toggle = KeybindLoader.RegisterKeybind(Mod, "Codex", "P");
-    public override void OnWorldUnload() => open = false;
+    public override void OnWorldUnload()
+    {
+        open = false;
+        tab = 0;
+        PantheonChecklistUI.Reset();
+    }
 
     public override void UpdateUI(GameTime gameTime)
     {

@@ -7,6 +7,13 @@ internal static class PantheonChecklistUI
     private static readonly Dictionary<string, (int Trophy, bool Own, bool Seal, bool Won)> rows = new();
     private static long next;
     private static string notice = "";
+    internal static void Reset()
+    {
+        notice = "";
+        next = 0;
+        rows.Clear();
+    }
+
     internal static void Refresh()
     {
         rows.Clear();
@@ -32,7 +39,7 @@ internal static class PantheonChecklistUI
             ui.Label(source.Mod, x + 49, y + 10, 168, active ? Color.White : EclipsePanel.Muted, .8f);
             ui.Label(!active ? Text("Absent") : r.Seal ? Text("Seal") : r.Own ? Text("HasTrophy") :
                 r.Won ? Text("Defeated") : "—", x + 222, y + 10, 113, r.Seal ? EclipsePanel.Accent : EclipsePanel.Muted, .75f, 1);
-            if (hot && EclipsePanel.Click()) {
+            if (active && hot && EclipsePanel.Click()) {
                 if (PantheonChecklistSystem.Open(item)) { PantheonCodexUI.Toggle(); return; }
                 notice = Text("NoBrowser", Lang.GetItemNameValue(item));
             }
