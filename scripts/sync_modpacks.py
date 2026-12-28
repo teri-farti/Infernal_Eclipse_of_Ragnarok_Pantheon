@@ -83,7 +83,7 @@ def manifests(data, overlay):
             configs["IEoRu_LocalizationConfig"] = dict(ContributorMode=False, FillGaps=True)
         if full:
             configs["IEoL_VisualConfig"] = dict(Profile="Automatic", BatteryFallback=True,
-                SelectBlackHole=True, MenuMusic="BlackHole", LensScale=1.0, MenuFps="60")
+                SelectBlackHole=True, MenuMusic="BlackHole", LensScale=1.0, MenuFps="0", PixelBands=True)
             resources = [dict(FileName=wid, Enabled=True, SortingOrder=i)
                          for i, wid in enumerate(data["resourcePacks"])]
             yield folder / "ResourcePacks/enabled.json", json.dumps(resources, indent=2) + "\n"

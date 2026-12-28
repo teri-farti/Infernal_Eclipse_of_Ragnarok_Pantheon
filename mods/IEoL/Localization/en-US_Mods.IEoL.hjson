@@ -7,6 +7,7 @@ Configs: {
 			Label: Select Black Hole on launch
 			Tooltip: ""
 		}
+
 		DisplayName: Visual settings
 
 		Profile: {
@@ -22,6 +23,11 @@ Configs: {
 		MenuFps: {
 			Label: Menu frame rate limit
 			Tooltip: 0 is unlimited. Low-end mode uses 30 FPS.
+		}
+
+		PixelBands: {
+			Label: Quantize disk light into pixel-art tones
+			Tooltip: ""
 		}
 
 		BatteryFallback: {

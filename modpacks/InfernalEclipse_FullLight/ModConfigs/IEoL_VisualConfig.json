@@ -4,5 +4,6 @@
   "SelectBlackHole": true,
   "MenuMusic": "BlackHole",
   "LensScale": 1.0,
-  "MenuFps": "60"
+  "MenuFps": "0",
+  "PixelBands": true
 }

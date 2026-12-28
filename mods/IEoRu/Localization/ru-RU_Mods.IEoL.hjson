@@ -7,6 +7,7 @@ Configs: {
 			Label: Выбирать Чёрную дыру при запуске
 			Tooltip: ""
 		}
+
 		DisplayName: Настройки графики
 
 		Profile: {
@@ -22,6 +23,11 @@ Configs: {
 		MenuFps: {
 			Label: Лимит кадров в секунду в меню
 			Tooltip: 0 — без лимита. Экономичный профиль ограничен 30 кадрами/с.
+		}
+
+		PixelBands: {
+			Label: Ступенчатые оттенки диска в стиле пиксель-арт
+			Tooltip: ""
 		}
 
 		BatteryFallback: {

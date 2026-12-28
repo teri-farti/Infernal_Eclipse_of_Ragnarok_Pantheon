@@ -126,25 +126,6 @@ def logo(folder, title, tint):
     save(folder / "Menu/Logo", edge(edge(im, "#361522")), 2)
 
 
-def perlin(n, frequency, rng):
-    # Tile the gradients, not the sampled pixels, so LinearWrap is continuous.
-    y, x = np.indices((n, n), dtype=float) * frequency / n
-    iy, ix = y.astype(int), x.astype(int)
-    a = rng.uniform(0, math.tau, (frequency, frequency))
-    x -= ix
-    y -= iy
-
-    def dot(i, j):
-        angle = a[(iy+j) % frequency, (ix+i) % frequency]
-        return (x-i)*np.cos(angle) + (y-j)*np.sin(angle)
-
-    def smooth(t):
-        return t*t*t*(t*(t*6-15)+10)
-
-    u, v = smooth(x), smooth(y)
-    return (dot(0, 0)*(1-u)+dot(1, 0)*u)*(1-v) + (dot(0, 1)*(1-u)+dot(1, 1)*u)*v
-
-
 def stars(im, count, bright=False):
     d = ImageDraw.Draw(im)
     for _ in range(count):
@@ -159,38 +140,34 @@ def stars(im, count, bright=False):
 
 
 def space():
-    rng = np.random.default_rng(349)
-    noise = sum(perlin(512, 8 << k, rng) * .59**k for k in range(6))
-    small = perlin(512, 83, rng)
-    save(LIGHT / "Menu/PerlinNoise", glow(126+np.stack([noise*178, small*231, noise*112], axis=2)))
-    y, x = np.mgrid[0:720, 0:1280]
-    dust = np.tile(noise, (2, 3))[:720, :1280]
-    bands = np.exp(-((y + x*.32 - 485 + 85*dust)/151)**2) * np.maximum(.25+dust, 0)
-    sky = glow([7, 7, 19] + bands[..., None]*[49, 29, 66] +
-               np.exp(-((y-370+x*.14)/320)**2)[..., None]*[10, 7, 19])
-    stars(sky, 2950)
-    save(LIGHT / "Menu/Starfield", sky)
-    near, _ = canvas(960, 540)
-    # A quiet strip beneath vanilla menu labels, with feathered edges.
-    u = np.linspace(-1, 1, near.width)
-    shade = np.clip((.47-np.abs(u))/.20, 0, 1)
-    near.putalpha(glow(np.tile(246*shade, (near.height, 1))))
-    stars(near, 139, True)
-    save(LIGHT / "Menu/Stardust", near)
-    y, x = np.mgrid[-270:270, -450:450] / 720
-    u, v = x*.985-y*.174, y*.985+x*.174
-    r = np.hypot(u, v)
-    shadow = Image.new("RGBA", (900, 540), "#04030c")
-    shadow.putalpha(glow(255*np.clip((.164-r)*127, 0, 1)))
-    save(LIGHT / "Menu/Horizon", shadow)
-    disk_r = np.hypot(u, (v-.024)*6.2)
-    mask = np.clip((v-.012)*180 + (r-.16)*30, 0, 1)
-    sheet = np.clip((.56-disk_r)*3.2, 0, 1)*np.clip((disk_r-.155)*52, 0, 1)*mask
-    arc = np.exp(-((np.hypot(u*.8, v)-.18)*49)**2)*np.clip(-v*28, 0, 1)
-    grain = .83+.17*np.sin(disk_r*480+dust[:540, :900]*6)
-    heat = (sheet*grain + arc)*np.clip(1-u*1.6, .28, 1.65)
-    heat += .4*np.exp(-np.abs(r-.161)*17)+np.exp(-np.abs(r-.161)*318)
-    save(LIGHT / "Menu/AccretionGlow", glow(heat[..., None]*[350, 119, 43]+heat[..., None]**3*[28, 69, 64]))
+    for name, w, h, count in (("Starfield", 1280, 720, 2950), ("Stardust", 960, 540, 139)):
+        sky, _ = canvas(w, h)
+        stars(sky, count, name == "Stardust")
+        save(LIGHT / "Menu" / name, sky)
+
+    # SpriteBatch version of the lens in units of viewport height. Sample
+    # texel centres, including the half pixel on each side of the origin.
+    y, x = (np.mgrid[-270:270, -540:540] + .5) / 720
+    u, v = x*.984808-y*.173648, y*.984808+x*.173648
+    radius = np.hypot(x, y)
+    r = np.hypot(u, 7.4*v)
+    edge = np.clip((.71-r)/.43, 0, 1)
+    belt = edge*edge*(3-2*edge)*np.clip((r-.156)/.039, 0, 1)
+    line = r*114
+    flow = .27 + .35*(.5+.5*np.cos(line)) + .28*(.5+.5*np.cos(line*1.73))**2
+    arc = np.hypot(u*.75, v)
+    back = np.clip(1-abs(arc-.193)*29, 0, 1)*np.clip(abs(v)*8, 0, 1)
+    heat = belt*(.94-.28*u/r)*(flow+.55*np.clip((.36-r)/.18, 0, 1))
+    heat += back**2*np.where(v < 0, .79, .35)*(.75+.25*np.sin(arc*535))
+    d = abs(radius-.161)
+    heat += .23*np.clip(1-13*d, 0, 1)**3 + 1.05*np.clip((.0031-d)/.0023, 0, 1)
+    heat[radius <= .156] = 0
+    alpha = np.clip(np.maximum.reduce([belt*3, back*2, (.176-radius)/.015]), 0, 1)
+    rgb = np.stack([1.58*heat, heat*(.46+.38*heat), heat*(.135+.32*heat**2)], axis=2)
+    alpha = np.maximum(alpha, np.clip(rgb.max(axis=2), 0, 1))
+    disk_image = glow(255*rgb/np.maximum(alpha[..., None], .001))
+    disk_image.putalpha(glow(255*alpha))
+    save(LIGHT / "Menu/Horizon", disk_image)
     logo(LIGHT, "BLACK HOLE", ICE)
 
 

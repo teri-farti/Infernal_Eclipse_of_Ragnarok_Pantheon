@@ -351,6 +351,29 @@ public sealed class VisualProbe : ModSystem
         }
     }
 
+    private long menuStart;
+
+    private void CheckHorizon(RenderTarget2D? target)
+    {
+        if (target == null) throw new Exception("Missing menu target");
+        int w = target.Width, h = target.Height;
+        Color[] pixels = new Color[w * h];
+        target.GetData(pixels);
+        int rim = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                float dx = (x + .5f - w * .5f) / h, dy = (y + .5f - h * .5f) / h;
+                float r = dx * dx + dy * dy;
+                var c = pixels[y * w + x];
+                if (r <= .154f * .154f && c != Color.Black)
+                    throw new Exception($"Leaking horizon at {x},{y} {c}");
+                if (r >= .158f * .158f && r <= .164f * .164f && c.R > 195) rim++;
+            }
+        }
+        if (rim < h) throw new Exception("Photon ring missing or off centre");
+        Log($"Opaque horizon {w}x{h}");
+    }
+
     // Change the test client's cached reading only. Never change OS settings.
     private bool PowerCycle(Mod light)
     {
@@ -358,12 +381,14 @@ public sealed class VisualProbe : ModSystem
         var renderer = light.Code.GetType("IEoL.Menu.BlackHoleRenderer", true)!;
         var target = renderer.GetField("output", Static)!.GetValue(null) as RenderTarget2D;
         if (frames == 36) {
+            CheckHorizon(target);
             detector.GetField("next", Static)!.SetValue(null, long.MaxValue);
             detector.GetField("cached", Static)!.SetValue(null, (bool?)true);
             return false;
         }
         if (frames == 42) {
             Log("Battery " + renderer.GetField("basic", Static)!.GetValue(null));
+            CheckHorizon(target);
             Capture("battery");
             previous = target;
             detector.GetMethod("Clear", Static)!.Invoke(null, null);
@@ -371,6 +396,10 @@ public sealed class VisualProbe : ModSystem
             coordinator.GetMethod("Invalidate", Static)!.Invoke(null, null);
         }
         if (frames < 48) return false;
+        if (frames == 48) menuStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (frames < 168) return false;
+        Log($"Menu FPS {120 / System.Diagnostics.Stopwatch.GetElapsedTime(menuStart).TotalSeconds:F1} (120 draws)");
+        CheckHorizon(target);
         Log("Released " + (previous is { IsDisposed: true } && target is { IsDisposed: false }));
         return true;
     }
