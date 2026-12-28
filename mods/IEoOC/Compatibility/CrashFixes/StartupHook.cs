@@ -119,14 +119,16 @@ internal static partial class StartupHook
         string? expected = name switch {
             "homejourfarg" => "773AD724739DCD46D0563F9AE1591B673ACFC6603F53043E45A18EBF9D475D68",
             "ColoredFargoRelics" => "1C87E022024E2619DB169FA3E0CA9460C0D3E275351921A3324629C40F3B6629",
+            "WeaponOutLite" => "BD78A54F16FCA62B92F532287ED14B2B52135760DDBDEA711E90E45AA8D454AC",
             "InfernalEclipseAPI" => "15EDB76FCFB328EA2FA8B5DFE90988CD8EC1EFD07CCAD893B75D8252D7EF7F77",
             "RagnarokOfRedemptionAPI" => "5FAE86CE6974FE49F2E4A8DD1A565BBB5282CEE854ACAAE5C7EA76A2FACF652A",
             _ => name != null && CloneContracts.Reviewed.TryGetValue(name, out var item) ? item.Hash : null
         };
         if (expected == null) return code;
         var contexts = AssemblyLoadContext.All.Where(c => c.GetType() == context.GetType()).ToArray();
-        bool Has(string mod, string version) => contexts.Any(c => c.Name == mod &&
-            c.GetType().GetField("modFile")?.GetValue(c) is TmodFile file && file.Version.ToString() == version);
+        bool Has(string mod, string version, string? pin = null) => contexts.Any(c => c.Name == mod &&
+            c.GetType().GetField("modFile")?.GetValue(c) is TmodFile file && file.Version.ToString() == version &&
+            (pin == null || Convert.ToHexString(file.Hash) == pin));
         if (!Has("IEoOC", "1.1.0") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
         using var resolver = new DefaultAssemblyResolver();
         resolver.ResolveFailure += (_, dependency) => {
@@ -150,6 +152,14 @@ internal static partial class StartupHook
             t.Name = newName[(split + 1)..];
         }
         switch (name) {
+            case "WeaponOutLite":
+                if (Terraria.Main.dedServ || !Has(name, "2.0.2")) return code;
+                try { GuardWeaponRenderer(module); }
+                catch (Exception ex) {
+                    Log("WeaponOutLite/ClientConfig", "disabled: " + ex.Message);
+                    return code;
+                }
+                break;
             case "homejourfarg" when Has("FargowiltasSouls", "2.0.0.15") && Has("Fargowiltas", "3.4.0.6"):
                 Redirect("Fargowiltas", "Items.Tiles.CrucibleCosmosSheet", "Content.Items.Tiles.CrucibleCosmosSheet");
                 foreach (var t in module.Types.Where(t => t.Namespace == "homejourfarg.Content.Items" &&
@@ -174,6 +184,9 @@ internal static partial class StartupHook
                             call.Name = call.Name.Replace("MasochistModeReal", "MasochistMode");
                         }
                 Redirect("FargowiltasSouls", "Content.Bosses.Lifelight.LifeChallenger", "Content.Bosses.Lifelight.Lifelight");
+                if (Has("ThoriumMod", "1.7.3.0", "9BE1697CF11C9C11CAF7314F3288A0F018710988") &&
+                    Has("WHummusMultiModBalancing", "1.6.10", "85A3AB89A7BA66FDDCF7A6FA934BC3365B14C9A0"))
+                    DeduplicateSheaths(module);
                 break;
             case "RagnarokOfRedemptionAPI" when Has("Redemption", "0.8.0.5080"):
                 AdaptElements(module);
@@ -197,6 +210,57 @@ internal static partial class StartupHook
         if (clone) Log("Clone/" + name, "active");
         if (!clone || name == "InfernalEclipseAPI") Log(name!, "active");
         return result.ToArray();
+    }
+
+    // The title screen can still render the previous player during unload.
+    // Runtime detours may already have been disposed by the time this happens.
+    private static void GuardWeaponRenderer(ModuleDefinition module)
+    {
+        var type = module.GetType("WeaponOutLite.Common.Players.WeaponOutPlayerRenderer");
+        foreach (bool getter in new[] { true, false }) {
+            string method = getter ? "get_IsShowingHeldItem" : "set_IsShowingHeldItem";
+            using var il = new ILContext(type.Methods.Single(m => m.Name == method));
+            il.Invoke(context => {
+                var c = new ILCursor(context);
+                if (!c.TryGotoNext(i => i.MatchLdsfld("WeaponOutLite.WeaponOutLite", "ClientConfig")))
+                    throw new InvalidProgramException(method);
+                var field = (FieldReference)c.Next!.Operand;
+                c.Index = 0;
+                var original = c.DefineLabel();
+                c.Emit(OpCodes.Ldsfld, field);
+                c.Emit(OpCodes.Brtrue, original);
+                if (getter) c.Emit(OpCodes.Ldc_I4_0);
+                c.Emit(OpCodes.Ret);
+                c.MarkLabel(original);
+            });
+        }
+        Log("WeaponOutLite/ClientConfig", "active");
+    }
+
+    // Both mods replace the same getters without an orig delegate. Their pinned
+    // implementations return identical constants (6 and 14). Leave WHummus in charge.
+    private static void DeduplicateSheaths(ModuleDefinition module)
+    {
+        const string id = "Thorium/SheathMultipliers";
+        const string type = "InfernalEclipseAPI.Core.Systems.Hooks.ILItemChanges.ThoriumItemHooks.SheathNerfHooks";
+        var load = module.GetType(type)?.Methods.SingleOrDefault(m => m.Name == "Load" && !m.HasParameters);
+        if (load?.HasBody != true || load.ReturnType.MetadataType != MetadataType.Void || load.Body.HasExceptionHandlers) {
+            Log(id, "disabled: unexpected Load signature");
+            return;
+        }
+        using var il = new ILContext(load);
+        il.Invoke(context => {
+            var c = new ILCursor(context);
+            if (!c.TryGotoNext(i => i.MatchStfld(type, "leatherSheathHook")) ||
+                !c.TryGotoNext(i => i.MatchStfld(type, "titanSheathHook")) ||
+                !c.TryGotoNext(i => i.MatchRet())) {
+                Log(id, "disabled: unexpected hook layout");
+                return;
+            }
+            c.Index = 0;
+            c.Emit(OpCodes.Ret);
+            Log(id, "active owner=WHummusMultiModBalancing leather=6 titan=14");
+        });
     }
 
     private static void AdaptElements(ModuleDefinition module)

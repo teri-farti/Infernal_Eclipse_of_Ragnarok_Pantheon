@@ -337,6 +337,9 @@ Texture2D	Content/Projectiles/Summoner/	PerditusProjectile_Segment	PerditusProje
 Texture2D	Content/Walls/	ProfanedTempleBGWall
 Effect	Assets/AutoloadedEffects/Shaders/	AreaBorderShader	AresEnergySlashShader	BaseMetaballEdgeShader	Flame	HeavenlyGaleLightningArc	ImpFlameTrail	RealityTearShader
 Texture2D	Assets/Atlases/	Metaballs
+@InnoVault/CDAAD305C801582F1A8268C36020D2C6AD498FB8
+Texture2D	Assets/	placeholder	placeholder2	placeholder3	Light	GearWheel	EmptyGearWheel	Spanner	AxclamationPoint	Unknow
+Effect	Effects/	GearProgress	SoftPanel	VectorStroke
 @Lights/D44EAC7A9C8FF707726C2DF0157345A4C3649AC5
 Effect	Effects/	Light	Shadow	Bloom1	DualBlur
 @MagicStorage/E384448F153C8FA655023410D43FD6FB0CF48F39

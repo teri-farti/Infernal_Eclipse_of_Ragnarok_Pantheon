@@ -83,17 +83,11 @@ internal static partial class StartupHook
                             count++;
                         }
                         double queueMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-                        // Transfer once for a batch whose consumers can run immediately
-                        // during Autoload. The repository has just been created and only
-                        // contains the batch. PostSetupContent-only consumers can overlap
-                        // their loading with the other mods.
+                        // Transfer the batch once, before Autoload can consume its first
+                        // entry. Even a single effect (HypnosMod) can race the graphics
+                        // thread. This new repository contains only the recorded requests.
                         long transfer = Stopwatch.GetTimestamp();
-                        if (count > 0 && mod.Assets.PendingAssets > 0 && mod.Name is
-                            "InfernumMode" or "PrettyRarities" or "TerrariaAmbience" or "CalamityHunt" or "NoxusBoss" or
-                            "Fargowiltas" or "BossChecklist" or "ParticleLibrary" or "SOTS" or "FargowiltasSouls" or
-                            "CatalystMod" or "CalamityRuTranslate" or "Consolaria" or "ContinentOfJourney" or
-                            "InfernalEclipseWeaponsDLC" or "ImproveGame" or "InfernalEclipseAPI" or "Redemption" or
-                            "CalamityEntropy" or "CalamityMod" or "ThoriumMod")
+                        if (count > 0 && mod.Assets.PendingAssets > 0)
                             mod.Assets.TransferAllAssets();
                         Log(id, $"queued={count}/{batch.Count} queueMs={queueMs:F2} transferMs={Stopwatch.GetElapsedTime(transfer).TotalMilliseconds:F2}");
                     }

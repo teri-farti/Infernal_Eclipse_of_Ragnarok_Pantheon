@@ -1,8 +1,10 @@
 {
   "worlds": [
     "263303653 6400x1800",
+    "70110 6400x1800",
     "12345 8400x2400",
-    "70110 6400x1800"
+    "110701 8400x2400",
+    "538901608 8400x2400"
   ],
   "passes": [
     {
@@ -135,47 +137,47 @@
     },
     {
       "order": 33,
-      "name": "Icy Ancient Decal"
-    },
-    {
-      "order": 34,
       "name": "Webs"
     },
     {
-      "order": 35,
+      "order": 34,
       "name": "Underworld"
     },
     {
-      "order": 36,
+      "order": 35,
       "name": "Corruption"
     },
     {
-      "order": 37,
+      "order": 36,
       "name": "Hardened Ash"
     },
     {
-      "order": 38,
+      "order": 37,
       "name": "SOTS: Geodes"
     },
     {
-      "order": 39,
+      "order": 38,
       "name": "Generating the Abyss"
     },
     {
-      "order": 40,
+      "order": 39,
       "name": "HomewardFix: Protecting CoJ Maze"
     },
     {
-      "order": 41,
+      "order": 40,
       "name": "Honoring the unexisting"
     },
     {
-      "order": 42,
+      "order": 41,
       "name": "Lakes"
     },
     {
-      "order": 43,
+      "order": 42,
       "name": "Dungeon"
+    },
+    {
+      "order": 43,
+      "name": "Icy Ancient Decal"
     },
     {
       "order": 44,

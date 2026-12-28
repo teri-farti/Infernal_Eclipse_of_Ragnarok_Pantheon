@@ -3,6 +3,7 @@ using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using MonoMod.RuntimeDetour;
 using Terraria.DataStructures;
+using Terraria.WorldBuilding;
 
 namespace IEoOC.Compatibility.CrashFixes;
 
@@ -11,6 +12,7 @@ internal static class WorldPlacements
     internal static void Install()
     {
         if (ModLoader.TryGetMod("Redemption", out var red) && red.Version == new Version(0, 8, 0, 5080)) {
+            SafeDetourManager.Add("WorldGen/GathicDecals", () => InstallGathic(red));
             if (ModLoader.TryGetMod("RagnarokOfRedemptionAPI", out var bridge)) {
                 // This system replaces the entire vanilla Redemption pass. Only patch its final
                 // origin, shared by the sea and fallback branches, before WorldUtils.Gen.
@@ -93,5 +95,66 @@ internal static class WorldPlacements
                 c.Emit(OpCodes.Stloc, il.Body.Variables[local]);
             }).Dispose;
         });
+    }
+
+    private static Action InstallGathic(Mod red)
+    {
+        var type = red.Code.GetType("Redemption.WorldGeneration.RedeGen", true)!;
+        var place = type.GetMethod("<ModifyWorldGenTasks>b__32_9", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var filter = new ILHook(place, il => {
+            // The upstream snow test covers 30x30. Each of the two remaining
+            // pieces extends the footprint by another 30 tiles to the right.
+            int x = -1, y = -1;
+            var c = new ILCursor(il);
+            if (!c.TryGotoNext(i => i.OpCode == OpCodes.Blt || i.OpCode == OpCodes.Blt_S,
+                    i => i.MatchLdloca(out _), i => i.MatchLdloc(out x), i => i.MatchConvR4(),
+                    i => i.MatchLdloc(out y), i => i.MatchConvR4(), i => i.MatchCall<Vector2>(".ctor"),
+                    i => i.MatchLdstr("WorldGeneration/IceDecalR")) ||
+                x < 0 || y < 0 || c.Next!.Operand is not ILLabel retry ||
+                !il.Body.Instructions.Any(i => i.MatchLdstr("WorldGeneration/IceDecalL")))
+                throw new InvalidProgramException("Unknown ice decal retry loop");
+            c.Index++;
+            c.Emit(OpCodes.Ldloc, il.Body.Variables[x]);
+            c.Emit(OpCodes.Ldloc, il.Body.Variables[y]);
+            c.EmitDelegate<Func<int, int, bool>>(GathicSite);
+            c.Emit(OpCodes.Brfalse, retry);
+        });
+        try {
+            var order = new ILHook(type.GetMethod("ModifyWorldGenTasks")!, il => {
+                var c = new ILCursor(il);
+                if (!c.TryGotoNext(i => i.MatchLdstr("Icy Ancient Decal")) ||
+                    !c.TryGotoNext(i => i.MatchRet()) || c.Next != il.Body.Instructions.Last())
+                    throw new InvalidProgramException("Unknown ice decal registration");
+                c.MoveAfterLabels();
+                c.Emit(OpCodes.Ldarg_1);
+                c.EmitDelegate<Action<List<GenPass>>>(tasks => {
+                    if (!WorldProtectionConfig.Current.ProtectStructures) return;
+                    int ice = tasks.FindIndex(p => p.Name == "Icy Ancient Decal");
+                    int dungeon = tasks.FindIndex(p => p.Name == "Dungeon");
+                    if (ice < 0 || ice >= dungeon) return;
+                    // Keep the original pass object and weight. Place after the dungeon
+                    // so the existing bounded retry loop can choose another ice patch.
+                    var pass = tasks[ice];
+                    tasks.RemoveAt(ice);
+                    tasks.Insert(dungeon, pass);
+                    DiagnosticsLogger.Write("PatchId=WorldGen/GathicDecals placed after Dungeon");
+                });
+            });
+            return () => { order.Dispose(); filter.Dispose(); };
+        }
+        catch { filter.Dispose(); throw; }
+    }
+
+    private static bool GathicSite(int x, int y)
+    {
+        if (!WorldAuditSystem.Generating || !WorldProtectionConfig.Current.ProtectStructures) return true;
+        var area = new Rectangle(x - 2, y - 2, 94, 34);
+        if (!WorldAuditSystem.Map.Free(area, "gathic")) return false;
+        for (int i = area.Left; i < area.Right; i++)
+            for (int j = area.Top; j < area.Bottom; j++) {
+                var tile = Main.tile[i, j];
+                if (tile.HasTile && Main.tileDungeon[tile.TileType] || Main.wallDungeon[tile.WallType]) return false;
+            }
+        return !Main.chest.Any(chest => chest != null && area.Intersects(new Rectangle(chest.x, chest.y, 2, 2)));
     }
 }
