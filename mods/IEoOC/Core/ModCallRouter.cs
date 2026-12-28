@@ -11,6 +11,7 @@ internal static class ModCallRouter
         ["Snapshot", string reason, int peer] => WorldSnapshotManager.Capture(reason, peer),
         ["SafeBoot"] => SafeBootGuard.Safe,
         ["SafeBootReader"] => (Func<bool>)(static () => SafeBootGuard.Safe),
+        ["ReduceBloomReader"] => (Func<bool>)(static () => AdaptiveBossPerfController.Budget.ReduceBloom),
         ["SubworldReader"] => (Func<string>)BossReconnectResync.CurrentSubworld,
         ["BootState"] => SafeBootModalUI.State,
         ["Report"] => BugReportExporter.Export(),

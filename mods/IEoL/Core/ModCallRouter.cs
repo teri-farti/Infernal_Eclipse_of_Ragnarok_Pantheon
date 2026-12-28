@@ -8,6 +8,10 @@ internal static class ModCallRouter
     internal static object Call(object[] args) => args switch {
         ["Version"] => 1,
         ["Capabilities"] => GraphicsCapabilities.Read(),
+        ["EncounterQuality"] => (System.Func<bool>)(static () => {
+            var caps = GraphicsCapabilities.Read();
+            return !caps.SpriteBatch && caps.Scale >= .75f;
+        }),
         ["LowPowerAudio"] => GraphicsCapabilities.LowPowerAudio,
         ["AudioProfileReader"] => (System.Func<bool>)(static () => GraphicsCapabilities.LowPowerAudio),
         ["RelicReader"] => (System.Func<object>)Compatibility.RenderCoordinator.Relic,

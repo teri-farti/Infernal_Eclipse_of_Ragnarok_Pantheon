@@ -25,6 +25,9 @@ public sealed class EclipseScene : ModSystem
     private static Asset<Effect>? skyEffect;
     internal static bool Reduced;
     private EclipseCamera? camera;
+    private Func<bool>? reduceBloom, quality;
+    internal static Asset<Texture2D> Ring = null!;
+    internal static Asset<Texture2D> Eye = null!;
 
     public override void Load()
     {
@@ -34,9 +37,13 @@ public sealed class EclipseScene : ModSystem
     public override void PostSetupContent()
     {
         if (Main.dedServ) return;
+        Ring = Request<Texture2D>("IEoRP/Assets/Boss/RuneRing", AssetRequestMode.ImmediateLoad);
+        Eye = Request<Texture2D>("IEoRP/Assets/Boss/Eye", AssetRequestMode.ImmediateLoad);
+        reduceBloom = CrossModRefs.Engine.Call("ReduceBloomReader") as Func<bool>;
         CrossModRefs.Engine.Call("RegisterReset", (Action)ResetScene);
         if (!ModLoader.TryGetMod("IEoL", out var light) ||
             light.Call("Capabilities") is not ValueTuple<float, int, bool, bool, bool?> caps || caps.Item3) return;
+        quality = light.Call("EncounterQuality") as Func<bool>;
         Reduced = caps.Item1 < .75f;
         skyEffect = Shader("StarGate");
         Filters.Scene[Cut] = new Filter(new CutShader(Shader("DimensionSlash")), EffectPriority.High);
@@ -57,6 +64,8 @@ public sealed class EclipseScene : ModSystem
                 break;
             }
         }
+        if (next != null && (next != Current || Main.GameUpdateCount % 30 == 0))
+            Reduced = reduceBloom?.Invoke() == true || quality?.Invoke() == false;
         if (next != Current) {
             ResetScene();
             Current = next;
@@ -95,6 +104,8 @@ public sealed class EclipseScene : ModSystem
     public override void Unload()
     {
         ResetScene();
+        Ring = Eye = null!;
+        reduceBloom = quality = null;
         skyEffect = null;
         filterLoaded = Reduced = false;
     }
@@ -155,7 +166,7 @@ public sealed class EclipseScene : ModSystem
             var rect = new Rectangle(0, 0, w, h);
             if (skyEffect == null || Reduced) {
                 batch.Draw(TextureAssets.MagicPixel.Value, rect, new Color(9, 6, 24) * (.93f * fade));
-                var ring = Request<Texture2D>("IEoRP/Assets/Boss/RuneRing").Value;
+                var ring = Ring.Value;
                 for (int i = 1; i <= 3; i++)
                     batch.Draw(ring, new Vector2(.5f * w, .34f * h), null, fight.Glow * (.24f * fade),
                         t * .1f * (i == 2 ? -1 : 1), ring.Size() / 2, h * (.21f + .14f * i) / ring.Width, SpriteEffects.None, 0);

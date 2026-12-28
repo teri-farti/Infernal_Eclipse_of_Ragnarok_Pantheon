@@ -266,7 +266,7 @@ public abstract partial class Encounter : ModNPC
     {
         if (Main.dedServ) return false;
         Vector2 center = NPC.Center - screenPos;
-        var ring = Request<Texture2D>("IEoRP/Assets/Boss/RuneRing").Value;
+        var ring = EclipseScene.Ring.Value;
         float spin = Clock * .012f;
         int layers = Tier == 0 ? 3 : 2;
         for (int i = 0; i < layers; i++) {
@@ -276,7 +276,7 @@ public abstract partial class Encounter : ModNPC
         }
         var body = TextureAssets.Npc[NPC.type].Value;
         batch.Draw(body, center, null, Color.White, 0, body.Size() / 2, 1f, SpriteEffects.None, 0);
-        var core = Request<Texture2D>("IEoRP/Assets/Boss/Eye").Value;
+        var core = EclipseScene.Eye.Value;
         batch.Draw(core, center, null, NPC.dontTakeDamage ? Glow * .42f : Color.White, 0f, core.Size() / 2,
             (Tier == 0 ? 1 : .72f) * (1 + .07f * MathF.Sin(spin * 8)), SpriteEffects.None, 0);
         return false;

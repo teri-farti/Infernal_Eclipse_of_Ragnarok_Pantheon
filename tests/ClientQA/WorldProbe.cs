@@ -19,7 +19,8 @@ public sealed class WorldProbe : ModSystem
     private int frames, ticks;
     private bool started;
     private bool profiling, sampled, profileFinished;
-    private const int FinalPhaseStart = 1500, FightEnd = 2100, ProfileStart = FightEnd + 60, End = ProfileStart + 300;
+    private const int FinalPhaseStart = 1500, CollapseStart = 2100, FightEnd = CollapseStart + 1202;
+    private const int ProfileStart = FightEnd + 60, End = ProfileStart + 300;
     private readonly double[] timings = new double[8192];
     private long timestamp;
     private long drawStarted, updateStarted, drawTime, updateTime;
@@ -160,12 +161,19 @@ public sealed class WorldProbe : ModSystem
                 // Drop only the QA boss's health. Let the usual AI run all transitions.
                 if (bossPresent) boss.life = boss.lifeMax / 5;
             }
-            if (ticks >= FinalPhaseStart && bossPresent && boss.ai[0] != 4) {
+            if (ticks >= FinalPhaseStart && bossPresent && boss.ai[0] != (ticks > CollapseStart ? 5 : 4)) {
                 bossPresent = false;
                 Log($"FAIL unexpected phase {boss.ai[0]} tick={ticks}");
             }
-            if (ticks == FightEnd) {
+            if (ticks == CollapseStart) {
                 Report("Pantheon IV");
+                count = partialFrames = updateCount = 0;
+                timestamp = drawTime = updateTime = 0;
+                if (bossPresent) boss.life = boss.lifeMax / 20;
+            }
+            if (ticks == FightEnd) {
+                Report("Pantheon V");
+                if (boss.dontTakeDamage) throw new Exception("Core never opened");
                 Log($"Boss active={boss.active} phase={boss.ai[0]} mode={GCSettings.LatencyMode}");
                 if (bossPresent) boss.active = false;
             }

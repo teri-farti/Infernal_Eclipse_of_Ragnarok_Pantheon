@@ -6,6 +6,9 @@ public sealed class EclipseRibbons : ModSystem
 {
     private BasicEffect? effect;
     private VertexPositionColorTexture[] vertices = [];
+    private Vector2 boundsMin, boundsMax;
+    private static readonly System.Buffers.ArrayPool<VertexPositionColorTexture> Pool =
+        System.Buffers.ArrayPool<VertexPositionColorTexture>.Shared;
     private int used;
     private static readonly Color Ink = new(25, 4, 27);
     private static readonly Color Ember = new(255, 67, 45);
@@ -15,7 +18,7 @@ public sealed class EclipseRibbons : ModSystem
     public override void PostSetupContent()
     {
         if (Main.dedServ) return;
-        vertices = new VertexPositionColorTexture[8190];
+        vertices = Pool.Rent(32768);
         Main.QueueMainThreadAction(() => effect = new BasicEffect(Main.instance.GraphicsDevice) {
             VertexColorEnabled = true, TextureEnabled = false
         });
@@ -24,6 +27,7 @@ public sealed class EclipseRibbons : ModSystem
     public override void Unload()
     {
         used = 0;
+        if (vertices.Length != 0) Pool.Return(vertices);
         vertices = [];
         var old = effect;
         effect = null;
@@ -39,6 +43,8 @@ public sealed class EclipseRibbons : ModSystem
 
     private void Line(Vector2 a, Vector2 b, float width, Color color, float endWidth, Color end)
     {
+        if (Math.Max(a.X, b.X) < boundsMin.X || Math.Min(a.X, b.X) > boundsMax.X ||
+            Math.Max(a.Y, b.Y) < boundsMin.Y || Math.Min(a.Y, b.Y) > boundsMax.Y) return;
         if (used + 6 > vertices.Length) Flush();
         Vector2 v = b - a;
         float length = v.Length();
@@ -80,7 +86,7 @@ public sealed class EclipseRibbons : ModSystem
         Line(border.TopLeft(), border.BottomLeft(), 3, tint * .6f);
         Line(border.TopRight(), border.BottomRight(), 3, tint * .6f);
         Loop(c, 512, sides, angle, 2, tint * .27f);
-        Loop(c, 540, sides, -angle, 2, tint * .19f);
+        if (!EclipseScene.Reduced) Loop(c, 540, sides, -angle, 2, tint * .19f);
         for (int i = 0; i < sides; i++) {
             var v = (angle + i * MathHelper.TwoPi / sides).ToRotationVector2();
             Loop(c + v * 512, 16, 4, -angle, 3, tint * .68f);
@@ -158,7 +164,7 @@ public sealed class EclipseRibbons : ModSystem
                     Forecast(bolt.At(EclipseBolt.Warp), bolt.At(88), 2);
                 }
                 else Forecast(p, bolt.At(75), 1 + t);
-                Loop(p, 9 + (1 - t) * 31, 12, t, 2, Gold);
+                Loop(p, 9 + (1 - t) * 31, EclipseScene.Reduced ? 6 : 12, t, 2, Gold);
             }
         }
         else if (bolt.Beam) {
@@ -186,6 +192,10 @@ public sealed class EclipseRibbons : ModSystem
     public override void PostDrawTiles()
     {
         if (Main.dedServ || EclipseScene.Current is not { } f || !f.NPC.active || effect == null) return;
+        var viewport = new Vector2(Main.screenWidth, Main.screenHeight);
+        var half = viewport / Main.GameViewMatrix.Zoom * .5f + new Vector2(64);
+        boundsMin = Main.screenPosition + viewport * .5f - half;
+        boundsMax = Main.screenPosition + viewport * .5f + half;
         var device = Main.instance.GraphicsDevice;
         var rasterizer = device.RasterizerState;
         var blend = device.BlendState;
