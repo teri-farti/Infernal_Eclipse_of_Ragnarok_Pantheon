@@ -91,6 +91,18 @@ Check(coast.Intersections(ruins).Single() == "dungeon" &&
     !coast.Intersections(ruins with { DungeonTiles = 0 }).Any() &&
     coast.Intersections(ruins with { DungeonTiles = 1 }).Any(), "unknown, separated and touching footprints");
 coast.Zones.Clear();
+var maze = dungeon with { Key = "homeward", Owner = "ContinentOfJourney" };
+var depths = dungeon with { Key = "depths", Owner = "ThoriumMod" };
+coast.Zones.Add(maze.Key, maze);
+coast.Zones.Add(depths.Key, depths);
+foreach (int? gap in new int?[] { null, -1, 0, 6, 152 }) {
+    coast.CoastalGap = gap;
+    bool conflict = gap is null or < 0;
+    Check(coast.Intersections(maze).Any() == conflict && coast.Intersections(depths).Any() == conflict,
+        $"coastal overlap in both directions, gap={gap}");
+}
+Check(coast.Intersections(dungeon).Count() == 2, "coastal gap applies only to the two coastal markers");
+coast.Zones.Clear();
 coast.Zones.Add("altar", dungeon with { Key = "altar" });
 coast.Zones.Add("temple", dungeon with { Key = "temple" });
 Check(!coast.Intersections(coast.Zones["altar"]).Any(), "altar belongs in temple");
