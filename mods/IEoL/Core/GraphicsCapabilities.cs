@@ -8,7 +8,14 @@ namespace IEoL.Core;
 
 internal static class GraphicsCapabilities
 {
-    internal static bool SafeBoot => ModLoader.TryGetMod("IEoOC", out var engine) && engine.Call("SafeBoot") is true;
+    private static Func<bool>? safeBoot;
+    internal static bool SafeBoot => (safeBoot ??= SafeReader())();
+
+    private static Func<bool> SafeReader()
+    {
+        if (!ModLoader.TryGetMod("IEoOC", out var engine)) return static () => false;
+        return engine.Call("SafeBootReader") as Func<bool> ?? (() => engine.Call("SafeBoot") is true);
+    }
 
     internal static bool LowPowerAudio {
         get {

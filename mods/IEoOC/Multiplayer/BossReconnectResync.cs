@@ -75,11 +75,13 @@ public sealed class BossReconnectResync : ModPlayer
                 NetMessage.SendData(MessageID.SyncProjectile, peer, number: p.whoAmI);
     }
 
+    private static readonly Func<object?>? ReadWorld = ModLoader.TryGetMod("SubworldLibrary", out var library)
+        ? library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetProperty("Current")?.GetMethod?.CreateDelegate<Func<object?>>()
+        : null;
+
     internal static string CurrentSubworld()
     {
-        if (!ModLoader.TryGetMod("SubworldLibrary", out var library)) return "";
-        return (library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetProperty("Current")?
-            .GetValue(null) as ModType)?.FullName ?? "";
+        return (ReadWorld?.Invoke() as ModType)?.FullName ?? "";
     }
 
     internal static void Receive(BinaryReader reader)

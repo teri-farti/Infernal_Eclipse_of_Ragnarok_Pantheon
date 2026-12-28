@@ -15,7 +15,7 @@ internal readonly record struct BalanceRules(float Boss, float Enemy, float Knee
         }
     }
 
-    internal static bool External => ModLoader.HasMod("WHummusMultiModBalancing") || ModLoader.HasMod("RevengeancePlus");
+    internal static readonly bool External = ModLoader.HasMod("WHummusMultiModBalancing") || ModLoader.HasMod("RevengeancePlus");
     internal static bool Owns(Mod? mod) => !External || mod?.Name == "IEoRP";
     internal static float Cap(float bonus) => RebalanceConfig.Current.Weapons ? BalanceMath.Cap(bonus, Current.Knee) : bonus;
 }

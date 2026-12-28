@@ -21,7 +21,7 @@ internal static class UnstuckFightManager
             if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: n.whoAmI);
         }
         foreach (var p in Main.ActiveProjectiles) {
-            if (!(p.hostile && count > 0) && !PrioritySyncQueue.Telegraphs.Contains(p.type)) continue;
+            if (!(p.hostile && count > 0) && !PrioritySyncQueue.IsTelegraph(p.type)) continue;
             p.active = false;
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.KillProjectile, number: p.identity, number2: p.owner);

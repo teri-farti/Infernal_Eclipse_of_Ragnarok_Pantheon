@@ -11,6 +11,7 @@ public sealed class AudioChannelOptimizer : ModSystem
     private static readonly bool Deck = Environment.GetEnvironmentVariable("SteamDeck") == "1" ||
         Environment.GetEnvironmentVariable("SteamOS") == "1";
     private static bool low = Deck;
+    private static Func<bool>? audioProfile;
     [ThreadStatic] private static bool weapon;
     [ThreadStatic] private static bool npc;
 
@@ -34,11 +35,13 @@ public sealed class AudioChannelOptimizer : ModSystem
             On_NPC.AI += NpcAI;
             return () => On_NPC.AI -= NpcAI;
         });
+        if (ModLoader.TryGetMod("IEoL", out var light))
+            audioProfile = light.Call("AudioProfileReader") as Func<bool>;
         ReadProfile();
     }
 
     private static void ReadProfile() => low = Deck || OptimizationConfig.Current.LowPowerAudio ||
-        ModLoader.TryGetMod("IEoL", out var light) && light.Call("LowPowerAudio") is true;
+        audioProfile?.Invoke() == true;
 
     public override void PreUpdateEntities()
     {
@@ -93,5 +96,6 @@ public sealed class AudioChannelOptimizer : ModSystem
     {
         Pool.Clear();
         Protected.Clear();
+        audioProfile = null;
     }
 }

@@ -2,6 +2,22 @@ namespace IEoRP.UI;
 
 internal static class ClassStatsTabUI
 {
+    private static (Item Item, uint Tick, int Type, int Prefix, int Damage, DamageClass Class) key;
+    private static string damageClass = "", elements = "", inherits = "", capBonus = "", multiplier = "", damage = "";
+    internal static void Reset() => key = default;
+
+    private static void Refresh(Player player, Item item)
+    {
+        var stat = ClassDamageConverterSystem.Resolve(player, item);
+        var (raw, applied) = IEoOC.Rebalance.WeaponBalance.Preview(player, item);
+        damageClass = stat.Class;
+        elements = string.IsNullOrEmpty(stat.Elements) ? "—" : stat.Elements;
+        inherits = stat.Inherits.Length == 0 ? "—" : string.Join(", ", stat.Inherits);
+        capBonus = $"{raw:+0.##%;-0.##%;0%}  →  {applied:+0.##%;-0.##%;0%}";
+        multiplier = $"×{stat.Multiplier:F3}";
+        damage = $"{item.damage}  →  {stat.Damage}";
+    }
+
     internal static void Draw(EclipsePanel ui, Player player)
     {
         var item = player.HeldItem;
@@ -9,8 +25,8 @@ internal static class ClassStatsTabUI
             ui.Label(CrossModRefs.Text("HoldWeapon"), 38, 265, 660, EclipsePanel.Muted, .94f, .5f);
             return;
         }
-        var stat = ClassDamageConverterSystem.Resolve(player, item);
-        var (raw, applied) = ((float, float))CrossModRefs.Engine.Call("DamagePreview", player, item);
+        var next = (item, Main.GameUpdateCount, item.type, (int)item.prefix, item.damage, item.DamageType);
+        if (key != next) { Refresh(player, item); key = next; }
         PantheonCodexUI.ItemIcon(ui, item.type, 39, 130, 62);
         ui.Label(item.HoverName, 120, 146, 542, Color.White, 1.1f);
         int y = 208;
@@ -21,11 +37,11 @@ internal static class ClassStatsTabUI
             ui.Label(value, 243, y + 10, 448, EclipsePanel.Accent, .88f, 1);
             y += 44;
         }
-        Row("Class", stat.Class);
-        Row("Elements", string.IsNullOrEmpty(stat.Elements) ? "—" : stat.Elements);
-        Row("Inherits", stat.Inherits.Length == 0 ? "—" : string.Join(", ", stat.Inherits));
-        Row("CapBonus", $"{raw:+0.##%;-0.##%;0%}  →  {applied:+0.##%;-0.##%;0%}");
-        Row("Multiplier", $"×{stat.Multiplier:F3}");
-        Row("Damage", $"{item.damage}  →  {stat.Damage}");
+        Row("Class", damageClass);
+        Row("Elements", elements);
+        Row("Inherits", inherits);
+        Row("CapBonus", capBonus);
+        Row("Multiplier", multiplier);
+        Row("Damage", damage);
     }
 }

@@ -6,6 +6,7 @@ internal static class PantheonChecklistUI
 {
     private static readonly Dictionary<string, (int Trophy, bool Own, bool Seal, bool Won)> rows = new();
     private static long next;
+    private static string collected = "";
     private static string notice = "";
     internal static void Reset()
     {
@@ -17,15 +18,19 @@ internal static class PantheonChecklistUI
     internal static void Refresh()
     {
         rows.Clear();
-        foreach (var r in PantheonChecklistSystem.Rows(Main.LocalPlayer))
+        int count = 0;
+        foreach (var r in PantheonChecklistSystem.Rows(Main.LocalPlayer)) {
             rows[r.Mod] = (r.Trophy, r.HasTrophy, r.HasSeal, r.Defeated);
+            if (r.HasSeal) count++;
+        }
+        collected = Text("Collected", count, rows.Count);
         next = Environment.TickCount64 + 500;
     }
 
     internal static void Draw(EclipsePanel ui)
     {
         if (Environment.TickCount64 >= next) Refresh();
-        ui.Label(Text("Collected", rows.Values.Count(r => r.Seal), rows.Count), 24, 119, 328, EclipsePanel.Accent);
+        ui.Label(collected, 24, 119, 328, EclipsePanel.Accent);
         ui.Label(Text("OpenRecipe"), 366, 119, 345, EclipsePanel.Muted, .8f, 1);
         for (int i = 0; i < Sources.Length; i++) {
             var source = Sources[i];

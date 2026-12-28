@@ -87,7 +87,6 @@ public sealed class IEoOC : Mod
         requests.Clear();
         DiffCommand.Clear();
         CoopIFramesArbiter.Clear();
-        PrioritySyncQueue.Telegraphs.Clear();
         BossReconnectResync.Clear();
         BossReconnectResync.Providers.Clear();
         PacketQuarantineManager.Window.Reset();

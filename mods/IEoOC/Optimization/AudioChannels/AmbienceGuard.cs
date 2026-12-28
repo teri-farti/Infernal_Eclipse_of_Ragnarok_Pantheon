@@ -36,6 +36,11 @@ internal static class AmbienceGuard
     private static bool AnyBiome(IEnumerable<ModBiome> biomes, Func<ModBiome, bool> active)
     {
         if (biomes == null) return false;
+        if (biomes is IList<ModBiome> list) {
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] is { } biome && active(biome)) return true;
+            return false;
+        }
         foreach (var biome in biomes)
             if (biome != null && active(biome)) return true;
         return false;

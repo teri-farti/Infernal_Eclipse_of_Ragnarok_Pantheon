@@ -10,6 +10,8 @@ public sealed class PantheonCodexUI : ModSystem
     private static bool open;
     private static int tab;
     private static readonly string[] Labels = ["Checklist", "Converter", "Trials"];
+    private static readonly string[] Icons = ["IEoRP/Assets/UI/Checklist", "IEoRP/Assets/UI/Converter", "IEoRP/Assets/UI/Trials"];
+    private static readonly LegacyGameInterfaceLayer CodexLayer = new("IEoRP: Codex", Draw, InterfaceScaleType.UI);
     internal static void Toggle(bool itemUse = false)
     {
         open = !open;
@@ -31,6 +33,7 @@ public sealed class PantheonCodexUI : ModSystem
         open = false;
         tab = 0;
         PantheonChecklistUI.Reset();
+        ClassStatsTabUI.Reset();
     }
 
     public override void UpdateUI(GameTime gameTime)
@@ -49,7 +52,7 @@ public sealed class PantheonCodexUI : ModSystem
     {
         if (!open && !AnchorTelemetry.Read().Active) return;
         int index = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
-        layers.Insert(index < 0 ? layers.Count : index, new LegacyGameInterfaceLayer("IEoRP: Codex", Draw, InterfaceScaleType.UI));
+        layers.Insert(index < 0 ? layers.Count : index, CodexLayer);
     }
 
     private static bool Draw()
@@ -63,7 +66,7 @@ public sealed class PantheonCodexUI : ModSystem
         ui.Label(Text("Items.PantheonCodex.DisplayName"), 68, 16, 580, EclipsePanel.Accent, 1.08f);
         if (ui.Button("×", 678, 12, 38, 34)) { Toggle(); return true; }
         for (int i = 0; i < 3; i++)
-            if (ui.Button(Text(Labels[i]), 20 + i * 234, 60, 228, 44, tab == i, "IEoRP/Assets/UI/" + Labels[i])) tab = i;
+            if (ui.Button(Text(Labels[i]), 20 + i * 234, 60, 228, 44, tab == i, Icons[i])) tab = i;
         switch (tab) {
             case 0: PantheonChecklistUI.Draw(ui); break;
             case 1: ClassStatsTabUI.Draw(ui, Main.LocalPlayer); break;

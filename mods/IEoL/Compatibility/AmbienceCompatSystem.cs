@@ -18,7 +18,7 @@ namespace IEoL.Compatibility;
 public sealed class AmbienceCompatSystem : ModSystem
 {
     private readonly List<ILHook> hooks = new();
-    private PropertyInfo? current;
+    private Func<object?>? current;
     private float gain = 1;
     private bool subworld;
 
@@ -28,7 +28,7 @@ public sealed class AmbienceCompatSystem : ModSystem
         if (!SoundEngine.IsAudioSupported || GraphicsCapabilities.SafeBoot) return;
         if (ModLoader.TryGetMod("SubworldLibrary", out var library))
             current = library.Code.GetType("SubworldLibrary.SubworldSystem")?.GetProperty("Current",
-                BindingFlags.Public | BindingFlags.Static);
+                BindingFlags.Public | BindingFlags.Static)?.GetMethod?.CreateDelegate<Func<object?>>();
         if (ModLoader.TryGetMod("TerrariaAmbienceAPI", out var api)) {
             Patch(api, "TerrariaAmbienceAPI.Common.ModAmbience", "INTERNAL_Update");
             Patch(api, "TerrariaAmbienceAPI.Common.ModStreamedAmbience", "UpdatePlayback", true);
@@ -78,7 +78,7 @@ public sealed class AmbienceCompatSystem : ModSystem
     {
         if (Main.dedServ) return;
         if (hooks.Count == 0) return;
-        if (current != null && Main.GameUpdateCount % 15 == 0) subworld = current.GetValue(null) != null;
+        if (current != null && Main.GameUpdateCount % 15 == 0) subworld = current() != null;
         float target = subworld ? .52f : 1f;
         foreach (var n in Main.ActiveNPCs) {
             if (!n.boss && !NPCID.Sets.ShouldBeCountedAsBoss[n.type]) continue;

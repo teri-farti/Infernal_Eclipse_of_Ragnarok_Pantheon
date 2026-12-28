@@ -9,8 +9,15 @@ internal static class PerfCommand
     {
         if (Main.dedServ || Protection.SafeBootGuard.Safe) { caller.Reply(DiffCommand.Text("Disabled")); return; }
         if (MiniProfilerSystem.Active) {
-            foreach (var s in MiniProfilerHUD.Top)
-                caller.Reply(DiffCommand.Text("Sample", s.Mod, s.UpdateMs, s.DrawMs, s.Projectiles));
+            if (MiniProfilerHUD.Timing.Length > 0) {
+                caller.Reply(MiniProfilerHUD.Timing);
+                caller.Reply(MiniProfilerHUD.Collections);
+                for (int i = 0; i < 5; i++) {
+                    var update = MiniProfilerHUD.Update[i];
+                    var draw = MiniProfilerHUD.DrawRows[i];
+                    caller.Reply($"#{i + 1}  Update {update.Mod} {update.UpdateMs:F3} ms/tick   Draw {draw.Mod} {draw.DrawMs:F3} ms/frame");
+                }
+            }
             MiniProfilerSystem.Stop();
         }
         else MiniProfilerSystem.Start();

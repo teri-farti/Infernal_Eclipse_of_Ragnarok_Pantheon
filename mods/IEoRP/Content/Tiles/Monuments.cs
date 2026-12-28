@@ -17,8 +17,7 @@ public abstract class Monument : ModTile
 
     public override bool PreDraw(int i, int j, SpriteBatch batch)
     {
-        if (Main.dedServ || this is not RelicTile || !ModLoader.TryGetMod("IEoL", out var light) ||
-            light.Call("ColoredRelic") is not Texture2D texture) return true;
+        if (Main.dedServ || this is not RelicTile || CrossModRefs.Relic?.Invoke() is not Texture2D texture) return true;
         var tile = Main.tile[i, j];
         Vector2 offset = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
         batch.Draw(texture, new Vector2(i, j) * 16 - Main.screenPosition + offset,

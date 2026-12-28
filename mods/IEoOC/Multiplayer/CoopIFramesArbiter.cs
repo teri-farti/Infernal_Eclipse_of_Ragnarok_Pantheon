@@ -3,10 +3,14 @@ namespace IEoOC.Multiplayer;
 internal static class CoopIFramesArbiter
 {
     private static readonly Dictionary<(int Owner, int Type), uint[]> Rows = new();
-    internal static void Clear() => Rows.Clear();
+    internal static readonly bool Infernum = ModLoader.HasMod("InfernumMode");
+    private static uint checkedTick;
+    private static bool checkedBoss, scripted;
+    internal static void Clear() { Rows.Clear(); checkedBoss = false; }
+    internal static void Invalidate() => checkedBoss = false;
     internal static void Disconnect(int peer)
     {
-        foreach (var key in Rows.Keys.Where(k => k.Owner == peer).ToArray()) Rows.Remove(key);
+        foreach (var key in Rows.Keys) if (key.Owner == peer) Rows.Remove(key);
     }
 
     internal static Action Install()
@@ -31,12 +35,7 @@ internal static class CoopIFramesArbiter
         if (!(summon ? config.SplitSummonCooldowns : config.SplitOtherCooldowns)) { orig(p); return; }
 
         // Scripted immunity must stay in the original shared table.
-        foreach (var npc in Main.ActiveNPCs)
-            if (npc.boss && (npc.ModNPC?.Mod.Name is "NoxusBoss" or "InfernumMode" or "FargowiltasSouls" ||
-                ModLoader.HasMod("InfernumMode") && npc.ModNPC?.Mod.Name is null or "CalamityMod")) {
-                orig(p);
-                return;
-            }
+        if (ScriptedImmunity()) { orig(p); return; }
         int type = p.type;
         var previous = Projectile.perIDStaticNPCImmunity[type];
         if (!Rows.TryGetValue((p.owner, type), out var row) || row.Length != previous.Length)
@@ -44,5 +43,16 @@ internal static class CoopIFramesArbiter
         Projectile.perIDStaticNPCImmunity[type] = row;
         try { orig(p); }
         finally { Projectile.perIDStaticNPCImmunity[type] = previous; }
+    }
+
+    private static bool ScriptedImmunity()
+    {
+        if (checkedBoss && checkedTick == Main.GameUpdateCount) return scripted;
+        checkedTick = Main.GameUpdateCount;
+        checkedBoss = true;
+        foreach (var npc in Main.ActiveNPCs)
+            if (npc.boss && (npc.ModNPC?.Mod.Name is "NoxusBoss" or "InfernumMode" or "FargowiltasSouls" ||
+                Infernum && npc.ModNPC?.Mod.Name is null or "CalamityMod")) return scripted = true;
+        return scripted = false;
     }
 }

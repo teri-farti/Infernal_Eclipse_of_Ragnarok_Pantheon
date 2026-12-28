@@ -6,6 +6,8 @@
   <ItemGroup>
     <Compile Remove="EncounterQA/**/*.cs;ClientQA/**/*.cs;SubworldQA/**/*.cs" />
     <Compile Include="../mods/IEoOC/Protection/BootHistory.cs" />
+    <Compile Include="../mods/IEoOC/Optimization/FrameMetrics.cs" />
+    <Compile Include="../mods/IEoOC/Optimization/FrameBudget.cs" />
     <Compile Include="../mods/IEoL/Core/PowerProfileDetector.cs" />
     <Compile Include="../mods/IEoOC/Optimization/AudioChannels/AudioChannelBudget.cs" />
     <Compile Include="../mods/IEoOC/Multiplayer/QuarantineWindow.cs" />

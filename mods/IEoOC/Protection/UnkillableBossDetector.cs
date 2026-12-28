@@ -8,6 +8,12 @@ public sealed class UnkillableBossDetector : GlobalNPC
     private uint ticks;
     private int life;
     internal static readonly Dictionary<int, Action<NPC>> Recover = new();
+    private static readonly bool ScriptedVanilla = CoopIFramesArbiter.Infernum || ModLoader.HasMod("FargowiltasSouls");
+
+    public override void OnSpawn(NPC npc, Terraria.DataStructures.IEntitySource source)
+    {
+        if (npc.boss) CoopIFramesArbiter.Invalidate();
+    }
 
     public override void PostAI(NPC npc)
     {
@@ -16,7 +22,7 @@ public sealed class UnkillableBossDetector : GlobalNPC
         // A read-only phase provider is not permission to move a scripted boss.
         if (!invalid && !Recover.ContainsKey(npc.type) && (npc.ModNPC?.Mod.Name is
             "InfernumMode" or "NoxusBoss" or "FargowiltasSouls" or "CalamityMod" ||
-            npc.ModNPC == null && (ModLoader.HasMod("InfernumMode") || ModLoader.HasMod("FargowiltasSouls")))) {
+            npc.ModNPC == null && ScriptedVanilla)) {
             ticks = 0;
             return;
         }

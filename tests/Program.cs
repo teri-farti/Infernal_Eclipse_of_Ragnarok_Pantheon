@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using IEoOC.Compatibility.WorldGen;
 using IEoOC.Rebalance;
 using IEoOC.Multiplayer;
+using IEoOC.Optimization;
 
 if (args is ["--localization", .. var files]) {
     LocalizationTests.Validate(files);
@@ -16,6 +17,31 @@ static void Check(bool ok, string detail)
 }
 
 static string? Suspect(string log) => IEoOC.Protection.BootHistory.Read(new System.IO.StringReader(log));
+var perf = new FrameMetrics();
+perf.Reset(0, 0, 0);
+for (int i = 0; i < 99; i++) Check(!perf.Add(5), "premature FPS update");
+Check(perf.Add(55) && Math.Abs(perf.Low - 1000d / 55) < 1e-6 && perf.Milliseconds == 5.5, "1% low includes stalls");
+perf.Reset(2, 1, 0);
+for (int i = 1; i <= 150; i++) {
+    for (int j = 0; j < 50; j++)
+        if (perf.Add(10)) perf.SampleGc(i + 2, i / 2 + 1, i / 10);
+}
+Check(perf.Gc == (120, 60, 12) && perf.Fps == 100 && perf.Low == 100, "GC rolling minute and frame eviction");
+var budget = new FrameBudget();
+for (int i = 0; i < 165; i++) budget.Observe(1000d / 165);
+Check(budget.Pressure == 0 && !budget.ReduceBloom, "165 FPS budget");
+budget.Observe(700);
+Check(!budget.ReduceBloom, "isolated stall must not resize bloom");
+for (int i = 0; i < 200; i++) budget.Observe(16);
+Check(budget.Pressure == 1 && budget.ReduceBloom, "sustained overload");
+for (int i = 0; i < 900; i++) budget.Observe(7);
+Check(budget.Pressure == 0 && !budget.ReduceBloom, "budget recovery");
+long beforeFrames = GC.GetAllocatedBytesForCurrentThread();
+for (int i = 0; i < 10000; i++) {
+    budget.Observe(10);
+    if (perf.Add(10)) perf.SampleGc(152, 76, 15);
+}
+Check(beforeFrames == GC.GetAllocatedBytesForCurrentThread(), "frame metrics or budget allocated");
 Check(Suspect("[tML]: Во время загрузки мода BrokenMod произошла ошибка. v1.2\nException: failed") == "Mod/BrokenMod", "Russian loader error");
 Check(Suspect("[tML]: An error occurred while loading BrokenMod v1.2\n[tML]: Setting up: Other (Other)") == "Mod/BrokenMod", "disabled mod diagnosis");
 Check(Suspect("[tML]: Настройка ресурсов: Example (Name) v1") == "Mod/Example", "last stage");

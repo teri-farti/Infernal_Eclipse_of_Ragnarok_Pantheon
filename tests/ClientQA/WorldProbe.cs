@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Diagnostics;
+using System.Runtime;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -16,6 +18,17 @@ public sealed class WorldProbe : ModSystem
     private readonly string folder = Environment.GetEnvironmentVariable("IEO_SOLO_SAVE") ?? "";
     private int frames, ticks;
     private bool started;
+    private bool profiling, sampled, profileFinished;
+    private const int FinalPhaseStart = 1500, FightEnd = 2100, ProfileStart = FightEnd + 60, End = ProfileStart + 300;
+    private readonly double[] timings = new double[8192];
+    private long timestamp;
+    private long drawStarted, updateStarted, drawTime, updateTime;
+    private int partialFrames, updateCount;
+    private bool renderedThisTick;
+    private int count, bossSlot = -1;
+    private GCLatencyMode latency;
+    private bool sawCombatGc, restored, bossPresent = true;
+    private int renderFrames;
     private void Log(string message) => File.AppendAllText(Path.Combine(folder, "solo.txt"), message + "\n");
 
     public override void PostSetupContent()
@@ -24,15 +37,62 @@ public sealed class WorldProbe : ModSystem
         if (typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
                 .GetProperty("LogPath", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is string log)
             File.WriteAllText(Path.Combine(folder, "client-log.txt"), Path.GetFileName(log));
+        Main.OnPreDraw += BeginFrame;
         Main.OnPostDraw += Frame;
     }
 
-    public override void Unload() => Main.OnPostDraw -= Frame;
+    public override void Unload()
+    {
+        Main.OnPreDraw -= BeginFrame;
+        Main.OnPostDraw -= Frame;
+    }
+
+    private void BeginFrame(GameTime time) => drawStarted = Stopwatch.GetTimestamp();
+
+    public override void PreUpdateEntities() => updateStarted = Stopwatch.GetTimestamp();
 
     private void Frame(GameTime time)
     {
+        if (started && !Main.gameMenu && Main.hasFocus && !Main.gamePaused) {
+            long now = Stopwatch.GetTimestamp();
+            if (timestamp != 0 && count < timings.Length) {
+                timings[count++] = Stopwatch.GetElapsedTime(timestamp, now).TotalMilliseconds;
+                drawTime += now - drawStarted;
+                if (renderedThisTick) partialFrames++;
+            }
+            renderedThisTick = true;
+            timestamp = now;
+            renderFrames++;
+        }
+        else timestamp = 0;
+        if (started && !Main.gameMenu && ticks >= ProfileStart && ticks < End && !profileFinished) {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            var engine = ModLoader.GetMod("IEoOC");
+            if (!profiling) {
+                var profiler = engine.Code.GetType("IEoOC.Optimization.MiniProfilerSystem", true)!;
+                profiler.GetMethod("Start", flags)!.Invoke(null, null);
+                profiling = true;
+            }
+            else if (ticks >= ProfileStart + 240) {
+                profileFinished = true;
+                var profiler = engine.Code.GetType("IEoOC.Optimization.MiniProfilerSystem", true)!;
+                var hud = engine.Code.GetType("IEoOC.Diagnostics.MiniProfilerHUD", true)!;
+                string timing = (string)hud.GetField("Timing", flags)!.GetValue(null)!;
+                Log(timing + " " + hud.GetField("Collections", flags)!.GetValue(null));
+                var top = ((string, double, double, int)[])engine.Call("Profiler");
+                foreach (string field in new[] { "Update", "DrawRows" }) {
+                    var rows = ((string, double, double, int)[])hud.GetField(field, flags)!.GetValue(null)!;
+                    Log(field + " " + string.Join(", ", rows.Select(row =>
+                        $"{row.Item1} {(field == "Update" ? row.Item2 : row.Item3):F3}")));
+                }
+                profiler.GetMethod("Stop", flags)!.Invoke(null, null);
+                sampled = timing.Length > 0 && top.Length == 5 && top.Any(r => r.Item2 > 0) && top.Any(r => r.Item3 > 0);
+            }
+            return;
+        }
+        if (started) return;
         Main.instance.Window.Title = "[QA / SoloQA] Automated test · Не играть";
-        if (started || !Main.gameMenu || Main.menuMode != 0 || ++frames < 30) return;
+        if (!Main.gameMenu || Main.menuMode != 0 || ++frames < 360) return;
         started = true;
         var file = PlayerFileData.CreateAndSave(new Player { name = "SoloQA", statLifeMax = 500, statLife = 500 });
         Player.GetFileData(file.Path, false).SetAsActive();
@@ -42,10 +102,77 @@ public sealed class WorldProbe : ModSystem
         WorldGen.playWorld();
     }
 
+    private void Report(string scene)
+    {
+        if (count < 1) throw new InvalidDataException("No frames in " + scene);
+        Array.Sort(timings, 0, count);
+        double mean = timings.Take(count).Average();
+        int worst = (count + 99) / 100;
+        double low = 1000 / timings.Skip(count - worst).Take(worst).Average();
+        Log($"{scene} frames={count} avg={1000 / mean:F1} fps low={low:F1} frame={mean:F2} ms max={timings[count - 1]:F2} ms");
+        double ms = 1000d / Stopwatch.Frequency;
+        Log($"extraDraws={partialFrames} fixedStep={Main.instance.IsFixedTimeStep} entities={updateTime * ms / Math.Max(1, updateCount):F2} ms/tick draw={drawTime * ms / count:F2} ms/frame");
+    }
+
     public override void PostUpdateEverything()
     {
         if (!started || Main.gameMenu || Main.netMode != NetmodeID.SinglePlayer || !Main.LocalPlayer.active) return;
-        if (++ticks != 300) return;
+        renderedThisTick = false;
+        if (updateStarted != 0) {
+            updateTime += Stopwatch.GetTimestamp() - updateStarted;
+            updateCount++;
+        }
+        ticks++;
+        if (ticks == 1) {
+            var hf = ModLoader.GetMod("HighFPSSupport").Code.GetType("HighFPSSupport.Config", true)!;
+            Log($"HighFPS limitEnabled={hf.GetProperty("LimitFPS")!.GetValue(null)} limit={hf.GetProperty("FPSLimit")!.GetValue(null)}");
+            Log($"HighFPS interpolation={hf.GetProperty("MotionInterpolation")!.GetValue(null)} tickRate={hf.GetProperty("TickRate")!.GetValue(null)} frameSkip={Main.FrameSkipMode} present={Main.instance.GraphicsDevice.PresentationParameters.PresentationInterval}");
+        }
+        if (ticks is 240 or 780 or FinalPhaseStart) {
+            count = partialFrames = updateCount = 0;
+            timestamp = drawTime = updateTime = 0;
+        }
+        if (ticks >= 590 && ticks < FightEnd + 50) {
+            Main.LocalPlayer.immune = true;
+            Main.LocalPlayer.immuneTime = 30;
+            Main.LocalPlayer.statLife = Main.LocalPlayer.statLifeMax2;
+        }
+        if (ticks == 600) {
+            Report("Idle");
+            latency = GCSettings.LatencyMode;
+            var player = Main.LocalPlayer;
+            bossSlot = NPC.NewNPC(player.GetSource_Misc("SoloQA"), (int)player.Center.X, (int)player.Center.Y - 350,
+                ModLoader.GetMod("IEoRP").Find<ModNPC>("PantheonBoss").Type, Target: player.whoAmI);
+        }
+        if (ticks >= 600 && ticks <= FightEnd && (uint)bossSlot < Main.maxNPCs) {
+            var boss = Main.npc[bossSlot];
+            if (ticks == 610) {
+                sawCombatGc = GCSettings.LatencyMode == GCLatencyMode.SustainedLowLatency;
+                Log($"Boss {bossSlot} active={boss.active} name={boss.ModNPC?.Name} mode={GCSettings.LatencyMode} previous={latency}");
+            }
+            if (bossPresent && (!boss.active || boss.ModNPC?.Name != "PantheonBoss")) {
+                bossPresent = false;
+                Log($"Lost boss tick={ticks} lifetime={boss.timeLeft} dead={Main.LocalPlayer.dead} hp={boss.life}");
+            }
+            if (ticks == 1140) {
+                Report("Pantheon I");
+                Log($"Boss active={boss.active} phase={boss.ai[0]} mode={GCSettings.LatencyMode}");
+                // Drop only the QA boss's health. Let the usual AI run all transitions.
+                if (bossPresent) boss.life = boss.lifeMax / 5;
+            }
+            if (ticks >= FinalPhaseStart && bossPresent && boss.ai[0] != 4) {
+                bossPresent = false;
+                Log($"FAIL unexpected phase {boss.ai[0]} tick={ticks}");
+            }
+            if (ticks == FightEnd) {
+                Report("Pantheon IV");
+                Log($"Boss active={boss.active} phase={boss.ai[0]} mode={GCSettings.LatencyMode}");
+                if (bossPresent) boss.active = false;
+            }
+        }
+        if (ticks == FightEnd + 50) restored = GCSettings.LatencyMode == latency;
+        if (ticks != End) return;
+        Log($"renders={renderFrames} ticks={ticks} combatGC={sawCombatGc} restored={restored}");
         int core = ModLoader.GetMod("IEoRP").Find<ModItem>("PantheonEclipseCore").Type;
         var recipes = Main.recipe.Take(Recipe.numRecipes).Where(r => !r.Disabled && r.createItem.type == core).ToArray();
         int seals = recipes.Length == 1 ? recipes[0].requiredItem.Count(i =>
@@ -88,7 +215,8 @@ public sealed class WorldProbe : ModSystem
             }
             Log("verified 12 background sizes");
             CheckWeaponOutUnload();
-            if (seals == 13 && ModLoader.Mods.Length == 90) Log("PASS");
+            if (!sampled) Log("FAIL profiler did not produce both update and draw samples");
+            if (bossPresent && sawCombatGc && restored && sampled && seals == 13 && ModLoader.Mods.Length == 90) Log("PASS");
         }
         catch (Exception ex) { Log("FAIL " + ex); }
         Main.instance.Exit();

@@ -10,6 +10,8 @@ internal static class ModCallRouter
         ["Snapshot", string reason] => WorldSnapshotManager.Capture(reason),
         ["Snapshot", string reason, int peer] => WorldSnapshotManager.Capture(reason, peer),
         ["SafeBoot"] => SafeBootGuard.Safe,
+        ["SafeBootReader"] => (Func<bool>)(static () => SafeBootGuard.Safe),
+        ["SubworldReader"] => (Func<string>)BossReconnectResync.CurrentSubworld,
         ["BootState"] => SafeBootModalUI.State,
         ["Report"] => BugReportExporter.Export(),
         ["Profile"] => RebalanceConfig.Current.Balance.ToString(),
@@ -21,7 +23,7 @@ internal static class ModCallRouter
         ["Profiler"] => MiniProfilerHUD.Top.ToArray(),
         ["AllowParticle", Vector2 point] => VisualNoiseBudgetSystem.AllowVisual(point),
         ["UpdateDecorativeTileEntity", Vector2 point] => VisualNoiseBudgetSystem.UpdateDecoration(point),
-        ["RegisterTelegraph", int id] when id > 0 => PrioritySyncQueue.Telegraphs.Add(id),
+        ["RegisterTelegraph", int id] when id > 0 => PrioritySyncQueue.RegisterTelegraph(id),
         ["RegisterTelegraphSound", string path] => AudioChannelOptimizer.Protect(path),
         ["RegisterTelegraphSound", Terraria.Audio.SoundStyle style] => AudioChannelOptimizer.Protect(style.SoundPath),
         ["RegisterPhase", int type, Func<NPC, (int, Rectangle, int, bool)> provider] when type > 0 =>

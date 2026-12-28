@@ -23,6 +23,20 @@ public sealed class RenderCoordinator : ModSystem
     private static float eclipse;
     private static bool skyBusy;
     private static GraphicsDevice? device;
+    private static Func<string>? currentSubworld;
+    private static bool external, coloredMod;
+    private static int keeperType;
+    private static ReLogic.Content.Asset<Texture2D>? relic;
+
+    public override void PostSetupContent()
+    {
+        external = ModLoader.HasMod("RealisticSky") || ModLoader.HasMod("Lights") || ModLoader.HasMod("FixRetroLighting");
+        coloredMod = ModLoader.HasMod("ColoredCalRelics") || ModLoader.HasMod("ColoredFargoRelics") ||
+            ModLoader.HasMod("ColouredModsRelics");
+        if (ModLoader.TryGetMod("IEoOC", out var engine))
+            currentSubworld = engine.Call("SubworldReader") as Func<string>;
+        keeperType = ModContent.TryFind<ModNPC>("IEoRP/PantheonBoss", out var keeper) ? keeper.Type : -1;
+    }
 
     public override void Load()
     {
@@ -43,12 +57,11 @@ public sealed class RenderCoordinator : ModSystem
         if (Main.AssetSourceController?.ActiveResourcePackList is { } list)
             foreach (var pack in list.EnabledPacks)
                 if (PackNames.Contains(pack.Name, StringComparer.OrdinalIgnoreCase)) Packs.Add(pack.Name);
-        colored = Packs.Contains("Boss Colored Relics") || ModLoader.HasMod("ColoredCalRelics") ||
-            ModLoader.HasMod("ColoredFargoRelics") || ModLoader.HasMod("ColouredModsRelics");
+        colored = coloredMod || Packs.Contains("Boss Colored Relics");
     }
 
     internal static object Relic() => !Main.dedServ && colored && !GraphicsCapabilities.SafeBoot
-        ? ModContent.Request<Texture2D>("IEoL/Assets/ColoredRelic").Value : false;
+        ? (relic ??= ModContent.Request<Texture2D>("IEoL/Assets/ColoredRelic")).Value : false;
 
     private static void Prepare(GameTime time)
     {
@@ -78,14 +91,14 @@ public sealed class RenderCoordinator : ModSystem
     public override void PostUpdateEverything()
     {
         if (Main.gameMenu) return;
-        if (Main.GameUpdateCount % 30 == 0 && ModLoader.TryGetMod("IEoOC", out var engine)) {
-            var next = engine.Call("GetSubworld") as string ?? "";
+        if (Main.GameUpdateCount % 30 == 0 && currentSubworld != null) {
+            var next = currentSubworld();
             if (next != subworld) { subworld = next; Invalidate(); }
         }
         bool keeper = false;
         skyBusy = subworld.Length != 0;
         foreach (var npc in Main.ActiveNPCs) {
-            if (npc.ModNPC?.FullName == "IEoRP/PantheonBoss") keeper = true;
+            if (npc.type == keeperType) keeper = true;
             else if (npc.boss || npc.ModNPC?.Mod.Name is "InfernumMode" or "NoxusBoss") skyBusy = true;
         }
         eclipse = MathHelper.Lerp(eclipse, keeper && !skyBusy && !GraphicsCapabilities.SafeBoot ? 1f : 0f, .04f);
@@ -95,8 +108,6 @@ public sealed class RenderCoordinator : ModSystem
     {
         if (Main.gameMenu || eclipse < .005f || skyBusy) return;
         // Blend only the background, preserving projectile and tile lighting.
-        bool external = ModLoader.HasMod("RealisticSky") || ModLoader.HasMod("Lights") ||
-            ModLoader.HasMod("FixRetroLighting");
         backgroundColor = Color.Lerp(backgroundColor, new Color(48, 23, 58), eclipse * (external ? .18f : .54f));
     }
 
@@ -115,6 +126,8 @@ public sealed class RenderCoordinator : ModSystem
         Main.OnRenderTargetsReleased -= Invalidate;
         if (device != null) device.DeviceReset -= DeviceReset;
         device = null;
+        currentSubworld = null;
+        relic = null;
         Packs.Clear();
         BlackHoleRenderer.Reset();
     }

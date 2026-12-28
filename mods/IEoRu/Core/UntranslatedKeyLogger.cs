@@ -13,13 +13,19 @@ internal static class UntranslatedKeyLogger
 {
     private static readonly Dictionary<string, (string Source, string Version)> Keys = new(StringComparer.Ordinal);
     private static readonly object ExportGate = new();
+    private static readonly Dictionary<string, string> Versions = new(StringComparer.Ordinal);
     private static volatile bool enabled;
 
     internal static void Toggle(bool on)
     {
         if (Main.dedServ || enabled == on) return;
         enabled = on;
-        if (on) On_LanguageManager.GetText += Observe;
+        if (on) {
+            Versions.Clear();
+            foreach (var mod in ModLoader.Mods)
+                if (!RuCompatibilityGuard.Protected(mod.Name)) Versions[mod.Name] = mod.Version.ToString();
+            On_LanguageManager.GetText += Observe;
+        }
         else { On_LanguageManager.GetText -= Observe; Flush(); }
     }
 
@@ -33,10 +39,9 @@ internal static class UntranslatedKeyLogger
             if (Keys.Count >= 12000 || Keys.ContainsKey(key)) return text;
         if (key == text.Value || !RuCompatibilityGuard.English(text.Value)) return text;
         var parts = key.Split('.', 3);
-        if (parts.Length != 3 || RuCompatibilityGuard.Protected(parts[1]) ||
-            !ModLoader.TryGetMod(parts[1], out var mod)) return text;
+        if (parts.Length != 3 || !Versions.TryGetValue(parts[1], out var version)) return text;
         lock (Keys)
-            if (enabled && Keys.Count < 12000) Keys.TryAdd(key, (text.Value, mod.Version.ToString()));
+            if (enabled && Keys.Count < 12000) Keys.TryAdd(key, (text.Value, version));
         return text;
     }
 

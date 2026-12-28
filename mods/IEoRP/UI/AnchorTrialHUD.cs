@@ -5,6 +5,8 @@ namespace IEoRP.UI;
 internal static class AnchorTrialHUD
 {
     private static int page;
+    private static (int Tier, int Wave, int Hits, int Deaths, int Slice, GameCulture Culture) last;
+    private static string title = "", stats = "";
     private static string Time(int ticks) => $"{ticks / 3600:00}:{ticks / 60 % 60:00}";
 
     internal static void Draw()
@@ -13,9 +15,15 @@ internal static class AnchorTrialHUD
         if (!t.Active || Main.playerInventory) return;
         var ui = new EclipsePanel(390, 72, .5f, 0, 14);
         ui.Frame(390, 72, .83f);
-        ui.Label($"{Lang.GetNPCNameValue(PantheonProgressionSystem.BossTypes[t.Tier])}    {Time(t.Ticks)}", 14, 8, 262, EclipsePanel.Accent);
+        var key = (t.Tier, t.Wave, t.Hits, t.Deaths, t.Ticks / 12, Language.ActiveCulture);
+        if (key != last) {
+            last = key;
+            title = $"{Lang.GetNPCNameValue(PantheonProgressionSystem.BossTypes[t.Tier])}    {Time(t.Ticks)}";
+            stats = Text("Trial", t.Tier, t.Wave, t.Dps, t.Hits, t.Deaths);
+        }
+        ui.Label(title, 14, 8, 262, EclipsePanel.Accent);
         ui.Label(t.Profile, 279, 9, 97, EclipsePanel.Muted, .73f, 1);
-        ui.Label(Text("Trial", t.Tier, t.Wave, t.Dps, t.Hits, t.Deaths), 14, 33, 362, Color.White, .78f);
+        ui.Label(stats, 14, 33, 362, Color.White, .78f);
         for (int i = 0; i < 3; i++)
             ui.Fill(14 + i * 122, 59, 118, 3, i < t.Wave ? EclipsePanel.Accent : EclipsePanel.Muted * .23f);
     }

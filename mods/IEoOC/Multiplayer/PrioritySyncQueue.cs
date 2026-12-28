@@ -2,7 +2,16 @@ namespace IEoOC.Multiplayer;
 
 public sealed class PrioritySyncQueue : ModSystem
 {
-    internal static readonly HashSet<int> Telegraphs = new();
+    private static bool[] telegraphs = [];
+    internal static bool IsTelegraph(int type) => (uint)type < telegraphs.Length && telegraphs[type];
+    internal static bool RegisterTelegraph(int type)
+    {
+        if (type <= 0 || type >= ProjectileLoader.ProjectileCount || IsTelegraph(type)) return false;
+        if (type >= telegraphs.Length) Array.Resize(ref telegraphs, ProjectileLoader.ProjectileCount);
+        return telegraphs[type] = true;
+    }
+
+    public override void Unload() => telegraphs = [];
     internal static bool Combat { get; private set; }
     internal enum Tier { Critical, Normal, Low }
     private readonly Dictionary<(int Msg, int Slot), (int Type, int Identity, uint Due)> pending = new();
@@ -16,7 +25,7 @@ public sealed class PrioritySyncQueue : ModSystem
 
     internal static Tier Priority(Projectile p)
     {
-        if (p.hostile || p.damage >= 100 || Telegraphs.Contains(p.type) || !p.friendly && p.ModProjectile != null)
+        if (p.hostile || p.damage >= 100 || IsTelegraph(p.type) || !p.friendly && p.ModProjectile != null)
             return Tier.Critical;
         if (p.friendly || p.damage > 0 || p.minion || p.sentry || p.netImportant || p.owner < Main.maxPlayers) return Tier.Normal;
         return Distant(p.Center) ? Tier.Low : Tier.Normal;
@@ -31,8 +40,10 @@ public sealed class PrioritySyncQueue : ModSystem
 
     public override void PreUpdateEntities()
     {
-        sent.Clear();
-        traffic = 0;
+        if (Main.netMode == NetmodeID.Server) {
+            sent.Clear();
+            traffic = 0;
+        }
         Combat = false;
         foreach (var n in Main.ActiveNPCs)
             if (n.boss || NPCID.Sets.ShouldBeCountedAsBoss[n.type]) { Combat = true; break; }
@@ -100,13 +111,14 @@ public sealed class PrioritySyncQueue : ModSystem
     public override void OnWorldUnload()
     {
         if (MiniProfilerSystem.Active) MiniProfilerSystem.Stop();
-        ShaderTextureWarmup.Stop();
+        ShaderTextureWarmup.LeaveWorld();
         pending.Clear();
         sent.Clear();
         Combat = false;
         WorldSnapshotManager.Clear();
         BossReconnectResync.Clear();
         CoopIFramesArbiter.Clear();
+        WeaponBalance.ClearPreview();
         PacketQuarantineManager.Window.Reset();
         DiffCommand.ResetPeer();
     }

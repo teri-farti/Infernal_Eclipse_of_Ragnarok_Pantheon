@@ -6,6 +6,10 @@ using System.Text.Json;
 var root = Path.GetFullPath(args[0]);
 var dir = Path.Combine(root, "assemblies");
 using var inventory = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "inventory.json")));
+if (args is [_, "--hot-paths"]) {
+    HotPathAudit.Run(root, inventory.RootElement);
+    return;
+}
 var names = inventory.RootElement.EnumerateObject().Where(p => p.Value.TryGetProperty("workshop", out _))
     .Select(p => p.Name).ToHashSet();
 using var types = File.CreateText(Path.Combine(root, "types.tsv"));

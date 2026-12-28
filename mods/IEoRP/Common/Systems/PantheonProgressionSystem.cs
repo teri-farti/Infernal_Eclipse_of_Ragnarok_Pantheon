@@ -5,8 +5,9 @@ namespace IEoRP.Common.Systems;
 
 public sealed class PantheonProgressionSystem : ModSystem
 {
-    internal static int[] BossTypes => [NPCType<PantheonBoss>(), NPCType<CinderAnchor>(), NPCType<TideAnchor>(), NPCType<AstralAnchor>()];
-    internal static int[] Summons => [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
+    private static int[]? bossTypes, summons;
+    internal static int[] BossTypes => bossTypes ??= [NPCType<PantheonBoss>(), NPCType<CinderAnchor>(), NPCType<TideAnchor>(), NPCType<AstralAnchor>()];
+    internal static int[] Summons => summons ??= [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
     internal static readonly HashSet<string> Defeated = new();
     private static byte flags;
     private static bool firstSummon;

@@ -17,7 +17,7 @@ public abstract class Encounter : ModNPC
     {
         NPC.width = NPC.height = Tier == 0 ? 108 : 76;
         NPC.boss = true;
-        if (!Main.dedServ && !ModLoader.HasMod("BetterBossBarPlus"))
+        if (!Main.dedServ && !CrossModRefs.ExternalBar)
             NPC.BossBar = GetInstance<PantheonBossBar>();
         NPC.aiStyle = -1;
         NPC.noGravity = NPC.noTileCollide = true;
