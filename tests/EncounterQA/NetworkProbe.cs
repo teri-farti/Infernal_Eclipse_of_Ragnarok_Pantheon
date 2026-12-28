@@ -343,6 +343,7 @@ public sealed class NetworkProbe : ModSystem
             !Main.LocalPlayer.active || Main.worldName != "NetworkQA") return;
         Main.LocalPlayer.immune = true;
         Main.LocalPlayer.immuneTime = 120;
+        Main.LocalPlayer.hurtCooldowns[ImmunityCooldownID.Bosses] = 120;
         if (repairDir.Length > 0) ObserveRepair();
         if (!joined) {
             joined = true;
@@ -359,7 +360,8 @@ public sealed class NetworkProbe : ModSystem
                 flyladSeen = true;
                 Log("Flylad received");
             }
-            if (n.ModNPC?.FullName != "IEoRP/PantheonBoss" || n.ai[1] < 130) continue;
+            // The first entrance now takes 210 ticks. Only probe damage after the actual shield opens.
+            if (n.ModNPC?.FullName != "IEoRP/PantheonBoss" || n.ai[0] < 1 || n.dontTakeDamage) continue;
             if (!boss) {
                 boss = true;
                 Log("combat " + engine.Call("GetPhase", n));

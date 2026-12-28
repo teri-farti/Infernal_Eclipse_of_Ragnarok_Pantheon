@@ -8,6 +8,14 @@ internal static class PantheonAudio
     internal const string Menu = "IEoRP/Assets/Music/PantheonMenu";
     internal const string Dawn = "IEoRP/Assets/Music/PantheonBossPhase1";
     internal const string Totality = "IEoRP/Assets/Music/PantheonBossPhase2";
+    internal const string Engine = "IEoRP/Assets/Music/PantheonBossPhase3";
+    internal const string Ragnarok = "IEoRP/Assets/Music/PantheonBossPhase4";
+    internal const string Nova = "IEoRP/Assets/Music/PantheonBossPhase5";
+
+    internal static readonly SoundStyle Slash = new("IEoRP/Assets/Sounds/DimensionSlash") { Volume = .65f };
+    internal static readonly SoundStyle Charge = new("IEoRP/Assets/Sounds/LaserCharge") { Volume = .56f };
+    internal static readonly SoundStyle Gravity = new("IEoRP/Assets/Sounds/GravityWell") { Volume = .61f };
+    internal static readonly SoundStyle Supernova = new("IEoRP/Assets/Sounds/Supernova") { Volume = .78f };
     internal const string Trial = "IEoRP/Assets/Music/AnchorTrialTheme";
 
     internal static readonly SoundStyle Wave = new("IEoRP/Assets/Sounds/TrialWaveStart") { Volume = .72f };
@@ -25,7 +33,8 @@ internal static class PantheonAudio
     {
         if (Main.dedServ) return;
         if (!SoundEngine.IsAudioSupported) return;
-        foreach (var cue in new[] { Wave, Victory, Failure, Roar, Warning, Fracture, Collapse, Awaken })
+        foreach (var cue in new[] { Wave, Victory, Failure, Roar, Warning, Fracture, Collapse, Awaken,
+            Slash, Charge, Gravity, Supernova })
             CrossModRefs.Engine.Call("RegisterTelegraphSound", cue);
     }
 
@@ -65,7 +74,10 @@ public sealed class PantheonMusicScene : ModSceneEffect
         foreach (var n in Main.ActiveNPCs) {
             if (n.ModNPC is not Encounter || n.life <= 0 || !PantheonAudio.Nearby(n, player)) continue;
             track = PantheonAudio.Slot(n.ModNPC is not PantheonBoss ? PantheonAudio.Trial :
-                n.ai[0] >= 3 ? PantheonAudio.Totality : PantheonAudio.Dawn);
+                (int)n.ai[0] switch {
+                    2 => PantheonAudio.Totality, 3 => PantheonAudio.Engine,
+                    4 => PantheonAudio.Ragnarok, 5 => PantheonAudio.Nova, _ => PantheonAudio.Dawn
+                });
             break;
         }
         return track > 0;

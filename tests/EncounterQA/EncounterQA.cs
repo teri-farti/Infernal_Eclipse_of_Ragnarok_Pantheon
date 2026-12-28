@@ -172,6 +172,7 @@ public sealed class EncounterQA : Mod
                 player.dead = false;
                 player.statLife = 500;
                 player.Center = new Vector2(15000, 6000);
+                CheckProfiles(rp, oc, player, file);
                 int count = 0, peak = 0;
                 foreach (var key in new[] { "PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor" }) {
                     var n = Main.npc[0];
@@ -254,6 +255,63 @@ public sealed class EncounterQA : Mod
             finally {
                 Main.player[0].active = false;
                 Main.OnTickForThirdPartySoftwareOnly += StopServer;
+            }
+        }
+
+        private static void CheckProfiles(Mod rp, Mod oc, Player player, string file)
+        {
+            // Use the real server config and provider without changing any config file.
+            var type = oc.Code.GetType("IEoOC.Configs.RebalanceConfig", true)!;
+            var config = type.GetProperty("Current", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            var field = type.GetField("Balance")!;
+            var saved = field.GetValue(config);
+            var second = Main.player[1];
+            second.active = true;
+            second.dead = second.ghost = false;
+            second.Center = player.Center + new Vector2(180, 0);
+            try {
+                int previous = 0;
+                foreach (string profile in new[] { "RelaxedCrossmod", "PantheonStandard", "TrueInfernal" }) {
+                    field.SetValue(config, Enum.Parse(field.FieldType, profile));
+                    if ((string)oc.Call("Profile") != profile) throw new Exception("Profile mismatch");
+                    var npc = Main.npc[0];
+                    npc.SetDefaults(rp.Find<ModNPC>("PantheonBoss").Type);
+                    npc.whoAmI = npc.target = 0;
+                    npc.active = true;
+                    npc.Center = player.Center - new Vector2(0, 320);
+                    for (int tick = 1; tick <= 330; tick++) {
+                        npc.ModNPC.AI();
+                        if (tick == 210 && npc.dontTakeDamage) throw new Exception("Intro never ended");
+                    }
+                    if (npc.target != 1) throw new Exception("Alive players did not rotate");
+                    int size = Main.projectile.Count(p => p.active && p.ModProjectile?.Mod == rp);
+                    if (size <= previous) throw new Exception("Incorrect opening volley " + profile);
+                    previous = size;
+                    using var bytes = new MemoryStream();
+                    npc.ModNPC.SendExtraAI(new BinaryWriter(bytes));
+                    var clone = new NPC();
+                    clone.SetDefaults(npc.type);
+                    Array.Copy(npc.ai, clone.ai, npc.ai.Length);
+                    bytes.Position = 0;
+                    clone.ModNPC.ReceiveExtraAI(new BinaryReader(bytes));
+                    using var check = new MemoryStream();
+                    clone.ModNPC.SendExtraAI(new BinaryWriter(check));
+                    if (!bytes.ToArray().SequenceEqual(check.ToArray()) || clone.dontTakeDamage)
+                        throw new Exception("Boss state did not survive round trip");
+                    npc.life = 0;
+                    if (npc.ModNPC.CheckDead() || npc.life != (int)(npc.lifeMax * .75f))
+                        throw new Exception("Burst skipped the first health gate");
+                    npc.ModNPC.AI();
+                    if (npc.ai[0] != 2 || !npc.dontTakeDamage ||
+                        Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
+                        throw new Exception("Unsafe transition");
+                    npc.active = false;
+                    File.AppendAllText(file, $"{profile} opening={size} target rotation, ExtraAI and burst gate OK\n");
+                }
+            }
+            finally {
+                field.SetValue(config, saved);
+                second.active = false;
             }
         }
 

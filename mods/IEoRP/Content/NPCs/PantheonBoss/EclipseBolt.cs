@@ -98,9 +98,18 @@ public sealed class EclipseBolt : ModProjectile
         }
         if (!Main.dedServ && !announced && Age < 0) {
             announced = true;
-            fight.WarnVolley();
+            fight.WarnVolley(Shape);
         }
-        if (!Beam && Age >= 0) Projectile.Center = At(Age);
+        if (Beam || Age < 0) return;
+        Projectile.Center = At(Age);
+        // Beyond the padded arena, retire only rays moving farther out. After tick 100
+        // At() freezes the orbit angle. Portal shifts are forward along the same ray.
+        if (Trial != 0 || phase < 4 || Shape == Form.Orbit && Age < 100) return;
+        var offset = Projectile.Center - fight.Center;
+        var travel = Projectile.Center - Origin;
+        if (Math.Abs(offset.X) > 1164 && offset.X * travel.X > 0 ||
+            Math.Abs(offset.Y) > 724 && offset.Y * travel.Y > 0)
+            Projectile.Kill();
     }
 
     internal static void Guide(Vector2 center, float direction, float length, float thickness)

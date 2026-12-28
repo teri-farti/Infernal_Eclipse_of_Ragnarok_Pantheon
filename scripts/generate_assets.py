@@ -322,6 +322,15 @@ def disk_sprite(paths):
     disk_image = glow(255*rgb)
     disk_image.putalpha(glow(255*alpha))
     save(LIGHT / "Menu/Horizon", disk_image)
+    # Derive the small combat atlas directly from the same two light paths.
+    # Average the premultiplied samples first to retain the narrow photon ring.
+    def half(field):
+        return (field[::2, ::2]+field[1::2, ::2]+field[::2, 1::2]+field[1::2, 1::2])*.25
+
+    feather = smooth((.5-abs(y))/.105)
+    combat = glow(255*half(rgb*feather[..., None]))
+    combat.putalpha(glow(255*half(alpha*feather)))
+    save(RP / "Boss/Singularity", combat)
 
 
 def space():
@@ -376,87 +385,184 @@ def obsidian():
 
 
 def sentinel(tier):
-    # Draw a single engraved half and reflect it about the eye.
-    im, d = canvas(65)
-    a = TINTS[tier]
-    b = ["#a54c32", "#952637", "#196b96", "#6447aa"][tier]
-    steel = "#67557b"
+    # All facets are plotted on the logical grid. No filtering before the final 2x scale.
+    c = 35 if tier == 0 else 25
+    im, d = canvas(2*c+1)
+    p = (BRASS, EMBER, TIDE, ASTRAL)[tier]
     if tier == 0:
-        # Split crown, swept horns and articulated pauldrons.
-        d.polygon([(32, 1), (23, 16), (12, 8), (17, 26), (32, 30)], b, INK)
-        d.polygon([(32, 2), (25, 16), (32, 22)], GOLD, BONE)
-        d.polygon([(25, 18), (12, 13), (7, 4), (7, 18), (16, 29)], METAL, INK)
-        d.line([(7, 5), (10, 17), (20, 23)], GOLD, 2)
-        d.line([(10, 10), (14, 16), (21, 19)], BONE)
-        for k in range(3):
-            y = 22+k*8
-            points = [(18+k, y), (2+k*2, y-3), (6+k*2, y+5), (16, y+13), (22, y+5)]
-            d.polygon(points, METAL, INK)
-            d.line(points[:3], GOLD, 2)
-            d.line((6+k*2, y, 14+k, y+4), steel, 2)
-            gem(d, 12+k*2, y+3, 3, FIRE)
-    elif tier == 1:
-        for i in range(3):
-            x, y = 6+i*9, 17-i*7
-            d.polygon([(24, 46), (x-3, y+17), (x+1, y+11), (x, y), (x+13, y+16),
-                       (x+15, y+32)], b, INK)
-            d.line([(x+2, y+6), (x+5, y+16), (x+3, y+19), (x+10, y+25)], a, 3)
-            d.line([(x+3, y+9), (x+8, y+18)], GOLD, 2)
-        for x, y in ((4, 16), (18, 5), (11, 48)):
-            gem(d, x, y, 2, GOLD, FIRE)
-    elif tier == 2:
         for i in range(4):
-            y = 12+i*10
-            d.polygon([(25, 33), (17, y), (2+i, y-5+i*4), (11, y+9), (23, 44)], b, INK)
-            d.line([(3+i, y-4+i*4), (17, y+2), (22, 32)], a, 2)
-        d.arc((4, 29, 22, 56), 45, 193, a, 3)
-        d.arc((7, 36, 20, 54), 45, 208, BONE)
-        gem(d, 28, 11, 8, a)
+            x, y = 2+3*i, 17+8*i
+            pts = [(x, y-5), (x+17, y+1), (32, y-2), (25, y+15), (x+3, y+6)]
+            d.polygon(pts, STEEL[0], INK)
+            d.polygon([pts[0], pts[1], (x+9, y+6)], STEEL[2], INK)
+            d.line([pts[0], (x+4, y+4), (23, y+12)], p[2], 2)
+            d.line([(x+2, y-2), (x+6, y+3), (16+i*2, y+6)], p[4])
+            gem(d, x+8, y+3, 3, EMBER[3], p[0])
+        for x, y in ((5, 2), (16, 6), (27, 8)):
+            d.polygon([(x, y), (x+4, y+9), (33, 25), (22, 30), (x+1, 16)], STEEL[1], INK)
+            d.line([(x+1, y+4), (x+4, y+13), (25, 24)], p[3], 2)
+            d.line([(x+1, y+2), (x+6, y+10), (28, 22)], BONE)
+    elif tier == 1:
+        # Split basalt hearth with a hot, stepped interior.
+        for x, y in ((3, 13), (10, 4), (19, 1)):
+            d.polygon([(x, y), (x+7, y+9), (25, 21), (18, 40), (x-2, y+19),
+                       (x+1, y+9)], p[0], INK)
+            d.line([(x, y+3), (x+4, y+13), (x+1, y+17), (x+8, y+24)], p[2], 3)
+            d.line([(x+1, y+5), (x+5, y+13), (x+3, y+17)], p[4])
+        d.polygon([(2, 27), (15, 31), (22, 45), (8, 41)], STEEL[1], INK)
+        d.line([(4, 29), (10, 36), (18, 39)], p[3], 2)
+    elif tier == 2:
+        # A pearl set between two curling, forked fins.
+        for i in range(3):
+            y = 3+i*8
+            d.polygon([(1, y), (12, y+6), (21, y+4), (23, 33), (9, y+13)], p[0], INK)
+            d.line([(2, y+2), (11, y+8), (17, y+8)], p[3], 2)
+            d.line([(5, y+3), (11, y+6), (18, y+5)], p[4])
+        for j in range(3):
+            d.arc((2+j*2, 25+j*2, 22-j, 47-j), 32, 235, p[2+j], 2)
+        gem(d, 9, 36, 3, p[5], p[1])
+        d.polygon([(25, 1), (16, 10), (25, 24)], p[3], INK)
     else:
-        d.polygon([(32, 2), (14, 22), (2, 32), (18, 43), (32, 62)], b, a)
-        d.polygon([(32, 10), (13, 31), (32, 56)], METAL, BONE)
-        d.arc((5, 2, 59, 56), 110, 233, IRIS, 3)
-        for x, y in ((4, 31), (10, 12), (12, 49), (25, 15)):
-            gem(d, x, y, 4, BONE, a)
-    # Segmented gorget, face and cheek blades.
+        for j in range(3):
+            d.arc((3+j*2, 4+j, 47-j*2, 46-j), 126, 234, p[j+1], 1)
+        d.polygon([(25, 1), (16, 17), (1, 25), (17, 33), (25, 49)], STEEL[0], p[3])
+        d.line([(25, 5), (19, 18), (6, 25), (21, 31), (25, 42)], p[4], 2)
+        for x, y in ((5, 10), (8, 38), (14, 6)):
+            flare(d, x, y, 4, p[3])
+    # Layered breastplate. Keep the centre socket clear for the moving pupil.
     for i in range(3):
-        y = 49-6*i
-        d.polygon([(32, y+13), (18, y-2), (25, y-6), (32, y-6)], METAL, INK)
-        d.line((19, y-1, 32, y+12), b, 2)
-        d.line((21, y, 32, y+10), a)
-    disk(d, 32, 32, 17, METAL, INK, 2)
-    disk(d, 32, 32, 15, INK, b, 3)
-    d.arc((18, 18, 46, 46), 115, 267, a, 2)
-    for i in range(2):
-        x, y = 14+i*6, 24+i*12
-        d.polygon([(x, y), (x+9, y+7), (x+6, y+20), (x+1, y+11)], steel, INK)
-        d.line([(x+1, y+2), (x+4, y+10), (x+6, y+17)], a, 2)
-        d.line((x+1, y+1, x+8, y+7), BONE)
-    d.polygon([(32, 9), (13, 22), (25, 28), (32, 26)], METAL, INK)
-    d.line([(15, 22), (24, 20), (32, 11)], a, 2)
-    d.line([(16, 23), (25, 27), (32, 25)], BONE)
-    d.line((22, 24, 27, 23), b, 2)
-    im.paste(ImageOps.mirror(im.crop((0, 0, 32, 65))), (33, 0))
-    gem(d, 32, 19, 7, b, a)
-    gem(d, 32, 19, 4, BONE)
-    gem(d, 32, 50, 5, a)
-    disk(d, 32, 32, 8, INK)
+        y = 2*c - 3 - 4*i
+        d.polygon([(c-14, y-13), (c, y-10), (c, y+1)], STEEL[1], INK)
+        d.line((c-12, y-10, c, y), p[2], 2)
+        d.line((c-10, y-9, c, y-2), p[4])
+    r = 21 if not tier else 14
+    for radius, color in [(r+2, INK), (r, p[1]), (r-2, STEEL[2]), (r-3, STEEL[0]),
+                          (r-5, p[3]), (r-6, INK)]:
+        disk(d, c, c, radius, color)
+    d.arc((c-r, c-r, c+r, c+r), 163, 248, p[5], 2)
+    d.arc((c-r+5, c-r+5, c+r-5, c+r-5), 97, 181, p[4])
+    for angle in range(100, 261, 20):
+        x = c+round((r-2)*math.cos(math.radians(angle)))
+        y = c+round((r-2)*math.sin(math.radians(angle)))
+        gem(d, x, y, 2, p[4], p[0])
+    im.paste(ImageOps.mirror(im.crop((0, 0, c, 2*c+1))), (c+1, 0))
+    gem(d, c, c-r+1, 6, p[1], INK)
+    gem(d, c, c-r+1, 4, p[4], p[2])
+    gem(d, c, c+r, 3, p[3])
     return edge(im)
+
+
+def regalia(folder):
+    # One jointed primary feather, drawn in three independently hinged pairs.
+    wing, d = canvas(65, 26)
+    d.polygon([(1, 17), (14, 7), (38, 9), (63, 1), (56, 12), (39, 20), (14, 23)], STEEL[0], INK)
+    d.line([(3, 16), (15, 8), (38, 10), (62, 2)], BRASS[3], 2)
+    d.line([(5, 17), (16, 10), (40, 12), (60, 4)], BRASS[5])
+    for i in range(5):
+        x, y = 12+i*9, 12-max(i-2, 0)*2
+        d.polygon([(x, y), (x+10, y-1), (x+3, y+8), (x-4, y+9)], STEEL[2], INK)
+        d.line([(x-2, y+8), (x+3, y+6), (x+8, y)], BRASS[2])
+        d.line((x+1, y+1, x+5, y), STEEL[4])
+    gem(d, 10, 16, 7, BRASS[1])
+    gem(d, 10, 16, 4, EMBER[4])
+    save(folder / "Feather", edge(wing), 2)
+    crown, d = canvas(39, 24)
+    for i in range(3):
+        x, y = 2+i*8, (6, 3, 1)[i]
+        d.polygon([(x, y), (x+7, 13), (19, 15), (19, 22), (x+4, 18)], BRASS[0], INK)
+        d.line([(x, y), (x+5, 16), (19, 20)], BRASS[3], 2)
+        d.line([(x+1, y+2), (x+6, 14), (19, 17)], BRASS[5])
+    crown.paste(ImageOps.mirror(crown.crop((0, 0, 19, 24))), (20, 0))
+    gem(d, 19, 12, 8, BRASS[2], INK)
+    gem(d, 19, 12, 5, EMBER[2], BRASS[4])
+    save(folder / "Diadem", edge(crown), 2)
+
+
+def firmament(folder):
+    """Fixed-seed dust filaments with an open centre for gameplay."""
+    h, w = 576, 1280
+    y, x = np.mgrid[:h, :w].astype(np.float32)
+    x, y = (x-w/2)/h, (y-h*.43)/h
+    rng = np.random.default_rng(9076)
+
+    def noise(u, v, frequency):
+        table = rng.random((256, 256), dtype=np.float32)
+        i, j = np.floor(u*frequency).astype(int), np.floor(v*frequency).astype(int)
+        a, b = u*frequency-i, v*frequency-j
+        a, b = a*a*(3-2*a), b*b*(3-2*b)
+        l = table[j % 256, i % 256]*(1-a)+table[j % 256, (i+1) % 256]*a
+        r = table[(j+1) % 256, i % 256]*(1-a)+table[(j+1) % 256, (i+1) % 256]*a
+        return l*(1-b)+r*b-.5
+
+    radius = np.hypot(x, y)
+    angle = .76*radius+.15*noise(x, y, 4)
+    u = x*np.cos(angle)-y*np.sin(angle)
+    v = y*np.cos(angle)+x*np.sin(angle)
+    v += .27*noise(u, v, 3)+.093*noise(u, v, 12)+.018*noise(u, v, 38)
+    dust = sum(noise(u, v*1.6, 8*2**i)*.68**i for i in range(6))
+    ridge = np.exp(-abs(v+.14*np.sin(u*6)-.12)/.12)
+    strand = np.exp(-abs(v-.14*np.cos(5*u)+.25)/.052)
+    glowband = (.17+ridge+.6*strand)*np.maximum(0, .56+dust)**1.9
+    density = np.clip(.5+dust, 0, 1)
+    sky = np.zeros((h, w, 3), dtype=np.float32)+[8, 8, 24]
+    sky += (density*(ridge+strand+.3))[..., None]*[17, 18, 37]
+    sky += glowband[..., None]*[85, 43, 104]
+    sky += ((.5+.5*np.sin(5*x))*glowband)[..., None]*[-49, 25, 16]
+    sky *= (.66+.34*np.minimum(1, radius*2.7))[..., None]
+    for _ in range(3400):
+        i, j = int(rng.integers(10, w-10)), int(rng.integers(10, h-10))
+        hot = rng.random()**6
+        tint = np.array([.78, .85, 1]) if rng.random() < .7 else np.array([1, .72, .52])
+        sky[j, i] += (19+133*hot)*tint
+        if hot > .78:
+            for k in range(1, 8):
+                spark = tint*(hot**6*66/(k*k))
+                sky[j, i+k] += spark
+                sky[j, i-k] += spark
+                sky[j+k, i] += spark
+                sky[j-k, i] += spark
+    save(folder / "Firmament", glow(sky))
+
+    y, x = (np.mgrid[:96, :96]+.5)/48-1
+    r = np.hypot(x, y)
+    halo = np.clip(1-r, 0, 1)**2 * (1+.45*np.exp(-r*12))
+    save(folder / "Radiance", glow(np.repeat((halo*255)[..., None], 3, axis=2)))
+
+
+def vanes(folder):
+    """Small hinged blades form the outer fan, with stepped gold inlay."""
+    im, d = canvas(84, 31)
+    d.polygon([(1, 20), (17, 6), (50, 9), (67, 6), (82, 1), (70, 13),
+               (47, 21), (55, 14), (26, 26), (31, 20), (10, 29)], STEEL[0], INK)
+    for i in range(8):
+        x = 7+8*i
+        y = 9+round(2*math.cos(i*1.45))
+        d.polygon([(x, y+5), (x+13, y), (x+2, y+9), (x-4, y+10)], STEEL[1+i%3], INK)
+        d.line([(x-2, y+8), (x+3, y+7), (x+11, y+1)], BRASS[2])
+    d.line([(3, 18), (18, 7), (50, 10), (68, 7), (81, 2)], BRASS[3], 2)
+    d.line([(5, 17), (18, 6), (49, 9), (65, 7), (80, 2)], BRASS[5])
+    d.line([(15, 15), (30, 11), (46, 11), (62, 9)], STEEL[4])
+    for i in range(4):
+        gem(d, 18+12*i, 9+int(i > 1), 3, BRASS[4], BRASS[0])
+    gem(d, 11, 17, 7, BRASS[3], INK)
+    gem(d, 11, 17, 5, STEEL[1], BRASS[5])
+    gem(d, 11, 17, 3, ICE, INK)
+    save(folder / "Vane", edge(im), 2)
 
 
 def bosses():
     folder = RP / "Boss"
+    firmament(folder)
+    vanes(folder)
     for i, name in enumerate(["PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor"]):
-        im = sentinel(i)
-        if i:
-            im = im.resize((90, 90), NEAREST)
-        save(folder / name, im, 1 if i else 2)
-    eye, d = canvas(38)
-    d.polygon([(1, 18), (10, 12), (19, 9), (28, 12), (36, 18), (19, 29)], "#bbbbbb", INK)
-    gem(d, 19, 18, 10, "white")
-    d.line((19, 12, 19, 24), INK, 3)
-    d.point((18, 14), "white")
-    save(folder / "Eye", eye)
+        save(folder / name, sentinel(i), 2)
+    regalia(folder)
+    eye, d = canvas(21, 15)
+    d.polygon([(1, 7), (6, 3), (14, 3), (19, 7), (10, 12)], BRASS[2], INK)
+    gem(d, 10, 7, 6, BRASS[4], EMBER[2])
+    d.line((10, 4, 10, 10), INK, 3)
+    d.point((9, 5), "white")
+    save(folder / "Eye", edge(eye), 2)
     head, d = canvas(20)
     for k in (-1, 1):
         cx = 9 if k < 0 else 10
@@ -484,11 +590,11 @@ def bosses():
         if n % 3 == 0:
             gem(d, *point(116), 3, "white", "#bcbcbc")
     save(folder / "RuneRing", ring)
-    im, d = canvas(34, 20)
-    d.polygon([(1, 9), (20, 1), (32, 9), (20, 18)], FIRE, INK, 2)
-    d.polygon([(7, 9), (21, 4), (29, 9), (21, 15)], GOLD)
-    d.polygon([(10, 9), (21, 6), (28, 9), (21, 12)], "white")
-    save(folder / "EclipseBolt", im)
+    im, d = canvas(15, 11)
+    d.polygon([(1, 5), (8, 1), (13, 5), (8, 9)], EMBER[2], INK)
+    d.polygon([(3, 5), (8, 2), (12, 5), (8, 8)], BRASS[3])
+    d.polygon([(5, 5), (8, 3), (11, 5), (8, 7)], "white")
+    save(folder / "EclipseBolt", edge(im), 2)
 
 
 # Seven-pixel pictograms for the thirteen seals. Each fits the same cabochon.

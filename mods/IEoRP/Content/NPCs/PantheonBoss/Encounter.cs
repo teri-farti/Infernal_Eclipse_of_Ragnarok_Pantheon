@@ -222,21 +222,29 @@ public abstract partial class Encounter : ModNPC
         if (nearby && Tier == 0) {
             if (Phase == 1 && previousClock < Prelude - 30 && Clock >= Prelude - 30)
                 PantheonAudio.Play(PantheonAudio.Roar, NPC.Center);
+            if (Phase == 4 && previousClock < Prelude && Clock >= Prelude)
+                PantheonAudio.Play(PantheonAudio.Gravity);
             if (Finale && previousClock < Survival && Clock >= Survival) {
-                PantheonAudio.Play(PantheonAudio.Collapse);
+                PantheonAudio.Play(PantheonAudio.Supernova);
                 Main.NewText(Language.GetTextValue("Mods.IEoRP.Score.Exposed"), Color.White);
             }
         }
         previousClock = Clock;
     }
 
-    internal void WarnVolley()
+    internal void WarnVolley(Form shape)
     {
         if (Main.dedServ) return;
         uint now = Main.GameUpdateCount;
         if (lastVolley is uint last && unchecked(now - last) < 6 || !PantheonAudio.Nearby(NPC, Main.LocalPlayer)) return;
         lastVolley = now;
-        PantheonAudio.Play(PantheonAudio.Warning);
+        PantheonAudio.Play(shape switch {
+            Form.Laser => PantheonAudio.Charge,
+            Form.Slash => PantheonAudio.Slash,
+            Form.Portal => PantheonAudio.Warning with { Pitch = .4f },
+            Form.Wall => PantheonAudio.Warning with { Pitch = -.28f },
+            _ => PantheonAudio.Warning
+        });
     }
 
     public override void HitEffect(NPC.HitInfo hit)
@@ -262,23 +270,88 @@ public abstract partial class Encounter : ModNPC
         }
     };
 
+    private static void Shine(SpriteBatch batch, Vector2 at, Vector2 size, float angle, Color tint, float strength)
+    {
+        var soft = EclipseScene.Radiance.Value;
+        tint.A = 0;
+        batch.Draw(soft, at, null, tint * strength, angle, soft.Size() * .5f,
+            size / soft.Size(), SpriteEffects.None, 0);
+    }
+
+    private void Mantle(SpriteBatch batch, Vector2 center, float spread)
+    {
+        var vane = EclipseScene.Vane.Value;
+        var wing = EclipseScene.Feather.Value;
+        var crown = EclipseScene.Diadem.Value;
+        int pairs = Phase switch { 2 => 3, 3 => 4, 4 => 5, 5 => 6, _ => 4 };
+        float pulse = MathF.Sin(Clock * .035f);
+        float tilt = Phase switch { 2 => .42f, 3 => -.16f, 4 => -.38f, 5 => -.61f, _ => -.24f };
+        for (int side = -1; side <= 1; side += 2) {
+            var flip = side > 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            for (int j = pairs - 1; j >= 0; --j) {
+                float f = j / (pairs - 1f);
+                float ripple = MathF.Sin(Clock * .042f - f * 2.4f);
+                float a = MathHelper.Lerp(1.34f, tilt + f * (Finale ? 1.77f : 1.14f) + .11f * ripple, spread);
+                var pivot = center + new Vector2(side * (56 + 24 * spread + 23 * MathF.Sin(f * 3.14f)),
+                    -22 + 60 * f + 8 * ripple);
+                float scale = (.66f + spread * .46f) * (1 - f * .24f) * (Finale ? 1.17f : 1);
+                var tip = pivot + new Vector2(139 * side, -29).RotatedBy(a * side) * scale;
+                Shine(batch, tip, new(175, 69), a * side, Glow, .42f);
+                batch.Draw(vane, pivot, null, Color.Lerp(Color.White, Glow, .36f + .43f * f), a * side,
+                    new Vector2(side > 0 ? 22 : vane.Width - 22, 34), scale, flip, 0);
+                if (!EclipseScene.Reduced) {
+                    Shine(batch, tip, new(61, 6), a * side, Glow, .8f);
+                    Shine(batch, tip, new(6, 48), a * side, Color.White, .85f);
+                }
+            }
+            for (int joint = 2; joint >= 0; joint--) {
+                float lift = MathF.Sin(Clock * .043f - joint * .58f);
+                float angle = .76f - spread * (1.21f - joint * .47f) + .09f * lift;
+                Vector2 pivot = center + new Vector2(side * (42 + joint * 4), joint * 16 - 16);
+                batch.Draw(wing, pivot, null, Color.White, angle * side,
+                    new Vector2(side > 0 ? 20 : wing.Width - 20, 32), 1.08f - joint * .08f, flip, 0);
+            }
+        }
+        var crest = center - new Vector2(0, 77 + 6 * pulse);
+        Shine(batch, crest, new(185, 157), 0, Glow, .66f);
+        batch.Draw(crown, crest, null, Color.White, 0, crown.Size() / 2, 1f, SpriteEffects.None, 0);
+        Shine(batch, crest, new(185, 7), 0, Glow, .92f);
+    }
+
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color lightColor)
     {
         if (Main.dedServ) return false;
         Vector2 center = NPC.Center - screenPos;
         var ring = EclipseScene.Ring.Value;
         float spin = Clock * .012f;
-        int layers = Tier == 0 ? 3 : 2;
-        for (int i = 0; i < layers; i++) {
-            float turn = spin * (1 + i * .24f) * (i % 2 == 0 ? 1 : -1);
-            batch.Draw(ring, center, null, Glow * (.87f - .15f * i), turn,
-                ring.Size() / 2, (NPC.width * 1.37f + 32 * i) / ring.Width, SpriteEffects.None, 0);
+        float spread = Time < 0 && Prelude > 0 ? MathHelper.SmoothStep(0, 1, (float)Clock / Prelude) : 1;
+        float beat = .5f + .5f * MathF.Cos(spin * 8);
+        float size = Tier == 0 ? 1 : .65f;
+        Shine(batch, center, new Vector2(504, 396) * size, 0, Glow, EclipseScene.Reduced ? .33f : .52f);
+        for (int i = 0; i < 2; i++) {
+            float turn = i == 0 ? spin : -spin * .67f;
+            float radius = (i == 0 ? 179 : 272 + 19 * beat) * size;
+            batch.Draw(ring, center, null, Glow * (i == 0 ? .77f : .43f), turn,
+                ring.Size() / 2, radius / ring.Width, SpriteEffects.None, 0);
+        }
+        if (Tier == 0) Mantle(batch, center, spread);
+        else {
+            int count = Tier == 1 ? 3 : Tier == 2 ? 2 : 6;
+            for (int i = 0; i < count; ++i) {
+                var a = Tier == 1 ? -MathHelper.PiOver2 + (i - 1) * .63f : spin + i * MathHelper.TwoPi / count;
+                var point = center + a.ToRotationVector2() * (76 + 8 * beat);
+                Shine(batch, point, Tier == 1 ? new(100, 26) : new(68, 52), a, Glow, .7f);
+                Shine(batch, point, new(51, 6), a, Color.White, .86f);
+                Shine(batch, point, new(5, 33), a, Glow, .97f);
+            }
         }
         var body = TextureAssets.Npc[NPC.type].Value;
         batch.Draw(body, center, null, Color.White, 0, body.Size() / 2, 1f, SpriteEffects.None, 0);
         var core = EclipseScene.Eye.Value;
-        batch.Draw(core, center, null, NPC.dontTakeDamage ? Glow * .42f : Color.White, 0f, core.Size() / 2,
-            (Tier == 0 ? 1 : .72f) * (1 + .07f * MathF.Sin(spin * 8)), SpriteEffects.None, 0);
+        Shine(batch, center, new Vector2(135, 125) * size, 0, Glow, .48f + .21f * beat);
+        Shine(batch, center, new Vector2(230, 9) * size, 0, Glow, .76f);
+        batch.Draw(core, center, null, NPC.dontTakeDamage ? Glow : Color.White, 0f, core.Size() / 2,
+            size * (1 + .14f * beat), SpriteEffects.None, 0);
         return false;
     }
 }

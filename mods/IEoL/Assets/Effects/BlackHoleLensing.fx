@@ -117,3 +117,17 @@ float4 Lens(float2 uv : TEXCOORD0) : COLOR0
     return float4(saturate(field * (1.0 - opacity) + light), 1.0);
 }
 technique Lensing { pass P0 { PixelShader = compile ps_3_0 Lens(); } }
+
+// World-space sprite. Keep the sky and terrain outside the disk transparent,
+// and let the existing menu technique keep exclusive use of the menu targets.
+float4 Well(float2 uv : TEXCOORD0, float4 tint : COLOR0) : COLOR0
+{
+    float2 p = (uv - .5) * float2(1024.0 / 360.0, 1.6);
+    float radius = length(p);
+    if (radius <= Horizon) return float4(0, 0, 0, tint.a);
+    float opacity;
+    float3 light = AccretionDisk(p, radius, opacity);
+    opacity = max(opacity, max(light.r, max(light.g, light.b)));
+    return float4(light, opacity) * tint * (1.0 - smoothstep(.49, .79, abs(p.y)));
+}
+technique Combat { pass P0 { PixelShader = compile ps_3_0 Well(); } }

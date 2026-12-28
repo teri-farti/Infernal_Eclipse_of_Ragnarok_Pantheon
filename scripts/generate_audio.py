@@ -17,7 +17,7 @@ SR = 44100
 TAU = 2 * np.pi
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 # score length in bars, tempo
-SCORES = {"PantheonBossPhase1": (32, 120), "PantheonBossPhase2": (40, 160),
+SCORES = {"PantheonBossPhase1": (32, 120), "PantheonBossPhase2": (32, 144),
           "AnchorTrialTheme": (32, 128), "PantheonMenu": (24, 80), "BlackHoleMenu": (16, 48)}
 BATTLE = ["TrialWaveStart", "TrialComplete", "TrialFailed", "PantheonBossRoar",
           "EclipseTelegraph", "PhaseFracture", "PantheonCollapse", "CodexUse",
@@ -191,9 +191,19 @@ PHRASES = [
 
 
 def encounter(song, name):
-    fury = name.endswith("2")
     trial = name == "AnchorTrialTheme"
-    if fury:
+    movement = 0 if trial else int(name[-1])
+    fury = movement >= 3
+    if movement == 5:
+        changes = "dehgbcahdd"
+        phrases = [5, 6, 3, 0, 2]
+    elif movement == 3:
+        changes = "dhebggca" "eghadbhc" "edbgahcd" "dggeahca"
+        phrases = [7, 1, 4, 1, 7, 0, 5, 6, 3, 1, 4, 5, 6, 3, 2, 0]
+    elif movement == 2:
+        changes = "gcabdfgh" "dbgedhca" "dfbcaegh" "gheacbda"
+        phrases = [3, 2, 0, 1, 5, 6, 1, 2, 4, 5, 0, 2, 3, 7, 5, 1]
+    elif fury:
         changes = "deehdbca" "dbgaehca" "fddgbgca" "dbgafbca" "degaehca"
         phrases = [4, 5, 0, 3, 2, 1, 5, 7, 6, 4, 2, 1, 0, 1, 6, 3, 4, 1, 5, 7]
     elif trial:
@@ -207,6 +217,22 @@ def encounter(song, name):
         chord = CHORDS[symbol]
         root = chord[0]
         thin = 16 <= bar < 20 or bar == len(changes)-1
+        if movement == 1:
+            song.note(at+2, "glass", chord[3]+12, 3.2, .084, -.55)
+            song.note(at+3.5, "reed", chord[2]+12, 1.2, .065, .54)
+        elif movement == 2:
+            for i in range(3):
+                song.note(at+i+.25, "glass", chord[i+1]+12, 2.8, .105, (i-1)*.7)
+        elif movement == 3:
+            for i in range(8):
+                song.note(at+.5*i, "pluck", chord[1+i%4]+12, .29, .101, (-1)**i*.69)
+        elif movement >= 4:
+            for i in range(4):
+                song.add(at+i, song.kit["tom"], .28, (-1)**i*.44)
+                song.note(at+i, "horn", chord[(bar+i)%4+1], .85, .087, .4)
+            if movement == 5:
+                song.air(at, 4, .024+.006*bar, 160, 5400, True)
+                song.note(at, "pad", root+24, 4.5, .28)
         song.harmony(at, chord, 4, .078 if thin else .057)
         if bar % 8 == 0:
             song.add(at, song.kit["wash"], .32)
@@ -362,6 +388,23 @@ def effect(rng, name):
             start = round(rng.exponential(.092)*SR)
             if start < len(t)-100:
                 out[start:] += .22 * metal(t[:len(t)-start], rng.uniform(760, 2980), rng.uniform(5, 19))
+    elif name == "DimensionSlash":
+        t = time(.71)
+        out = noise(rng, t, 770, 11300)*shape(t, .14, .57)
+        out += .47*metal(t, 1370, 7) + .6*sine(sweep(t, 2040, 68, 13))*np.exp(-t*7)
+    elif name == "LaserCharge":
+        t = time(.70)
+        x = 119*t + 521*t**2
+        out = (sine(x) + .55*sine(2.02*x) + .38*noise(rng, t, 1250, 5200))*shape(t, .61, .09)
+    elif name == "GravityWell":
+        t = time(1.95)
+        out = (sine(sweep(t, 223, 43, 2.3)) + .66*noise(rng, t, 60, 580))*shape(t, .41, 1.54)
+        out *= .72 + .28*sine(3*t + 4*t*t)
+    elif name == "Supernova":
+        t = time(3.35)
+        out = 1.3*drum_layer(t, 275, 46) + .65*noise(rng, t, 62, 2700)*np.exp(-1.6*t)
+        for f in (196, 293.66, 392, 659.25):
+            out += .25*metal(t, f, 1.41)
     elif name == "PantheonCollapse":
         t = time(3.76)
         out = noise(rng, t, 140, 4700)*.24*shape(t, .39, 3.36)
@@ -380,7 +423,7 @@ def drum_layer(t, onset, base):
 
 
 def render(name):
-    rng = np.random.default_rng(8850 + list(ASSETS).index(name))
+    rng = np.random.default_rng(8850 + SEEDS.index(name))
     if name not in SCORES:
         return effect(rng, name)
     song = Score(rng, *SCORES[name])
@@ -475,6 +518,11 @@ def build(name, check):
     return inspect(path, name)
 
 
+# Preserve the seeds of existing unrelated cues when extending the score.
+SEEDS = [*SCORES, *BATTLE, *UI]
+SCORES.update(PantheonBossPhase3=(32, 180), PantheonBossPhase4=(40, 180), PantheonBossPhase5=(10, 120))
+BATTLE.extend(["DimensionSlash", "LaserCharge", "GravityWell", "Supernova"])
+SEEDS.extend(name for name in [*SCORES, *BATTLE] if name not in SEEDS)
 ASSETS = {name: ROOT / ("IEoL" if name in UI or name == "BlackHoleMenu" else "IEoRP") /
           "Assets" / ("Music" if name in SCORES else "Sounds") / (name+".ogg")
           for name in [*SCORES, *BATTLE, *UI]}

@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Audio;
 using Terraria.Audio;
+using Terraria.Graphics.Effects;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.Localization;
@@ -281,7 +282,7 @@ public sealed class VisualProbe : ModSystem
             }
         }
         string menu = light && !safe ? "IEoL/Assets/Music/BlackHoleMenu" : "IEoRP/Assets/Music/PantheonMenu";
-        if (music != (light ? 5 : 4) || effects != (light ? 18 : 10) ||
+        if (music != (light ? 8 : 7) || effects != (light ? 22 : 14) ||
             MenuLoader.CurrentMenu.Music != MusicLoader.GetMusicSlot(menu)) throw new Exception("Audio catalog/menu mismatch");
         Log($"Audio {music} tracks, {effects} effects");
         if (safe) return;
@@ -329,9 +330,9 @@ public sealed class VisualProbe : ModSystem
                     boss.active = true;
                     Log("Ambience ducking OK");
                 }
-                for (int i = 1; i <= (name == "PantheonBoss" ? 4 : 3); i++) {
+                for (int i = 1; i <= (name == "PantheonBoss" ? 5 : 3); i++) {
                     boss.ai[0] = i;
-                    var title = name == "PantheonBoss" ? "PantheonBossPhase" + (i < 3 ? 1 : 2) : "AnchorTrialTheme";
+                    var title = name == "PantheonBoss" ? "PantheonBossPhase" + i : "AnchorTrialTheme";
                     if (!scene.IsSceneEffectActive(Main.LocalPlayer) || scene.Priority != SceneEffectPriority.BossHigh ||
                         scene.Music != MusicLoader.GetMusicSlot("IEoRP/Assets/Music/" + title))
                         throw new Exception("Wrong music " + name + " " + i);
@@ -442,34 +443,158 @@ public sealed class VisualProbe : ModSystem
         return true;
     }
 
-    // Use real ModNPC draw methods, without running AI or modifying world slots.
+    // Isolated client only. Restore every temporary reference before the next menu update.
+    private void CheckRibbons(Mod rp)
+    {
+        var scene = rp.Code.GetType("IEoRP.Common.Systems.EclipseScene", true)!.GetField("Current", Static)!;
+        var system = rp.GetContent<ModSystem>().Single(s => s.Name == "EclipseRibbons");
+        var npc = new NPC();
+        npc.SetDefaults(rp.Find<ModNPC>("PantheonBoss").Type);
+        npc.active = true;
+        npc.ai[0] = 4;
+        npc.ai[1] = 425;
+        npc.ai[2] = Main.screenPosition.X + Main.screenWidth / 2;
+        npc.ai[3] = Main.screenPosition.Y + Main.screenHeight / 2;
+        var previous = scene.GetValue(null);
+        var saved = Main.projectile.Take(140).ToArray();
+        try {
+            scene.SetValue(null, npc.ModNPC);
+            for (int i = 0; i < saved.Length; i++) {
+                var shot = new Projectile();
+                shot.SetDefaults(rp.Find<ModProjectile>("EclipseBolt").Type);
+                shot.active = true;
+                shot.timeLeft = 260 - i;
+                shot.ai[0] = i * .72f;
+                shot.ai[1] = 12;
+                shot.Center = new Vector2(npc.ai[2], npc.ai[3]);
+                shot.ModProjectile.GetType().GetField("Origin", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(shot.ModProjectile, shot.Center);
+                if (i >= 42) shot.Center += shot.ai[0].ToRotationVector2() * (i - 42) * 12;
+                Main.projectile[i] = shot;
+            }
+            long bytes = 0;
+            for (int i = 0; i < 40; i++) {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                system.PostDrawTiles();
+                if (i >= 8) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Log($"Ribbons draw bytes for 32 frames at 140 bolts {bytes}");
+            if (bytes != 0) throw new Exception("Ribbons allocated in the warmed draw path");
+            var sceneType = scene.DeclaringType!;
+            if (sceneType.GetField("filterLoaded", Static)!.GetValue(null) is true) {
+                var blade = sceneType.GetField("blade", Static)!;
+                try {
+                    blade.SetValue(null, Main.projectile[45].ModProjectile);
+                    Filters.Scene["IEoRP:DimensionSlash"].GetShader().Apply();
+                    Log("DimensionSlash applied");
+                }
+                finally { blade.SetValue(null, null); }
+            }
+            void Render(string name)
+            {
+                Main.instance.GraphicsDevice.Clear(new Color(17, 15, 32));
+                var sky = SkyManager.Instance["IEoRP:StarGate"];
+                sky.Activate(npc.Center);
+                Main.spriteBatch.Begin();
+                try { sky.Draw(Main.spriteBatch, 0, float.MaxValue); }
+                finally {
+                    Main.spriteBatch.End();
+                    sky.Reset();
+                }
+                system.PostDrawTiles();
+                Main.instance.LoadNPC(npc.type);
+                Main.spriteBatch.Begin();
+                try {
+                    npc.ModNPC.PreDraw(Main.spriteBatch, Main.screenPosition, Color.White);
+                    foreach (var shot in Main.ActiveProjectiles) {
+                        if (shot.ModProjectile?.Mod != rp) continue;
+                        var color = Color.White;
+                        shot.ModProjectile.PreDraw(ref color);
+                    }
+                }
+                finally { Main.spriteBatch.End(); }
+                Capture(name);
+            }
+
+            var middle = new Vector2(npc.ai[2], npc.ai[3]);
+            npc.Center = middle + new Vector2(220, -168);
+            npc.dontTakeDamage = false;
+            for (int i = 0; i < saved.Length; i++)
+                Main.projectile[i].active = i >= 32 && i < 104;
+            Render("pantheon-ribbons");
+
+            void Place(int slot, string form, Vector2 start, float angle, float speed, int age)
+            {
+                var shot = Main.projectile[slot];
+                shot.active = true;
+                var mod = shot.ModProjectile;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var type = mod.GetType();
+                var shape = type.GetField("Shape", flags)!;
+                shape.SetValue(mod, Enum.Parse(shape.FieldType, form));
+                type.GetField("Origin", flags)!.SetValue(mod, start);
+                shot.ai[0] = angle;
+                shot.ai[1] = speed;
+                shot.timeLeft = 218 - age;
+                shot.Center = age <= 0 ? start : (Vector2)type.GetMethod("At", flags)!.Invoke(mod, [age])!;
+            }
+
+            foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
+            npc.ai[0] = 3;
+            npc.ai[1] = 345;
+            npc.Center = middle + new Vector2(0, -180);
+            Place(0, "Laser", middle + new Vector2(-505, -250), 1.08f, 1420, 3);
+            Place(1, "Laser", middle + new Vector2(505, -250), 2.06f, 1420, 3);
+            Place(2, "Slash", middle + new Vector2(-720, 245), -.26f, 1580, -19);
+            for (int i = 0; i < 7; i++)
+                Place(3 + i, "Portal", middle + new Vector2(-556, 78), (i - 3) * .17f, 14, -12);
+            Render("pantheon-lasers");
+            foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
+            npc.ai[0] = 5;
+            npc.ai[1] = 1112;
+            npc.dontTakeDamage = true;
+            for (int i = 0; i < 24; ++i)
+                Place(i, "Bolt", middle, i * MathHelper.TwoPi / 24, 17, 15);
+            Render("pantheon-nova");
+        }
+        finally {
+            Array.Copy(saved, Main.projectile, saved.Length);
+            scene.SetValue(null, previous);
+        }
+    }
+
+    // Use real ModNPC draw methods without running AI.
     private void DrawEncounters(Mod rp)
     {
         string[] names = ["PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor"];
         var device = Main.instance.GraphicsDevice;
         var view = device.Viewport;
-        int w = view.Width, h = view.Height;
+        const float scale = .56f;
+        float w = view.Width / scale, h = view.Height / scale;
         foreach (var name in new[] { "RuneRing", "Eye", "EclipseBolt" })
             rp.Assets.Request<Texture2D>("Assets/Boss/" + name, AssetRequestMode.ImmediateLoad);
+        CheckRibbons(rp);
         device.Clear(new Color(17, 15, 32));
-        Main.spriteBatch.Begin();
+        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+            DepthStencilState.None, RasterizerState.CullNone, null, Matrix.CreateScale(scale));
         try {
-            for (int i = 0; i < 7; i++) {
-                int index = Math.Max(0, i - 3);
+            for (int i = 0; i < 8; i++) {
+                int index = Math.Max(0, i - 4);
                 var npc = new NPC();
                 npc.SetDefaults(rp.Find<ModNPC>(names[index]).Type);
                 Main.instance.LoadNPC(npc.type);
-                int cols = i < 4 ? 4 : 3;
-                npc.Center = new Vector2((i % 4 + .5f) * w / cols, h * (i < 4 ? .27f : .7f));
-                npc.ai[0] = i < 4 ? i + 1 : 1;
+                npc.Center = new Vector2((i % 4 + .5f) * w / 4, h * (i < 4 ? .27f : .7f));
+                npc.ai[0] = i < 5 ? i + 1 : 1;
+                npc.ai[1] = 225 + i * 36;
+                npc.dontTakeDamage = i == 4;
                 npc.ModNPC.PreDraw(Main.spriteBatch, Vector2.Zero, Color.White);
-                Utils.DrawBorderString(Main.spriteBatch, npc.TypeName, npc.Center + new Vector2(0, i < 4 ? 125 : 83),
-                    Color.White, .85f, .5f);
+                Utils.DrawBorderString(Main.spriteBatch, npc.TypeName, npc.Center + new Vector2(0, i < 5 ? 125 : 83),
+                    Color.White, .85f / scale, .5f);
             }
             var bolt = new Projectile();
             bolt.SetDefaults(rp.Find<ModProjectile>("EclipseBolt").Type);
             bolt.Center = Main.screenPosition + new Vector2(w * .25f, h * .92f);
-            bolt.timeLeft = 207;
+            bolt.timeLeft = 242;
             bolt.ai[1] = w * .5f / 185;
             Color color = Color.White;
             bolt.ModProjectile.PreDraw(ref color);
