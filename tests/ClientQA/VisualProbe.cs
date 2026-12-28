@@ -379,6 +379,8 @@ public sealed class VisualProbe : ModSystem
         Color[] pixels = new Color[w * h];
         target.GetData(pixels);
         int rim = 0, upperArc = 0, lowerArc = 0, glare = 0;
+        long hot = 0, cold = 0;
+        int crimson = 0;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 float dx = (x + .5f - w * .5f) / h, dy = (y + .5f - h * .5f) / h;
@@ -386,7 +388,15 @@ public sealed class VisualProbe : ModSystem
                 var c = pixels[y * w + x];
                 if (r <= .313f * .313f && c != Color.Black)
                     throw new Exception($"Leaking horizon at {x},{y} {c}");
-                if (r >= .316f * .316f && r <= .322f * .322f && c.R > 195) rim++;
+                if (r >= .315f * .315f && r <= .320f * .320f && c.R > 195) rim++;
+                // Compare equal areas along the tilted disk, outside the photon ring.
+                if (Math.Abs(dx) is > .36f and < .69f && Math.Abs(dy + .14f * dx) < .065f) {
+                    if (dx < 0) hot += c.G;
+                    else {
+                        cold += c.G;
+                        if (c.R > 40 && c.R > 3 * c.G) crimson++;
+                    }
+                }
                 if (dx < -.10f && dx > -.32f && c.G > 55) {
                     if (dy < -.32f) upperArc++;
                     if (dy > .32f) lowerArc++;
@@ -397,6 +407,8 @@ public sealed class VisualProbe : ModSystem
         if (rim < h) throw new Exception("Photon ring missing or off centre");
         if (upperArc < h || lowerArc < h) throw new Exception("Missing lensed disk");
         if (glare > w * h / 500) throw new Exception("Excessive light in outer sky");
+        if (hot <= 3 * cold || crimson < h / 3)
+            throw new Exception("Missing colour shift across the disk");
         Log($"Opaque horizon {w}x{h}");
     }
 

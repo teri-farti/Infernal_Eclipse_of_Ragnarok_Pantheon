@@ -88,9 +88,11 @@ public sealed class BlackHoleModMenu : ModMenu
         BlackHoleRenderer.Composite(spriteBatch);
         drawColor = Color.White;
         logoRotation = 0;
-        logoScale = Math.Min(1, Math.Min(Main.screenWidth * .76f / Logo.Value.Width,
-            Main.screenHeight * .17f / Logo.Value.Height));
-        logoDrawCenter.Y = Math.Min(86, Main.screenHeight * .091f);
+        // Leave a clear gap between the title and the outermost light echo.
+        var logo = Logo.Value;
+        logoScale = Math.Min(1, Math.Min(Main.screenWidth * .76f / logo.Width,
+            Main.screenHeight * .16f / logo.Height));
+        logoDrawCenter = new Vector2(Main.screenWidth * .5f, MathF.Round(logo.Height * logoScale * .5f) + 4);
         return true;
     }
 }

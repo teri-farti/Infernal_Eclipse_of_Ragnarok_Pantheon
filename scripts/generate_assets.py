@@ -181,32 +181,66 @@ def ray_table():
         u = np.maximum(0, u+step*velocity)
         velocity += .5*step*u*(1.5*u-1)
         samples.append(u)
-    paths = np.array(samples, dtype=np.float32)
-    packed = np.rint(paths*65535).astype(np.uint16)
-    save(LIGHT / "Menu/LightPaths", glow(np.stack(
-        [packed >> 8, packed & 255, np.zeros_like(packed)], axis=2)))
-    return paths
+    # Bake both plane crossings at the same projected azimuth. The shader
+    # only needs one bilinear fetch and no inverse cosine or per-ray log.
+    paths = np.array(samples)
+    az = np.linspace(0, math.pi, 1025)[:, None]
+    row = np.arccos(.993365*np.cos(az)) * (512/math.tau)
+    j = row.astype(int)
+    columns = np.arange(len(b))
+    channels = []
+    for offset in (0, 256):
+        a = paths[j+offset, columns]
+        c = paths[j+offset+1, columns]
+        inv = np.maximum(.0625, a+(c-a)*(row-j))
+        s = np.clip(-np.log2(inv), 1.25, 4)
+        # Radix 255 with a nonzero low byte even in the PNG alpha channel.
+        code = np.rint((s-1.25)/2.75*65025).astype(np.int32)
+        channels.extend([code//255, 1+code%255])
+    table = np.stack(channels, axis=2).astype(np.uint8)
+    save(LIGHT / "Menu/LightPaths", Image.fromarray(table))
+    return table
 
 
 def filaments(s, a):
-    """Periodic around the disk. Stretch the eddies along each orbit."""
-    shear = a + s*2.7
-    curl = np.sin(s*26-3*a) + .55*np.cos(s*41+8*a)
-    p = s*78 + 1.65*np.sin(2*shear) + .48*curl
-    wave = .5+.5*np.cos(p+.76*np.sin(p*.37))
-    streak = (.5+.5*np.cos(s*25+1.6*np.cos(3*shear)))**4
-    fine = (.5+.5*np.sin(p*2.21+6*a+curl))**3
-    # Counterparts at two different angular velocities, plus a filtered
-    # radial mean for the strongly compressed image under the shadow.
-    core = .30+.28*wave+.34*streak
-    core *= .85+.15*np.sin(s*30+6*a+curl)
-    eddies = (.19+.14*fine+.085*np.sin(p*.6-9*a+curl)
-              + .072*np.cos(s*111+17*a+2*curl)+.048*np.cos(s*293+22*a))
-    return core, eddies, .52+.25*streak
+    """Tile in azimuth. Twist stretched cells along logarithmic spirals."""
+    rng = np.random.default_rng(94261)
+
+    def noise(x, y, radial, turns):
+        # The grid repeats at a whole turn, including after domain warps.
+        grid = rng.uniform(-1, 1, (turns, 256)).astype(np.float32)
+        x, y = x*radial, y*turns
+        i, j = np.floor(x).astype(np.int32), np.floor(y).astype(np.int32)
+        x, y = x-i.astype(np.float32), y-j.astype(np.float32)
+        x, y = x*x*(3-2*x), y*y*(3-2*y)
+        lo = grid[j%turns, i%256]*(1-x)+grid[j%turns, (i+1)%256]*x
+        hi = grid[(j+1)%turns, i%256]*(1-x)+grid[(j+1)%turns, (i+1)%256]*x
+        return lo+(hi-lo)*y
+
+    arm = a+.31*s
+    spiral = np.cos(math.tau*3*arm+1.3*noise(s, a, 5, 6))
+    cell = noise(s, arm, 9, 14)
+    twist = noise(s+.037*cell, arm, 15, 24)
+    # Opposing displacements fold the hot sheets back into cooler gaps.
+    x = s+.025*cell+.011*twist+.008*spiral
+    y = a-.033*twist+.012*noise(s, arm, 27, 38)
+    x += .007*noise(x, y, 42, 43)
+    # Narrow knots along hot magnetic filaments.
+    x += .0048*noise(x, y, 55, 87) + .002*noise(x, y, 92, 175)
+    y += .012*noise(x, y, 32, 54)
+    clumps = noise(x, y, 18, 19)
+    veins = noise(x, y, 51, 35)
+    threads = noise(x, y, 115, 64)
+    sparks = noise(x, y, 223, 123)
+    ridge = (1-abs(veins+.3*threads))**4
+    mean = .44+.071*spiral+.096*cell+.14*clumps
+    hot = np.clip(.55*clumps+.52*veins+.25*spiral+.18*threads, 0, 1)**2
+    fine = mean+.2*veins+.115*threads+.083*sparks+.20*(ridge-.35)+.37*hot
+    return np.clip(np.stack([fine, mean, hot], axis=2), 0, 1)
 
 
 def disk_sprite(paths):
-    """The battery path samples the same two images of the emitting sheet."""
+    """Bake the same two images, colour shift and photon echoes for battery mode."""
     def sat(t):
         return np.clip(t, 0, 1)
 
@@ -214,57 +248,77 @@ def disk_sprite(paths):
         t = sat(t)
         return t*t*(3-2*t)
 
-    rows, cols = (np.mgrid[:512, :1024].astype(np.float32)+.5)
-    flow = filaments(cols/256, rows*(math.tau/512))
-    save(LIGHT / "Menu/Plasma", glow(255*np.stack(flow, axis=2)))
+    rows, cols = (np.mgrid[:1024, :1024].astype(np.float32)+.5)
+    flow = filaments(1.25+2.75*cols/1024, rows/1024)
+    save(LIGHT / "Menu/Plasma", glow(255*flow))
 
     y, x = (np.mgrid[-360:360, -1024:1024].astype(np.float32)+.5)/720
     b = np.hypot(x, y)
     u, v = x*.990268-y*.139173, y*.990268+x*.139173
-    sx, sy = u, v/.115
-    norm = np.hypot(sx, sy)
-    az = np.arctan2(sx, sy)
-    phi = np.arccos(.993365*sy/norm)
+    az = np.arctan2(u, v/.115)/math.tau
     col = 1023*np.sqrt(sat((b-.315)/1.28))
-    i = np.minimum(col.astype(int), 1022)
-    dx = col-i.astype(np.float32)
+    row = abs(az)*2048
+    i = np.minimum(col.astype(np.int32), 1022)
+    j = np.minimum(row.astype(np.int32), 1023)
+    dx, dy = col-i.astype(np.float32), row-j.astype(np.float32)
 
-    def trace(angle):
-        row = angle*(512/math.tau)
-        j = np.minimum(row.astype(int), 511)
-        dy = row-j.astype(np.float32)
-        a = paths[j, i]*(1-dx)+paths[j, i+1]*dx
-        c = paths[j+1, i]*(1-dx)+paths[j+1, i+1]*dx
-        return 1/np.maximum(a*(1-dy)+c*dy, .04)
+    def trace(offset):
+        code = paths[..., offset].astype(np.float32)*255+paths[..., offset+1]-1
+        a = code[j, i]*(1-dx)+code[j, i+1]*dx
+        c = code[j+1, i]*(1-dx)+code[j+1, i+1]*dx
+        return (a*(1-dy)+c*dy)/65025
 
-    def sheet(r, side):
+    def sample_flow(s, a):
+        # Match LinearWrap at half texels, especially along the compressed
+        # underside where point sampling introduces broken, dotted streaks.
+        x, y = s*1024-.5, a*1024-.5
+        i = np.floor(x).astype(np.int32)
+        j = np.floor(y).astype(np.int32)
+        dx = (x-i.astype(np.float32))[..., None]
+        dy = (y-j.astype(np.float32))[..., None]
+        lo = flow[j%1024, i%1024]*(1-dx)+flow[j%1024, (i+1)%1024]*dx
+        hi = flow[(j+1)%1024, i%1024]*(1-dx)+flow[(j+1)%1024, (i+1)%1024]*dx
+        return lo*(1-dy)+hi*dy
+
+    def sheet(s, side):
+        r = np.exp2(1.25+2.75*s)
         envelope = smooth((r-2.65)/.64)*smooth((14-r)/7)
-        s = np.log2(r)
-        core, eddies, mean = filaments(s, az if side > 0 else az+math.pi)
         gy, gx = np.gradient(s)
-        detail = 1-smooth(((np.abs(gx)+np.abs(gy))*78-.7)/3.2)
-        flow = mean + detail*(core+eddies-mean)
-        beam = (1-.43*u/b)**1.62
-        return envelope * (3.4/r)**1.86 * beam * flow, envelope
+        detail = 1-smooth(((abs(gx)+abs(gy))*215-.62)/3.35)
+        tex = sample_flow(s, az+side)
+        density = tex[..., 1]+detail*(tex[..., 0]-tex[..., 1])
+        energy = (.11+1.66*density*density+.55*tex[..., 2]*detail)
+        return envelope * (3.4/r)**2 * energy, envelope
 
-    primary, cover = sheet(trace(phi), 1)
-    secondary, back = sheet(trace(phi+math.pi), -1)
-    heat = primary+.71*secondary*(1-cover)
-    # Light scattered just outside the bright limbs.
-    heat += .13/(1+(v*11)**2) * (1-.79*u/b)*smooth((1.37-b)/.89)
-    d = abs(b-.319)
-    beam = 1-.44*u/b
-    halo = .21/(1+(d*33)**2)+.35/(1+(d*139)**2)
-    rim = 1.60/(1+(d*670)**2)
-    heat += (halo+rim)*beam
-    # Keep the crest and the menu switcher legible against the far arcs.
-    heat *= 1-.73*smooth((abs(y)-.32)/.10)*(1-smooth((abs(x)-.21)/.4))
-    heat *= smooth((1.42-b)/.38)
-    heat[b <= .315] = 0
-    alpha = np.maximum.reduce([cover, back, sat((.34-b)*50)])*smooth((1.42-b)/.38)
-    rgb = 1-np.exp2(-np.stack([heat*3.08, heat**1.43*1.94, heat**1.85*1.15], axis=2))
+    primary, cover = sheet(trace(0), 0)
+    secondary, back = sheet(trace(2), .5)
+    side = u/b
+    beam = 1-.52*side
+    heat = (primary+.69*secondary*(1-cover))*beam*beam
+    d = b-.315
+    halo = .115/(1+(d*20)**2)+.22/(1+(d*101)**2)
+    scatter = .094/(1+(v*12)**2)*smooth((1.37-b)/.89)
+    heat += (halo+scatter)*beam
+    bounce = (.058/(1+((b-.433)*13)**2)
+              + .128/(1+(v*10)**2+((u+.50)*5.5)**2))
+    heat += bounce*beam*beam
+    heat *= 1-.83*smooth((abs(y)-.32)/.10)*(1-smooth((abs(x)-.21)/.4))
+    edge = smooth((1.42-b)/.38)
+    heat *= edge
+    cool = smooth((-side-.25)/.72)*smooth((heat-1.05)/1.75)*(1-.82*smooth((heat-2.85)/2.35))
+    red = smooth((side+.16)/1.12)
+    tone = np.stack([heat*2.83, heat**1.5*(1.68-1.42*red),
+                     heat*heat*(.79+.41*red)], axis=2)
+    rgb = 1-np.exp2(-tone)
+    rgb *= 1-cool[..., None]*[.17,.067,0]
+    rgb[..., 2] += cool*.15
+    rgb += (bounce*beam*beam*edge)[..., None]*[.022,.08,.23]
+    rim = 1.1*(1-smooth((abs(d-.00135)-.00046)/.00115))
+    rim += .58/(1+((d-.0049)*1300)**2)+.23/(1+((d-.0091)*920)**2)
+    rgb += rim[..., None]*[1,.92,.79]
+    rgb[b <= .315] = 0
+    alpha = np.maximum.reduce([cover, back, sat((.34-b)*50)])*edge
     alpha = np.maximum(alpha, rgb.max(axis=2))
-    # SpriteBatch uses BlendState.AlphaBlend (premultiplied colours).
     disk_image = glow(255*rgb)
     disk_image.putalpha(glow(255*alpha))
     save(LIGHT / "Menu/Horizon", disk_image)
