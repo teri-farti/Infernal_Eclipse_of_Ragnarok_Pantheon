@@ -71,6 +71,7 @@ def check_assets(files):
         if path.endswith("/BlackHoleRenderer.cs"):
             for name in re.findall(r'Texture\("(\w+)"\)', source):
                 required.add(f"mods/IEoL/Assets/Menu/{name}.png")
+        if path.endswith(("/BlackHoleRenderer.cs", "/EclipseScene.cs")):
             for name in re.findall(r'Shader\("(\w+)"\)', source):
                 required.update(f"mods/IEoL/Assets/Effects/{name}.{ext}" for ext in ("fx", "fxc"))
     require(required == media, f"Assets missing or wrong case: {sorted(required - media)}\n"

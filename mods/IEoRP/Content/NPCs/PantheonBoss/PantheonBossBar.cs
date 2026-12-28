@@ -33,7 +33,10 @@ public sealed class PantheonBossBar : ModBossBar
         ui.Label(percent, 362, 7, 75, Color.White, .78f, 1);
         ui.Fill(59, 33, 378, 10, Color.Black * .75f);
         ui.Fill(59, 33, (int)(378 * progress), 10, fight.Glow);
-        for (int i = 1; i < fight.Phases; i++) ui.Fill(58 + i * 378 / fight.Phases, 31, 3, 14, EclipsePanel.Ink);
+        for (int i = 1; i < fight.Phases; i++)
+            ui.Fill(58 + (int)(fight.Boundary(i) * 378), 31, 3, 14, EclipsePanel.Ink);
+        if (fight.Finale && fight.Clock < Encounter.Survival)
+            ui.Fill(59, 45, 378 * (Encounter.Survival - fight.Clock) / Encounter.Survival, 3, Color.White);
         return false;
     }
 }

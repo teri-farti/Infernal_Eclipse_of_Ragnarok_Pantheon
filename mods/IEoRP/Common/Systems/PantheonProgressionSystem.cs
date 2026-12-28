@@ -77,7 +77,10 @@ public sealed class PantheonProgressionSystem : ModSystem
         int slot = NPC.NewNPC(player.GetSource_ItemUse(item), (int)player.Center.X, (int)player.Center.Y - 350,
             BossTypes[tier], Target: player.whoAmI);
         if (slot >= Main.maxNPCs) return;
-        if (tier == 0) firstSummon = true;
+        if (tier == 0) {
+            ((Encounter)Main.npc[slot].ModNPC).Encore = firstSummon;
+            firstSummon = true;
+        }
         Main.npc[slot].netUpdate = true;
         Sync();
     }

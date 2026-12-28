@@ -172,6 +172,7 @@ public sealed class EncounterQA : Mod
                 player.dead = false;
                 player.statLife = 500;
                 player.Center = new Vector2(15000, 6000);
+                int count = 0, peak = 0;
                 foreach (var key in new[] { "PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor" }) {
                     var n = Main.npc[0];
                     n.SetDefaults(rp.Find<ModNPC>(key).Type);
@@ -185,10 +186,42 @@ public sealed class EncounterQA : Mod
                         CheckImmunity(oc);
                         File.AppendAllText(file, "Owner cooldown, ranged bypass and exception cleanup OK\n");
                     }
-                    int phases = key == "PantheonBoss" ? 4 : 3;
-                    for (int phase = 1; phase <= phases; phase++) {
-                        n.life = (int)(n.lifeMax * (1f - (phase - 1f) / phases)) - 1;
-                        for (int tick = 0; tick < 200; tick++) n.ModNPC.AI();
+                    float[] gates = key == "PantheonBoss" ? [1f, .75f, .50f, .25f, .05f] : [1f, 2f / 3, 1f / 3];
+                    for (int phase = 1; phase <= gates.Length; phase++) {
+                        n.life = (int)(n.lifeMax * gates[phase - 1]);
+                        int previous = count;
+                        for (int tick = 1; tick <= (phase == 5 ? 1200 : 540); tick++) {
+                            n.ModNPC.AI();
+                            n.position += n.velocity;
+                            if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
+                                throw new Exception("Survival time or shield mismatch " + tick);
+                            if (phase == 1 && key == "PantheonBoss" && tick == 120 && !n.dontTakeDamage)
+                                throw new Exception("Missing full introduction");
+                            int concurrent = 0;
+                            foreach (var bolt in Main.ActiveProjectiles) {
+                                if (bolt.ModProjectile?.Mod != rp) continue;
+                                concurrent++;
+                                if (bolt.timeLeft == 260) {
+                                    if (bolt.ModProjectile.CanDamage() != false) throw new Exception("Unsafe telegraph");
+                                    using var packet = new MemoryStream();
+                                    using var writer = new BinaryWriter(packet);
+                                    bolt.ModProjectile.SendExtraAI(writer);
+                                    int warning = packet.GetBuffer()[3];
+                                    if (warning < 40) throw new Exception("Insufficient notice");
+                                    bolt.timeLeft -= warning;
+                                    if (bolt.ModProjectile.CanDamage() == false) throw new Exception("Inactive attack");
+                                    packet.Position = 0;
+                                    bolt.ModProjectile.ReceiveExtraAI(new BinaryReader(packet));
+                                    if (bolt.timeLeft != 260 || bolt.ModProjectile.CanDamage() != false)
+                                        throw new Exception("Lost telegraph on reconnect");
+                                    count++;
+                                }
+                                bolt.ModProjectile.AI();
+                                bolt.timeLeft--;
+                            }
+                            peak = Math.Max(peak, concurrent);
+                        }
+                        if (count == previous) throw new Exception("No attacks in " + key + phase);
                         var state = ((int Phase, Rectangle Arena, int Timer, bool Transition))oc.Call("GetPhase", n);
                         if (n.ai[0] != phase || !float.IsFinite(n.velocity.LengthSquared()) || n.dontTakeDamage ||
                             state.Phase != phase || state.Arena.IsEmpty || state.Transition || state.Timer <= 0)
@@ -206,16 +239,9 @@ public sealed class EncounterQA : Mod
                 if (Math.Abs(preview.Raw - .42f) > .00001f || Math.Abs(preview.Applied - .28f) > .00001f)
                     throw new Exception($"Damage preview {preview}");
                 File.AppendAllText(file, $"Damage preview {preview.Raw:P0} -> {preview.Applied:P0}\n");
-                int count = 0;
-                foreach (var bolt in Main.ActiveProjectiles) {
-                    if (bolt.ModProjectile?.Mod != rp) continue;
-                    if (bolt.ModProjectile.CanDamage() != false) throw new Exception("Unsafe telegraph");
-                    bolt.timeLeft = 180;
-                    if (bolt.ModProjectile.CanDamage() == false) throw new Exception("Inactive attack");
-                    count++;
-                    bolt.active = false;
-                }
-                if (count == 0) throw new Exception("No projectiles");
+                if (peak >= 300 || Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
+                    throw new Exception("Excessive concurrency or stale projectiles " + peak);
+                File.AppendAllText(file, $"Peak projectiles {peak}\n");
                 player.active = false;
                 CheckSnapshots(oc);
                 File.AppendAllText(Path.Combine(Main.SavePath, "IEoOC_Diagnostics.log"),

@@ -1,17 +1,30 @@
 namespace IEoRP.Content.NPCs;
 
+internal enum Form : byte { Bolt, Orbit, Portal, Wall, Laser, Slash }
+
 public sealed class EclipseBolt : ModProjectile
 {
-    private const int Lifetime = 220;
-    private const int Warning = 35;
+    internal Form Shape;
+    internal int Trial;
+    private int phase;
+    internal int Warning = 42;
+    internal Vector2 Origin;
     private bool announced;
+    private const int Lifetime = 260;
+    internal int Age => Lifetime - Projectile.timeLeft - Warning;
+    internal bool Beam => Shape >= Form.Wall;
+    internal int Duration => Shape switch { Form.Wall => 40, Form.Slash => 12, Form.Laser => 18, _ => 174 };
+    internal float Width => Shape switch { Form.Wall => 16, Form.Slash => 25, Form.Laser => 38, _ => 14 };
+    internal Vector2 Direction => Projectile.ai[0].ToRotationVector2();
+    internal Vector2 Tip => Origin + Direction * Projectile.ai[1];
+    internal const int Warp = 22;
     public override string Texture => "IEoRP/Assets/Boss/EclipseBolt";
 
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1960;
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 2800;
 
     public override void SetDefaults()
     {
-        Projectile.width = Projectile.height = 16;
+        Projectile.width = Projectile.height = 14;
         Projectile.hostile = true;
         Projectile.timeLeft = Lifetime;
         Projectile.penetrate = -1;
@@ -19,26 +32,76 @@ public sealed class EclipseBolt : ModProjectile
         Projectile.ignoreWater = true;
         Projectile.netImportant = true;
         Projectile.aiStyle = -1;
+        CooldownSlot = ImmunityCooldownID.Bosses;
     }
 
-    public override void SendExtraAI(BinaryWriter writer) => writer.Write((ushort)Projectile.timeLeft);
-    public override void ReceiveExtraAI(BinaryReader reader) => Projectile.timeLeft = reader.ReadUInt16();
-    public override bool? CanDamage() => Projectile.timeLeft > Lifetime - Warning ? false : null;
+    internal void Arm(Form form, int warning, int trial, int stage)
+    {
+        Origin = Projectile.Center;
+        Shape = form;
+        Warning = warning;
+        Trial = trial;
+        phase = stage;
+    }
+
+    public override bool ShouldUpdatePosition() => false;
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write((ushort)Projectile.timeLeft);
+        writer.Write((byte)Shape);
+        writer.Write((byte)Warning);
+        writer.Write((byte)Trial);
+        writer.Write((byte)phase);
+        writer.Write(Origin.X);
+        writer.Write(Origin.Y);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        Projectile.timeLeft = reader.ReadUInt16();
+        Shape = (Form)reader.ReadByte();
+        Warning = reader.ReadByte();
+        Trial = reader.ReadByte();
+        phase = reader.ReadByte();
+        Origin = new(reader.ReadSingle(), reader.ReadSingle());
+    }
+
+    // One parametric path drives both the forecast and the live hitbox, even after a late join.
+    internal Vector2 At(int tick)
+    {
+        Vector2 dir = Direction;
+        float speed = Projectile.ai[1];
+        if (Shape == Form.Orbit) dir = dir.RotatedBy(.009f * Math.Min(tick, 100));
+        if (Shape == Form.Portal && tick >= Warp)
+            return Origin + dir * (speed * tick + 226);
+        return Origin + dir * (speed * tick);
+    }
+
+    public override bool? CanDamage() => Age < 0 || Age >= Duration ? false : null;
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+    {
+        if (!Beam) return null;
+        float distance = 0;
+        return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
+            Origin, Tip, Width, ref distance);
+    }
 
     public override void AI()
     {
         int owner = (int)Projectile.ai[2] - 1;
-        if (Main.netMode != NetmodeID.MultiplayerClient && ((uint)owner >= Main.maxNPCs ||
-            !Main.npc[owner].active || Main.npc[owner].ModNPC is not Encounter)) { Projectile.Kill(); return; }
-        if (!Main.dedServ && !announced && Projectile.timeLeft > Lifetime - Warning &&
-            (uint)owner < Main.maxNPCs && Main.npc[owner] is { active: true, ModNPC: Encounter encounter }) {
-            announced = true;
-            encounter.WarnVolley();
+        if ((uint)owner >= Main.maxNPCs || Main.npc[owner] is not { active: true, ModNPC: Encounter fight }
+            || fight.Phase != phase || fight.Trial != Trial || Age >= Duration) {
+            if (Main.netMode != NetmodeID.MultiplayerClient || Age >= Duration) Projectile.Kill();
+            return;
         }
-        if (Projectile.timeLeft <= Lifetime - Warning)
-            Projectile.velocity = Projectile.ai[0].ToRotationVector2() * Projectile.ai[1];
+        if (!Main.dedServ && !announced && Age < 0) {
+            announced = true;
+            fight.WarnVolley();
+        }
+        if (!Beam && Age >= 0) Projectile.Center = At(Age);
     }
-
 
     internal static void Guide(Vector2 center, float direction, float length, float thickness)
     {
@@ -54,9 +117,10 @@ public sealed class EclipseBolt : ModProjectile
     {
         if (Main.dedServ) return false;
         var center = Projectile.Center - Main.screenPosition;
-        if (CanDamage() == false)
-            Guide(center, Projectile.ai[0], Math.Min(1900, Projectile.ai[1] * (Lifetime - Warning)),
-                1 + (Lifetime - Projectile.timeLeft) / (float)Warning);
+        if (EclipseScene.Current == null && (Beam || Age < 0))
+            Guide(center, Projectile.ai[0], Beam ? Projectile.ai[1] : Projectile.ai[1] * 66,
+                Beam && Age >= 0 ? Width : 1);
+        if (Beam) return false;
         var tex = TextureAssets.Projectile[Type].Value;
         Main.spriteBatch.Draw(tex, center, null, Color.White, Projectile.ai[0], tex.Size() / 2, 1, SpriteEffects.None, 0);
         return false;
