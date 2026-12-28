@@ -60,6 +60,9 @@ foreach (var name in names.Order()) {
                     io.Add(m.Name == "Write" ? m.Parameters[0].ParameterType.Name : m.Name);
                 if (m.Name == "Call" && m.DeclaringType.Name == "Mod" ||
                     m.Name == ".ctor" && m.DeclaringType.Name is "PassLegacy" or "GenPass") record = true;
+                // This main-thread callback can execute during a different mod's load.
+                if (owner == "Redemption" && method.Name.StartsWith("<Load>b__", StringComparison.Ordinal) &&
+                    m.Name == "PremultiplyTexture") record = true;
             }
             if (record) calls.WriteLine($"{owner}\t{method.FullName}\t{string.Join('|', literals)}");
             if (ai) extra.WriteLine($"{owner}\t{t.FullName}\t{method.Name}\t{string.Join(',',io)}");

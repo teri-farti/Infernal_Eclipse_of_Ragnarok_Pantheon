@@ -85,9 +85,16 @@ def asset_batches():
 
 
 def verify_assets(name, batch, archive_id, entries):
-    pin, requests = batch
-    if pin != archive_id:
+    pin, requests = batch or (None, {})
+    if batch and pin != archive_id:
         raise ValueError(f"{name}: prefetch disabled for the new archive, review the asset list")
+    # Luminance's ShaderManager.LoadShaders enumerates its own archive as well
+    # as its consumers. Check coverage even when an entire batch is missing.
+    for path in entries:
+        if ("AutoloadedEffects/Shaders" in path or "AutoloadedEffects/Filters" in path) and (
+                "Compiler/" not in path and path.endswith((".fxc", ".xnb"))):
+            if requests.get(path[:-4]) != "Effect":
+                raise ValueError(f"{name}: missing autoloaded effect in prefetch list: {path}")
     extensions = {"Texture2D": ("png", "rawimg", "xnb"), "Effect": ("fxc", "xnb"),
                   "DynamicSpriteFont": ("xnb",), "SoundEffect": ("wav", "ogg", "mp3", "xnb")}
     for asset, kind in requests.items():
@@ -114,8 +121,7 @@ def inspect(path, dll_dir=None, batch=None):
         base = stream.tell()
         if base + offset != os.fstat(stream.fileno()).st_size:
             raise ValueError(f"{name}: invalid archive entry sizes")
-        if batch:
-            verify_assets(name, batch, archive_id, entries)
+        verify_assets(name, batch, archive_id, entries)
 
         def extract(key):
             offset, size, stored = entries[key]
@@ -179,10 +185,19 @@ def analyze(out):
     # metadata proves that the target recognizes the token, not its argument types.
     commands = {"BossChecklist": "LogBoss", "Fargowiltas": "AddStat"}
     accepted = {owner: set() for owner in commands}
+    redemption_textures = set()
     for row in rows("hooks"):
         owner, method = row[:2]
         if owner in commands and method.endswith("::Call(System.Object[])"):
             accepted[owner].update("\t".join(row[2:]).split("|"))
+        if owner == "Redemption" and "::<Load>b__" in method:
+            redemption_textures.update(path.removeprefix("Redemption/") for path in row[2].split("|")
+                                       if path.startswith("Redemption/"))
+    requests = asset_batches().get("Redemption", (None, {}))[1]
+    missing = sorted(path for path in redemption_textures if requests.get(path) != "Texture2D")
+    if not redemption_textures or missing:
+        raise SystemExit(f"Review Redemption.Load texture prefetch, missing: {missing or 'callback not found'}")
+    result["redemptionLoadTextures"] = sorted(redemption_textures)
     result["modCalls"] = [
         dict(owner=owner, command=command, resolved=command in accepted[owner])
         for owner, command in commands.items()

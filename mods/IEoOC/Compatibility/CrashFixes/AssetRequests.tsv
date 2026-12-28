@@ -342,6 +342,10 @@ Texture2D	Assets/	placeholder	placeholder2	placeholder3	Light	GearWheel	EmptyGea
 Effect	Effects/	GearProgress	SoftPanel	VectorStroke
 @Lights/D44EAC7A9C8FF707726C2DF0157345A4C3649AC5
 Effect	Effects/	Light	Shadow	Bloom1	DualBlur
+@Luminance/AA4CE9108E69C5D6C4A16809E01440CBDA1734F3
+Effect	Assets/AutoloadedEffects/Shaders/Examples/	ExamplePrimShader
+Effect	Assets/AutoloadedEffects/Shaders/OverlayModifiers/	MetaballEdgeShader	PixelationShader
+Effect	Assets/AutoloadedEffects/Shaders/Primitives/	QuadRenderer	StandardPrimitiveShader
 @MagicStorage/E384448F153C8FA655023410D43FD6FB0CF48F39
 Texture2D	Assets/	Resize	RecipeHistory	FilterMisc
 @NoxusBoss/D831FD63042672CBCAA5541434F4DEB2451C9127
@@ -487,6 +491,11 @@ Texture2D	Items/Weapons/PreHM/Ranged/	DragonSlayersBow_Glow	LunarShot_Glow
 Texture2D	Items/Weapons/PreHM/Summon/	GaucheStaff_Glow	MagmaStaff_Glow	MoonflareStaff_Glow
 Texture2D	Textures/Bestiary/	TeochromeIcon
 Texture2D	NPCs/Bosses/Fool/	FoolBoss_Head_Boss2
+Texture2D	Textures/	WhiteGlow	WhiteFlare	WhiteOrb	TransitionTex	StaticBall	Shockwave2	SpiritPortalTex	HolyGlow	HolyGlow2	HolyGlow3	BigFlare	magic_01	magic_04	SlotGlow	GlassCrack	UkkoBarrier_Fog
+Texture2D	Dusts/	GlowDust
+Texture2D	NPCs/Bosses/Gigapora/	Gigapora_ThrusterBlue	Gigapora_ThrusterOrange
+Texture2D	Backgrounds/	PurityWastelandBG3	WastelandCrimsonBG3	WastelandCorruptionBG3	RuinedKingdomSurfaceMid_Menu	RuinedKingdomSurfaceFar	SpaceBG1	EpidotraPlanet	EpidotraPlanet_Brighter	SoullessCavernsBG1
+Texture2D	Backgrounds/Skies/	UkkoClouds	UkkoSkyBeam	UkkoSkyBolt	UkkoSkyFlash	SkyTex	SkyTex2	SkyTex3	WastelandCorruptSkyTex	WastelandCrimsonSkyTex	RuinedKingdomBeam
 @SOTS/64398876854DD10F6524E21499D14FAA06AF1D2C
 Texture2D	TrailTextures/	Trail_4
 Texture2D	Assets/	WaterParticle	WaterParticleOutline

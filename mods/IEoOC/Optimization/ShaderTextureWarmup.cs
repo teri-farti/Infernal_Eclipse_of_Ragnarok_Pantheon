@@ -40,13 +40,18 @@ internal static class ShaderTextureWarmup
         if (!Main.gameMenu || Environment.TickCount64 - started > 60000 ||
             Main.instance?.GraphicsDevice is not { IsDisposed: false } device ||
             OptimizationConfig.Current?.Warmup != true) { Stop(); return; }
+        // PostSetupContent also runs on a cancelled load. Only the title menu
+        // can start consuming this queue. A reload can dispose dependencies
+        // before IEoOC.Unload gets a chance to detach OnPostDraw.
+        if (Main.menuMode != 0) return;
         Pending.RemoveAll(loaded => loaded());
         long at = Stopwatch.GetTimestamp();
         for (int i = 0; i < 4 && Pending.Count < 16 && Work.TryDequeue(out var job); i++) {
             try {
+                if (job.Mod.Assets is not { IsDisposed: false } assets) { Stop(); return; }
                 current = job.Mod.Name;
-                if (job.Shader) Track(job.Mod.Assets.Request<Effect>(job.Name, AssetRequestMode.AsyncLoad));
-                else Track(job.Mod.Assets.Request<Texture2D>(job.Name, AssetRequestMode.AsyncLoad));
+                if (job.Shader) Track(assets.Request<Effect>(job.Name, AssetRequestMode.AsyncLoad));
+                else Track(assets.Request<Texture2D>(job.Name, AssetRequestMode.AsyncLoad));
             }
             catch (Exception ex) { DiagnosticsLogger.Write("Warmup " + job.Name + ": " + ex.Message); }
             if (Stopwatch.GetElapsedTime(at).TotalMilliseconds >= OptimizationConfig.Current.WarmupMs) break;

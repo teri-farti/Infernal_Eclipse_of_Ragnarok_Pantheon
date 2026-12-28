@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from inspect_workshop_88 import log_summary, pass_order
+from inspect_workshop_88 import log_summary, pass_order, verify_assets
 
 
 class InspectorTests(unittest.TestCase):
@@ -33,6 +33,16 @@ class InspectorTests(unittest.TestCase):
                              "PatchId=Example disabled: changed target\nquarantineUntil=123\n")
         self.assertEqual(counts, {"WARN": 1, "ERROR": 1, "FATAL": 1, "extraAI": 1,
                                   "disabledPatch": 1, "packetFault": 1})
+
+    def test_shader_coverage(self):
+        shader = "Assets/AutoloadedEffects/Shaders/Example"
+        screen = "Assets/AutoloadedEffects/Filters/Screen"
+        entries = [shader + ".xnb", screen + ".fxc", shader + ".fx",
+                   "Compiler/AutoloadedEffects/Shaders/Tool.xnb"]
+        for batch in (None, ("pin", {shader: "Effect"}), ("pin", {shader: "Texture2D", screen: "Effect"})):
+            with self.assertRaisesRegex(ValueError, "missing autoloaded effect"):
+                verify_assets("Luminance", batch, "pin", entries)
+        verify_assets("Luminance", ("pin", {shader: "Effect", screen: "Effect"}), "pin", entries)
 
     def test_generation(self):
         zones = "dungeon temple altar sanctuary pyramid planetarium blossom garden gathic abyss sunken crag homeward depths archmage"

@@ -119,7 +119,7 @@ Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run 
 ### Optimization & Frame Smoothness (`IEoOC`)
 - **Built-In Per-Mod Mini-Profiler (`/ieooc perf`):** Corner HUD overlay displaying the top-5 mods by frame time (`Update` / `Draw`) and active projectile counts to pinpoint lag sources instantly.
 - **Dynamic Combat Visual Noise Budget:** When dozens of projectiles fill the screen, `IEoOC` dims allied attack opacity and particles while keeping enemy telegraphs razor-sharp.
-- **Lazy Shader & Texture Warmup:** Requests Luminance and boss effects in batches and shows progress on the loading screen.
+- **Lazy Shader & Texture Warmup** requests Luminance and boss effects in batches from the main menu. The queue stops when a world opens or a mod releases its assets.
 - **Projectile & Dust Object Pooling:** Reuses high-frequency allocations across prolonged boss phases to reduce .NET GC pauses.
 
 ### Bugfixes, World Protection & Balance (`IEoOC`)
