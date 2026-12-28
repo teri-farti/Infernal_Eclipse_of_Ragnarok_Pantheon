@@ -20,8 +20,16 @@ public sealed class BlackHoleModMenu : ModMenu
         get {
             string title = Language.GetTextValue("Mods.IEoL.Menu");
             string theme = Language.GetTextValue("Mods.IEoL.BlackHoleTheme");
-            // MenuLoader centres the entire label beside the version switcher.
-            return Main.screenWidth < 1560 ? theme + "\n" + title : $"{title} ({theme})";
+            if (Main.dedServ || !Main.gameMenu || Terraria.GameContent.FontAssets.MouseText?.IsLoaded != true) return title;
+            var font = Terraria.GameContent.FontAssets.MouseText.Value;
+            float right = 18 + font.MeasureString(Language.GetTextValue("tModLoader.SwitchVersionInfoButton")).X * 1.2f;
+            float room = Main.screenWidth - 2 * right;
+            // Keep the canonical title intact above the version and news rows
+            // when a resource pack supplies a wider font.
+            if (font.MeasureString(title).X > room) return theme + "\n" + title + (font.LineSpacing < 26 ? "\n\n\n" : "\n\n");
+            string caption = $"{title} ({theme})";
+            float label = font.MeasureString(Language.GetTextValue("tModLoader.ModMenuSwap") + ": ").X;
+            return font.MeasureString(caption).X + label > room ? theme + "\n" + title : caption;
         }
     }
     public override int Music {
@@ -80,8 +88,9 @@ public sealed class BlackHoleModMenu : ModMenu
         BlackHoleRenderer.Composite(spriteBatch);
         drawColor = Color.White;
         logoRotation = 0;
-        logoScale = Math.Min(1, Main.screenWidth * .76f / Logo.Value.Width);
-        logoDrawCenter.Y = 86;
+        logoScale = Math.Min(1, Math.Min(Main.screenWidth * .76f / Logo.Value.Width,
+            Main.screenHeight * .17f / Logo.Value.Height));
+        logoDrawCenter.Y = Math.Min(86, Main.screenHeight * .091f);
         return true;
     }
 }

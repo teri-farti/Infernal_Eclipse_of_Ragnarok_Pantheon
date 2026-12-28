@@ -164,35 +164,119 @@ def stars(im, count, bright=False):
             d.point((x, y), RNG.choice(["#53516f", "#34304e", "#624456"]))
 
 
+def ray_table():
+    """Schwarzschild null orbits. u is Schwarzschild radius / distance.
+    Start at the observer at infinity, with impact parameter b in units of
+    viewport height. Resolve the steep deflection near the critical orbit
+    with quadratic spacing. No numerical integration in the render loop.
+    """
+    b = .315 + 1.28*np.linspace(0, 1, 1024)**2
+    u = np.zeros_like(b)
+    velocity = (.315 * 2 / math.sqrt(27)) / b
+    step = math.tau/512
+    samples = [u.copy()]
+    for _ in range(512):
+        # Velocity Verlet for u'' + u = 3u^2/2. Stop when the ray escapes.
+        velocity += .5*step*u*(1.5*u-1)
+        u = np.maximum(0, u+step*velocity)
+        velocity += .5*step*u*(1.5*u-1)
+        samples.append(u)
+    paths = np.array(samples, dtype=np.float32)
+    packed = np.rint(paths*65535).astype(np.uint16)
+    save(LIGHT / "Menu/LightPaths", glow(np.stack(
+        [packed >> 8, packed & 255, np.zeros_like(packed)], axis=2)))
+    return paths
+
+
+def filaments(s, a):
+    """Periodic around the disk. Stretch the eddies along each orbit."""
+    shear = a + s*2.7
+    curl = np.sin(s*26-3*a) + .55*np.cos(s*41+8*a)
+    p = s*78 + 1.65*np.sin(2*shear) + .48*curl
+    wave = .5+.5*np.cos(p+.76*np.sin(p*.37))
+    streak = (.5+.5*np.cos(s*25+1.6*np.cos(3*shear)))**4
+    fine = (.5+.5*np.sin(p*2.21+6*a+curl))**3
+    # Counterparts at two different angular velocities, plus a filtered
+    # radial mean for the strongly compressed image under the shadow.
+    core = .30+.28*wave+.34*streak
+    core *= .85+.15*np.sin(s*30+6*a+curl)
+    eddies = (.19+.14*fine+.085*np.sin(p*.6-9*a+curl)
+              + .072*np.cos(s*111+17*a+2*curl)+.048*np.cos(s*293+22*a))
+    return core, eddies, .52+.25*streak
+
+
+def disk_sprite(paths):
+    """The battery path samples the same two images of the emitting sheet."""
+    def sat(t):
+        return np.clip(t, 0, 1)
+
+    def smooth(t):
+        t = sat(t)
+        return t*t*(3-2*t)
+
+    rows, cols = (np.mgrid[:512, :1024].astype(np.float32)+.5)
+    flow = filaments(cols/256, rows*(math.tau/512))
+    save(LIGHT / "Menu/Plasma", glow(255*np.stack(flow, axis=2)))
+
+    y, x = (np.mgrid[-360:360, -1024:1024].astype(np.float32)+.5)/720
+    b = np.hypot(x, y)
+    u, v = x*.990268-y*.139173, y*.990268+x*.139173
+    sx, sy = u, v/.115
+    norm = np.hypot(sx, sy)
+    az = np.arctan2(sx, sy)
+    phi = np.arccos(.993365*sy/norm)
+    col = 1023*np.sqrt(sat((b-.315)/1.28))
+    i = np.minimum(col.astype(int), 1022)
+    dx = col-i.astype(np.float32)
+
+    def trace(angle):
+        row = angle*(512/math.tau)
+        j = np.minimum(row.astype(int), 511)
+        dy = row-j.astype(np.float32)
+        a = paths[j, i]*(1-dx)+paths[j, i+1]*dx
+        c = paths[j+1, i]*(1-dx)+paths[j+1, i+1]*dx
+        return 1/np.maximum(a*(1-dy)+c*dy, .04)
+
+    def sheet(r, side):
+        envelope = smooth((r-2.65)/.64)*smooth((14-r)/7)
+        s = np.log2(r)
+        core, eddies, mean = filaments(s, az if side > 0 else az+math.pi)
+        gy, gx = np.gradient(s)
+        detail = 1-smooth(((np.abs(gx)+np.abs(gy))*78-.7)/3.2)
+        flow = mean + detail*(core+eddies-mean)
+        beam = (1-.43*u/b)**1.62
+        return envelope * (3.4/r)**1.86 * beam * flow, envelope
+
+    primary, cover = sheet(trace(phi), 1)
+    secondary, back = sheet(trace(phi+math.pi), -1)
+    heat = primary+.71*secondary*(1-cover)
+    # Light scattered just outside the bright limbs.
+    heat += .13/(1+(v*11)**2) * (1-.79*u/b)*smooth((1.37-b)/.89)
+    d = abs(b-.319)
+    beam = 1-.44*u/b
+    halo = .21/(1+(d*33)**2)+.35/(1+(d*139)**2)
+    rim = 1.60/(1+(d*670)**2)
+    heat += (halo+rim)*beam
+    # Keep the crest and the menu switcher legible against the far arcs.
+    heat *= 1-.73*smooth((abs(y)-.32)/.10)*(1-smooth((abs(x)-.21)/.4))
+    heat *= smooth((1.42-b)/.38)
+    heat[b <= .315] = 0
+    alpha = np.maximum.reduce([cover, back, sat((.34-b)*50)])*smooth((1.42-b)/.38)
+    rgb = 1-np.exp2(-np.stack([heat*3.08, heat**1.43*1.94, heat**1.85*1.15], axis=2))
+    alpha = np.maximum(alpha, rgb.max(axis=2))
+    # SpriteBatch uses BlendState.AlphaBlend (premultiplied colours).
+    disk_image = glow(255*rgb)
+    disk_image.putalpha(glow(255*alpha))
+    save(LIGHT / "Menu/Horizon", disk_image)
+
+
 def space():
     for name, w, h, count in (("Starfield", 1280, 720, 2950), ("Stardust", 960, 540, 139)):
         sky, _ = canvas(w, h)
         stars(sky, count, name == "Stardust")
         save(LIGHT / "Menu" / name, sky)
 
-    # SpriteBatch version of the lens in units of viewport height. Sample
-    # texel centres, including the half pixel on each side of the origin.
-    y, x = (np.mgrid[-270:270, -540:540] + .5) / 720
-    u, v = x*.984808-y*.173648, y*.984808+x*.173648
-    radius = np.hypot(x, y)
-    r = np.hypot(u, 7.4*v)
-    edge = np.clip((.71-r)/.43, 0, 1)
-    belt = edge*edge*(3-2*edge)*np.clip((r-.156)/.039, 0, 1)
-    line = r*114
-    flow = .27 + .35*(.5+.5*np.cos(line)) + .28*(.5+.5*np.cos(line*1.73))**2
-    arc = np.hypot(u*.75, v)
-    back = np.clip(1-abs(arc-.193)*29, 0, 1)*np.clip(abs(v)*8, 0, 1)
-    heat = belt*(.94-.28*u/r)*(flow+.55*np.clip((.36-r)/.18, 0, 1))
-    heat += back**2*np.where(v < 0, .79, .35)*(.75+.25*np.sin(arc*535))
-    d = abs(radius-.161)
-    heat += .23*np.clip(1-13*d, 0, 1)**3 + 1.05*np.clip((.0031-d)/.0023, 0, 1)
-    heat[radius <= .156] = 0
-    alpha = np.clip(np.maximum.reduce([belt*3, back*2, (.176-radius)/.015]), 0, 1)
-    rgb = np.stack([1.58*heat, heat*(.46+.38*heat), heat*(.135+.32*heat**2)], axis=2)
-    alpha = np.maximum(alpha, np.clip(rgb.max(axis=2), 0, 1))
-    disk_image = glow(255*rgb/np.maximum(alpha[..., None], .001))
-    disk_image.putalpha(glow(255*alpha))
-    save(LIGHT / "Menu/Horizon", disk_image)
+    disk_sprite(ray_table())
     logo(LIGHT, "OF RAGNAROK PANTHEON", TIDE)
 
 

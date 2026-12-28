@@ -378,18 +378,25 @@ public sealed class VisualProbe : ModSystem
         int w = target.Width, h = target.Height;
         Color[] pixels = new Color[w * h];
         target.GetData(pixels);
-        int rim = 0;
+        int rim = 0, upperArc = 0, lowerArc = 0, glare = 0;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 float dx = (x + .5f - w * .5f) / h, dy = (y + .5f - h * .5f) / h;
                 float r = dx * dx + dy * dy;
                 var c = pixels[y * w + x];
-                if (r <= .154f * .154f && c != Color.Black)
+                if (r <= .313f * .313f && c != Color.Black)
                     throw new Exception($"Leaking horizon at {x},{y} {c}");
-                if (r >= .158f * .158f && r <= .164f * .164f && c.R > 195) rim++;
+                if (r >= .316f * .316f && r <= .322f * .322f && c.R > 195) rim++;
+                if (dx < -.10f && dx > -.32f && c.G > 55) {
+                    if (dy < -.32f) upperArc++;
+                    if (dy > .32f) lowerArc++;
+                }
+                if (Math.Abs(dx) > .62f && Math.Abs(dy) > .39f && c.R > 180) glare++;
             }
         }
         if (rim < h) throw new Exception("Photon ring missing or off centre");
+        if (upperArc < h || lowerArc < h) throw new Exception("Missing lensed disk");
+        if (glare > w * h / 500) throw new Exception("Excessive light in outer sky");
         Log($"Opaque horizon {w}x{h}");
     }
 

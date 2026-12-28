@@ -12,7 +12,19 @@ public sealed class MenuConfig : Terraria.ModLoader.Config.ModConfig
 public sealed class PantheonModMenu : ModMenu
 {
     public override bool IsAvailable => !Main.dedServ && (!ModLoader.HasMod("IEoL") || CrossModRefs.Engine.Call("SafeBoot") is true);
-    public override string DisplayName => (Main.screenWidth < 1560 ? "\n" : "") + CrossModRefs.Text("Menu");
+    public override string DisplayName {
+        get {
+            string title = CrossModRefs.Text("Menu");
+            if (Main.dedServ || !Main.gameMenu || Terraria.GameContent.FontAssets.MouseText?.IsLoaded != true) return title;
+            var font = FontAssets.MouseText.Value;
+            float right = 18 + font.MeasureString(Language.GetTextValue("tModLoader.SwitchVersionInfoButton")).X * 1.2f;
+            float room = Main.screenWidth - 2 * right;
+            float width = font.MeasureString(title).X;
+            if (width > room) return "\n" + title + (font.LineSpacing < 26 ? "\n\n\n" : "\n\n");
+            float label = font.MeasureString(Language.GetTextValue("tModLoader.ModMenuSwap") + ": ").X;
+            return width + label > room ? "\n" + title : title;
+        }
+    }
     public override int Music => PantheonAudio.Slot(PantheonAudio.Menu, base.Music);
     private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
     private static string? SavedTheme => typeof(MenuLoader).GetField("LastSelectedModMenu", Flags)?.GetValue(null) as string;

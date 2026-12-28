@@ -49,6 +49,10 @@ internal static class BlackHoleRenderer
         var rasterizer = device.RasterizerState;
         var sampler = device.SamplerStates[0];
         var texture = device.Textures[0];
+        var pathSampler = device.SamplerStates[1];
+        var pathTexture = device.Textures[1];
+        var flowSampler = device.SamplerStates[2];
+        var flowTexture = device.Textures[2];
         ready = false;
         try {
             batch ??= new SpriteBatch(device);
@@ -63,8 +67,12 @@ internal static class BlackHoleRenderer
                 device.SetRenderTarget(output);
                 Effect lens = Shader("BlackHoleLensing");
                 lens.Parameters["aspect"].SetValue(w / (float)h);
-                lens.Parameters["pixelSteps"].SetValue(ModContent.GetInstance<VisualConfig>().PixelBands ? 24f : 0f);
-                lens.Parameters["orbit"].SetValue(new Vector2((float)Math.Cos(t * .74), (float)Math.Sin(t * .74)));
+                lens.Parameters["pixelSteps"].SetValue(ModContent.GetInstance<VisualConfig>().PixelBands ? 64f : 0f);
+                lens.Parameters["orbit"].SetValue(new Vector2((float)(t * .025 % 1), (float)(t * .044 % 1)));
+                device.Textures[1] = Texture("LightPaths");
+                device.SamplerStates[1] = SamplerState.LinearClamp;
+                device.Textures[2] = Texture("Plasma");
+                device.SamplerStates[2] = SamplerState.LinearWrap;
                 batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp,
                     DepthStencilState.None, RasterizerState.CullNone, lens);
                 try { batch.Draw(scene!, output.Bounds, Color.White); }
@@ -85,6 +93,10 @@ internal static class BlackHoleRenderer
             device.RasterizerState = rasterizer;
             device.SamplerStates[0] = sampler;
             device.Textures[0] = texture;
+            device.SamplerStates[1] = pathSampler;
+            device.Textures[1] = pathTexture;
+            device.SamplerStates[2] = flowSampler;
+            device.Textures[2] = flowTexture;
             if (!ready) {
                 Release();
                 // If even a small target failed, use the direct path until reset.
@@ -122,7 +134,7 @@ internal static class BlackHoleRenderer
         // in both the battery path and the path without any render targets.
         var disk = Texture("Horizon");
         sprites.Draw(disk, size * .5f, null, Color.White, 0, disk.Size() * .5f,
-            size.Y / 720f, SpriteEffects.None, 0);
+            size.Y / disk.Height, SpriteEffects.None, 0);
     }
 
     internal static void Composite(SpriteBatch sprites)
