@@ -11,6 +11,9 @@ public sealed class WorldAuditSystem : ModSystem
         new("temple", "Terraria", "Jungle Temple", "Temple", 100),
         new("sanctuary", "SOTS", "SOTS: Sanctuary", "InvidiaGatewayTile", 90),
         new("pyramid", "SOTS", "SOTS: Pyramid", "PyramidBrickTile", 90),
+        new("planetarium", "SOTS", "SOTS: Planetarium", "AvaritianPlatingTile", 90),
+        new("gathic", "Redemption", "Icy Ancient Decal", "GathicFroststoneBrickTile", 80),
+        new("blossom", "InfernumMode", "Growing garden", "SakuraTreetopTile", 90),
         new("lab", "Redemption", "Abandoned Lab", "LabPlatingTileUnsafe", 90),
         new("garden", "InfernumMode", "Prov Arena", "ProvidenceRoomDoorPedestal", 90),
         new("abyss", "CalamityMod", "Abyss", "AbyssGravel"),
@@ -23,7 +26,10 @@ public sealed class WorldAuditSystem : ModSystem
     ];
     internal static ReservationMap Map = new(0, 0, 0);
     internal static readonly Dictionary<string, byte[]> Rooms = new();
+    private static readonly Dictionary<string, Rectangle> Planned = new();
     private static readonly Dictionary<ushort, Landmark> Markers = new();
+    private static readonly HashSet<Point> PyramidBricks = new();
+    private static bool measuredPyramid;
     internal static string Seed = "";
     internal static bool Generating;
     internal static IEnumerable<Landmark> Enabled => Catalog.Where(z => z.ModName == "Terraria" || ModLoader.HasMod(z.ModName));
@@ -33,6 +39,9 @@ public sealed class WorldAuditSystem : ModSystem
         Map = new(Main.maxTilesX, Main.maxTilesY, WorldSizeAdapter.Padding(Main.maxTilesX, Main.maxTilesY, 20));
         Rooms.Clear();
         Markers.Clear();
+        PyramidBricks.Clear();
+        measuredPyramid = false;
+        Planned.Clear();
         Seed = "";
         Generating = false;
         ProgressionChestGuard.Clear();
@@ -49,6 +58,8 @@ public sealed class WorldAuditSystem : ModSystem
             Map.Zones[spec.Key] = new(spec.Key, spec.ModName, spec.Priority, Rectangle.Empty, ZoneStatus.Missing);
             if (ModContent.TryFind<ModTile>(spec.ModName, spec.Marker, out var tile)) Markers[tile.Type] = spec;
         }
+        if (ModContent.TryFind<ModTile>("Redemption", "GathicColdstoneBrickTile", out var cold))
+            Markers[cold.Type] = Catalog.Single(z => z.Key == "gathic");
         Markers[TileID.LihzahrdBrick] = Catalog[1];
         Markers[TileID.LihzahrdAltar] = Catalog.Single(z => z.Key == "altar");
         Markers[TileID.BlueDungeonBrick] = Markers[TileID.GreenDungeonBrick] = Markers[TileID.PinkDungeonBrick] = Catalog[0];
@@ -56,13 +67,46 @@ public sealed class WorldAuditSystem : ModSystem
         ProgressionChestGuard.Start();
     }
 
-    internal static void Record(Landmark spec, Rectangle area)
+    internal static Rectangle Plan(string key, Rectangle proposed, int top, int bottom, Func<Rectangle, bool>? terrain)
+    {
+        if (!Generating || !Map.Zones.TryGetValue(key, out var zone) || !Map.Inside(proposed)) return proposed;
+        var result = proposed;
+        if (WorldProtectionConfig.Current.ProtectStructures && !Map.Free(proposed, key)) {
+            var chests = Main.chest.Where(c => c != null).Select(c => new Rectangle(c.x, c.y, 2, 2)).ToArray();
+            var slot = StructureShiftPlacer.Find(Map, key, proposed, top, bottom,
+                r => (terrain == null || terrain(r)) && !chests.Any(b => b.Intersects(r)));
+            if (slot.HasValue) result = slot.Value;
+            else GenPassTimingLogger.Log($"Conflict: no safe site for {key} at {proposed}");
+        }
+        Planned[key] = result;
+        if (result != proposed) Map.Zones[key] = zone with { Bounds = result, Status = ZoneStatus.Shifted };
+        GenPassTimingLogger.Log($"Placement {key} {proposed} -> {result}");
+        return result;
+    }
+
+    internal static void Record(Landmark spec, Rectangle area, Rectangle[]? outliers = null)
     {
         if (!Map.Inside(area)) return;
         var status = Map.Zones.TryGetValue(spec.Key, out var before) && before.Status == ZoneStatus.Shifted
             ? ZoneStatus.Shifted : ZoneStatus.OK;
-        Map.Zones[spec.Key] = new(spec.Key, spec.ModName, spec.Priority, area, status);
-        if (WorldProtectionConfig.Current.ProtectStructures) GenVars.structures?.AddProtectedStructure(area, Map.Padding);
+        var zone = new Zone(spec.Key, spec.ModName, spec.Priority, area, status) { Outliers = outliers ?? [] };
+        Map.Zones[spec.Key] = zone;
+        if (WorldProtectionConfig.Current.ProtectStructures)
+            foreach (var part in zone.Parts) GenVars.structures?.AddProtectedStructure(part, Map.Padding);
+    }
+
+    internal static void BeforePass(string pass)
+    {
+        if (pass != "SOTS: Pyramid" || !ModContent.TryFind<ModTile>("SOTS", "PyramidBrickTile", out var brick)) return;
+        // GenerateBiomeChestIslands and GenerateCoconutIsland also use pyramid bricks.
+        // Attribute only the tiles actually added during the named pyramid pass.
+        PyramidBricks.Clear();
+        for (int x = 10; x < Main.maxTilesX - 10; x++)
+            for (int y = 10; y < Main.maxTilesY - 10; y++) {
+                var t = Main.tile[x, y];
+                if (t.HasTile && t.TileType == brick.Type) PyramidBricks.Add(new(x, y));
+            }
+        measuredPyramid = true;
     }
 
     internal static void Discover(string pass, bool final = false)
@@ -71,10 +115,20 @@ public sealed class WorldAuditSystem : ModSystem
             Record(Catalog[0], new(GenVars.dMinX, GenVars.dMinY, GenVars.dMaxX - GenVars.dMinX + 1, GenVars.dMaxY - GenVars.dMinY + 1));
         if (pass.Contains("Temple") && GenVars.tRight > GenVars.tLeft)
             Record(Catalog[1], new(GenVars.tLeft, GenVars.tTop, GenVars.tRight - GenVars.tLeft + 1, GenVars.tBottom - GenVars.tTop + 1));
+        if (pass == "Prov Arena" && ModLoader.TryGetMod("InfernumMode", out var infernum) &&
+            infernum.Code.GetType("InfernumMode.Core.GlobalInstances.Systems.WorldSaveSystem")?
+                .GetProperty("ProvidenceArena")?.GetValue(null) is Rectangle arena && Map.Inside(arena))
+            Planned["garden"] = arena;
         var selected = Markers.Where(kv => final || (kv.Value.ModName != "Terraria" || kv.Value.Key == "altar") &&
-            pass.Contains(kv.Value.Pass, StringComparison.OrdinalIgnoreCase)).ToDictionary();
+            pass.Equals(kv.Value.Pass, StringComparison.OrdinalIgnoreCase) ||
+            kv.Value.Key == "depths" && pass == "Thorium Mod: Aquatic Depths").ToDictionary();
         if (selected.Count == 0) return;
         var found = new Dictionary<Landmark, Rectangle>();
+        var generated = new HashSet<Point>();
+        var mazeTop = new int[Main.maxTilesX];
+        var seaBottom = new int[Main.maxTilesX];
+        var scattered = selected.Values.Distinct().Where(s => s.Key is "gathic" or "planetarium" or "pyramid")
+            .ToDictionary(s => s, _ => new MarkerClusters());
         bool[] wanted = new bool[TileLoader.TileCount];
         foreach (var type in selected.Keys) wanted[type] = true;
         for (int x = 10; x < Main.maxTilesX - 10; x++)
@@ -83,20 +137,63 @@ public sealed class WorldAuditSystem : ModSystem
                 if (t.HasTile) ProgressionChestGuard.Tile(t.TileType, final);
                 if (!t.HasTile || t.TileType >= wanted.Length || !wanted[t.TileType]) continue;
                 var spec = selected[t.TileType];
+                if (spec.Key == "pyramid" && measuredPyramid) {
+                    if (PyramidBricks.Contains(new(x, y)) != final) continue;
+                    if (!final) generated.Add(new(x, y));
+                }
+                // Compare the two irregular coastlines column by column. A non-negative
+                // minimum means the last marine block is above the first maze brick everywhere.
+                if (final && spec.Key == "depths") seaBottom[x] = y;
+                if (final && spec.Key == "homeward" && mazeTop[x] == 0) mazeTop[x] = y;
+                if (scattered.TryGetValue(spec, out var clusters)) clusters.Add(x, y);
                 var point = new Rectangle(x, y, 1, 1);
                 found[spec] = found.TryGetValue(spec, out var prev) ? Rectangle.Union(prev, point) : point;
             }
+        if (measuredPyramid && !final && pass == "SOTS: Pyramid") {
+            PyramidBricks.Clear();
+            PyramidBricks.UnionWith(generated);
+        }
+        if (final) {
+            Map.CoastalGap = Enumerable.Range(0, Main.maxTilesX).Where(x => mazeTop[x] > 0 && seaBottom[x] > 0)
+                .Select(x => (int?)(mazeTop[x] - seaBottom[x] - 1)).Min();
+            if (Map.CoastalGap.HasValue) GenPassTimingLogger.Log($"Coastal marker gap={Map.CoastalGap}");
+            PyramidBricks.Clear();
+        }
         foreach (var (spec, area) in found) {
             if (spec.ModName == "Terraria" && Map.Zones[spec.Key].Status == ZoneStatus.OK) continue;
             var bounds = area;
-            if (spec.Key == "sanctuary" && area.Width < 64)
+            Rectangle[] outliers = [];
+            if (scattered.TryGetValue(spec, out var clusters)) {
+                var parts = clusters.Components();
+                bounds = parts[0];
+                outliers = parts[1..];
+            }
+            if (Planned.TryGetValue(spec.Key, out var footprint) && footprint.Intersects(area))
+                bounds = footprint;
+            else if (spec.Key == "sanctuary" && area.Width < 64)
                 bounds = new Rectangle(area.Center.X - 400, Main.UnderworldLayer + 5, 800, Main.maxTilesY - Main.UnderworldLayer - 60);
             else if (bounds.Width < 30 || bounds.Height < 20) bounds.Inflate(28, 18);
             bounds = Rectangle.Intersect(bounds, new(10, 10, Main.maxTilesX - 20, Main.maxTilesY - 20));
-            Record(spec, bounds);
+            Record(spec, bounds, outliers);
         }
-        if (final) foreach (var spec in selected.Values.Distinct())
+        if (final) foreach (var spec in Enabled)
             if (!found.ContainsKey(spec)) Map.Zones[spec.Key] = Map.Zones[spec.Key] with { Status = ZoneStatus.Missing };
+        if (final && Map.Zones.TryGetValue("dungeon", out var dungeon) && dungeon.Status != ZoneStatus.Missing) {
+            // The dungeon's large bounding rectangle encloses empty natural caves between corridors.
+            foreach (var zone in Map.Zones.Values.ToArray()) {
+                if (zone.Key == "dungeon" || zone.Status == ZoneStatus.Missing ||
+                    !zone.Parts.Any(p => dungeon.Bounds.Intersects(p))) continue;
+                int contact = 0;
+                foreach (var area in zone.Parts.Select(p => Rectangle.Intersect(p, dungeon.Bounds)))
+                    for (int x = area.Left; x < area.Right; x++)
+                        for (int y = area.Top; y < area.Bottom; y++) {
+                            var tile = Main.tile[x, y];
+                            if (tile.HasTile && Main.tileDungeon[tile.TileType] || Main.wallDungeon[tile.WallType]) contact++;
+                        }
+                Map.Zones[zone.Key] = zone with { DungeonTiles = contact };
+                GenPassTimingLogger.Log($"Dungeon contact {zone.Key} tiles={contact}");
+            }
+        }
     }
 
     internal static Rectangle Reserve(string key, string owner, Rectangle planned, int priority)
@@ -132,9 +229,12 @@ public sealed class WorldAuditSystem : ModSystem
     public override void SaveWorldData(TagCompound tag)
     {
         tag["seed"] = Seed;
+        if (Map.CoastalGap is int gap) tag["coastalGap"] = gap;
         tag["zones"] = Map.Zones.Values.Select(z => new TagCompound {
             ["key"] = z.Key, ["owner"] = z.Owner, ["priority"] = z.Priority, ["status"] = (int)z.Status,
+            ["dungeonTiles"] = z.DungeonTiles,
             ["bounds"] = new[] { z.Bounds.X, z.Bounds.Y, z.Bounds.Width, z.Bounds.Height },
+            ["outliers"] = z.Outliers.SelectMany(p => new[] { p.X, p.Y, p.Width, p.Height }).ToArray(),
             ["room"] = Rooms.GetValueOrDefault(z.Key, [])
         }).ToList();
     }
@@ -142,6 +242,7 @@ public sealed class WorldAuditSystem : ModSystem
     public override void LoadWorldData(TagCompound tag)
     {
         Seed = tag.GetString("seed");
+        Map.CoastalGap = tag.ContainsKey("coastalGap") ? tag.GetInt("coastalGap") : null;
         foreach (var data in tag.GetList<TagCompound>("zones")) {
             int[] p = data.GetIntArray("bounds");
             if (p.Length != 4) continue;
@@ -152,7 +253,11 @@ public sealed class WorldAuditSystem : ModSystem
                 state = ZoneStatus.Missing;
                 r = Rectangle.Empty;
             }
-            Map.Zones[key] = new(key, data.GetString("owner"), data.GetInt("priority"), r, state);
+            var parts = data.GetIntArray("outliers").Chunk(4).Where(v => v.Length == 4)
+                .Select(v => new Rectangle(v[0], v[1], v[2], v[3])).Where(Map.Inside).ToArray();
+            Map.Zones[key] = new(key, data.GetString("owner"), data.GetInt("priority"), r, state) {
+                Outliers = parts, DungeonTiles = data.ContainsKey("dungeonTiles") ? data.GetInt("dungeonTiles") : -1
+            };
             var room = data.GetByteArray("room");
             if (room.Length > 0 && state != ZoneStatus.Missing) Rooms[key] = room;
         }
@@ -162,23 +267,42 @@ public sealed class WorldAuditSystem : ModSystem
     public override void NetSend(BinaryWriter writer)
     {
         writer.Write(Seed);
+        writer.Write(Map.CoastalGap ?? int.MinValue);
         writer.Write((ushort)Map.Zones.Count);
         foreach (var z in Map.Zones.Values) {
             writer.Write(z.Key); writer.Write(z.Owner); writer.Write((byte)z.Status);
             writer.Write(z.Bounds.X); writer.Write(z.Bounds.Y); writer.Write(z.Bounds.Width); writer.Write(z.Bounds.Height);
+            writer.Write(z.DungeonTiles);
+            writer.Write(checked((ushort)z.Outliers.Length));
+            foreach (var p in z.Outliers) {
+                writer.Write((ushort)p.X); writer.Write((ushort)p.Y); writer.Write((ushort)p.Width); writer.Write((ushort)p.Height);
+            }
         }
     }
 
     public override void NetReceive(BinaryReader reader)
     {
-        Seed = reader.ReadString();
-        Map.Zones.Clear();
+        string seed = reader.ReadString();
+        var incoming = new ReservationMap(Main.maxTilesX, Main.maxTilesY, Map.Padding);
+        int gap = reader.ReadInt32();
+        if (gap != int.MinValue) incoming.CoastalGap = gap;
         int count = reader.ReadUInt16();
         for (int i = 0; i < count; i++) {
             string key = reader.ReadString(), owner = reader.ReadString();
             var state = (ZoneStatus)reader.ReadByte();
-            Map.Zones[key] = new(key, owner, 0, new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()), state);
+            Rectangle r = new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            if (!Enum.IsDefined(state) || state != ZoneStatus.Missing && !incoming.Inside(r))
+                throw new InvalidDataException("Invalid world audit zone");
+            int dungeonTiles = reader.ReadInt32();
+            var parts = new Rectangle[reader.ReadUInt16()];
+            for (int j = 0; j < parts.Length; j++) {
+                parts[j] = new(reader.ReadUInt16(), reader.ReadUInt16(), reader.ReadUInt16(), reader.ReadUInt16());
+                if (!incoming.Inside(parts[j])) throw new InvalidDataException("Invalid world audit bounds");
+            }
+            incoming.Zones.Add(key, new(key, owner, 0, r, state) { Outliers = parts, DungeonTiles = dungeonTiles });
         }
+        Map = incoming;
+        Seed = seed;
     }
 
     internal static string Report()
@@ -189,7 +313,13 @@ public sealed class WorldAuditSystem : ModSystem
             int dx = (c.X - Main.maxTilesX / 2) * 2;
             string where = zone.Bounds == Rectangle.Empty ? "—" : DiffCommand.Text("Location", c.X, c.Y,
                 Math.Abs(dx), DiffCommand.Text(dx < 0 ? "West" : "East"), (int)((c.Y - Main.worldSurface) * 2));
-            rows.Add($"{zone.Key} [{zone.Owner}] {zone.Status} {where}");
+            var overlaps = Map.Intersections(zone).Order().ToArray();
+            string conflict = overlaps.Length == 0 ? "" : " BoundsOverlap=" + string.Join(",", overlaps);
+            string parts = zone.Outliers.Length == 0 ? "" : $" parts={zone.Outliers.Length + 1}";
+            if (zone.Key == "depths" && Map.CoastalGap.HasValue) parts += $" coastalGap={Map.CoastalGap}";
+            if (zone.DungeonTiles >= 0) parts += $" dungeonTiles={zone.DungeonTiles}";
+            string status = overlaps.Length == 0 ? zone.Status.ToString() : "Overlap";
+            rows.Add($"{zone.Key} [{zone.Owner}] {status} {where} {zone.Bounds}{parts}{conflict}");
         }
         return string.Join("\n", rows);
     }

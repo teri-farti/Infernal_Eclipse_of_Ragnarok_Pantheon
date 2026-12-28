@@ -17,6 +17,14 @@ internal static class StructureShiftPlacer
         top = Math.Max(10, top);
         bottom = Math.Min(map.Height - 10, bottom) - origin.Height;
         if (right < left || bottom < top) return null;
+        // If a whole layer is blocked, do not probe every tile against expensive terrain callbacks.
+        foreach (var zone in map.Zones.Values) {
+            if (zone.Status == ZoneStatus.Missing || string.Equals(key, zone.Key, StringComparison.OrdinalIgnoreCase)) continue;
+            var rect = zone.Bounds;
+            rect.Inflate(map.Padding, map.Padding);
+            if (rect.Left < left + origin.Width && rect.Right > right &&
+                rect.Top < top + origin.Height && rect.Bottom > bottom) return null;
+        }
         Rectangle? best = null;
         long cost = long.MaxValue;
         void Consider(int dx, int dy)

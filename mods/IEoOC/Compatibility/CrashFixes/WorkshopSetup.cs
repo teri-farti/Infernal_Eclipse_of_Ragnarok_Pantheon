@@ -1,0 +1,242 @@
+using System.Reflection;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
+using MonoMod.RuntimeDetour;
+
+namespace IEoOC.Compatibility.CrashFixes;
+
+internal static class WorkshopSetup
+{
+    internal static void Install()
+    {
+        // SyncDisconnectedPlayer invokes mod callbacks before RemoteClient.Reset.
+        // tML checks broadcasts, but a direct ModPacket.Send can still reach the
+        // closed socket of that slot. Leave login, kicks and all live peers alone.
+        if (Main.dedServ)
+            SafeDetourManager.Add("Server/DisconnectedRecipient", () => {
+                var send = typeof(ModPacket).GetMethod(nameof(ModPacket.Send), [typeof(int), typeof(int)])!;
+                return new ILHook(send, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(MoveType.After, i => i.MatchCall<ModPacket>("Finish")) || c.Next == null)
+                        throw new InvalidProgramException("Changed ModPacket.Send header");
+                    var next = c.Next;
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.EmitDelegate<Func<int, bool>>(slot => {
+                        if (Main.netMode != NetmodeID.Server || (uint)slot >= Main.maxPlayers ||
+                            Netplay.Clients[slot] is not { PendingTermination: true } peer || peer.IsConnected())
+                            return false;
+                        DiagnosticsLogger.Write($"PatchId=Server/DisconnectedRecipient skipped closed slot={slot}");
+                        return true;
+                    });
+                    c.Emit(OpCodes.Brfalse, next);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
+        if (!Main.dedServ && ModLoader.TryGetMod("ColoredFargoRelics", out var relics) &&
+            relics.Version == new Version(0, 22) && ModLoader.TryGetMod("FargowiltasSouls", out var relicOwner) &&
+            relicOwner.Version == new Version(2, 0, 0, 15))
+            SafeDetourManager.Add("Client/FargoRelicAssets", () => {
+                var method = relics.Code.GetType("ColoredFargoRelics.CERSystem", true)!.GetMethod("PostSetupContent", Type.EmptyTypes)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    foreach (var category in new[] { "Items", "Tiles" }) {
+                        if (!c.TryGotoNext(MoveType.After, i => i.MatchCallvirt<Mod>("GetContent")))
+                            throw new InvalidProgramException("Missing relic enumeration");
+                        // Original art remains active for new bosses without a coloured counterpart.
+                        string Stem(string key) => category == "Tiles" && key.EndsWith("Tile", StringComparison.Ordinal)
+                            ? key[..^4] : key;
+                        c.EmitDelegate<Func<IEnumerable<ILoadable>, IEnumerable<ILoadable>>>(all =>
+                            all.Where(x => x is ModType t && ModContent.HasAsset($"ColoredFargoRelics/Assets/{category}/{Stem(t.Name)}")));
+                        if (!c.TryGotoNext(MoveType.After, i => i.MatchCallvirt<ModType>("get_Name")))
+                            throw new InvalidProgramException("Missing relic asset name");
+                        c.EmitDelegate<Func<string, string>>(Stem);
+                    }
+                }).Dispose;
+            });
+
+        if (ModLoader.TryGetMod("HomewardRagnarok", out var homeward) && homeward.Version == new Version(0, 9, 7) &&
+            ModLoader.TryGetMod("FargowiltasSouls", out var fargo) && fargo.Version == new Version(2, 0, 0, 15))
+            SafeDetourManager.Add("Homeward/MutantSummon", () => {
+                var method = homeward.Code.GetType("HomewardRagnarok.CompatRecipes", true)!.GetMethod("AddRecipes", Type.EmptyTypes)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdstr("AbominationnVoodooDoll"),
+                        i => i.Operand is Mono.Cecil.MethodReference { Name: "Find" }))
+                        throw new InvalidProgramException("Homeward summon lookup changed");
+                    c.Next!.Operand = "MutantsCurse";
+                }).Dispose;
+            });
+
+        if (ModLoader.TryGetMod("CalamityRuTranslate", out var ru) && ru.Version == new Version(3, 2, 1, 164))
+            SafeDetourManager.Add("Ru/ArmorPreview", () => {
+                var type = ru.Code.GetType("CalamityRuTranslate.Core.ArmorSetBonusPreview.ArmorSetBonusPreviewSystem", true)!;
+                var method = type.GetMethod("AddSetBonusForItem", BindingFlags.Static | BindingFlags.NonPublic)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdsfld(type, "ArmorSetBonuses")))
+                        throw new InvalidProgramException("Armor preview changed");
+                    var field = (Mono.Cecil.FieldReference)c.Next!.Operand;
+                    c.Index = 0;
+                    var first = c.Next!;
+                    c.Emit(OpCodes.Ldsfld, field);
+                    c.Emit(OpCodes.Brtrue, first);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
+        if (Main.dedServ && ModLoader.TryGetMod("FixedAchievements", out var achievements) &&
+            achievements.Version == new Version(1, 5, 2))
+            SafeDetourManager.Add("Server/AchievementListener", () => {
+                var method = achievements.GetType().GetMethod("Load", Type.EmptyTypes)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdarg(0), i => i.MatchCall(achievements.GetType(), "RegisterAchievementHook")))
+                        throw new InvalidProgramException("Achievement listener changed");
+                    c.RemoveRange(2);
+                }).Dispose;
+            });
+
+        if (ModLoader.TryGetMod("CalamityCrossmodVulnerabilities", out var compatibility) &&
+            compatibility.Version == new Version(1, 3))
+            SafeDetourManager.Add("Vulnerabilities/NpcNames", () => {
+                var type = compatibility.Code.GetType("CalamityCrossmodVulnerabilities.GlobalVulnerabilities", true)!;
+                return new ILHook(type.GetMethod("SetDebuffVulnerability")!, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.Operand is Mono.Cecil.MethodReference { Name: "TryFind" },
+                        i => i.MatchPop())) throw new InvalidProgramException("Expected unguarded NPC lookup");
+                    var resume = c.Next!.Next.Next;
+                    c.Index++;
+                    c.Remove();
+                    c.Emit(OpCodes.Brtrue, resume);
+                    c.Emit(OpCodes.Ret);
+                    c.Index = 0;
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.Emit(OpCodes.Ldarg_2);
+                    c.EmitDelegate<Func<Mod, string, string>>((mod, key) => (mod.Name, key) switch {
+                        ("FargowiltasSouls", "LifeChallenger") => "Lifelight",
+                        ("ThoriumMod", "TheGrandThunderBirdv2") => "TheGrandThunderBird",
+                        ("ThoriumMod", "QueenJelly") => "QueenJellyfish",
+                        ("ThoriumMod", "TheBuriedWarrior") => "BuriedChampion",
+                        ("ThoriumMod", "ThePrimeScouter") => "StarScouter",
+                        ("ThoriumMod", "FallenDeathBeholder") => "FallenBeholder",
+                        ("ThoriumMod", "FallenDeathBeholder2") => "FallenBeholder2",
+                        ("ThoriumMod", "Abyssion") => "ForgottenOne",
+                        ("ThoriumMod", "AbyssionCracked") => "ForgottenOneCracked",
+                        ("ThoriumMod", "AbyssionReleased") => "ForgottenOneReleased",
+                        _ => key
+                    });
+                    c.Emit(OpCodes.Starg, il.Method.Parameters[2]);
+                }).Dispose;
+            });
+        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var arena) && arena.Version == new Version(0, 8, 0, 5080))
+            SafeDetourManager.Add("Server/RedemptionArena", () => {
+                var method = arena.Code.GetType("Redemption.Globals.ArenaSystem", true)!.GetMethod("SendSyncArena",
+                    BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.Operand is Mono.Cecil.MethodReference { Name: "GetPacket", DeclaringType.FullName: "Redemption.Redemption" }))
+                        throw new InvalidProgramException("Arena packet creation changed");
+                    c.Index = 0;
+                    var first = c.Next!;
+                    c.EmitDelegate<Func<bool>>(() => arena.NetID >= 0);
+                    c.Emit(OpCodes.Brtrue, first);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var red) &&
+            red.Version == new Version(0, 8, 0, 5080)) {
+            SafeDetourManager.Add("Server/RedemptionDialogue", () => {
+                var type = red.Code.GetType("Redemption.UI.ChatUI.ChatUISystem", true)!;
+                return new ILHook(type.GetMethod("PreUpdateEntities", Type.EmptyTypes)!, il => {
+                    // ChatUISystem.Load initializes the dialogue queue on a server. UISystem
+                    // itself only exists on clients. Keep the queue count check and update loop.
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdsfld<Main>(nameof(Main.dedServ))) ||
+                        !c.TryGotoNext(i => i.OpCode == OpCodes.Call && i.Operand is Mono.Cecil.GenericInstanceMethod {
+                            Name: "IsActive", DeclaringType.FullName: "Redemption.Globals.UI.UISystem",
+                            Parameters.Count: 0, ReturnType.FullName: "System.Boolean"
+                        } m && m.GenericArguments.Single().FullName == "Redemption.UI.ChatUI.ChatUI") ||
+                        !il.Body.Instructions.Any(i => i.MatchLdsfld("Redemption.UI.ChatUI.ChatUI", "Dialogue")))
+                        throw new InvalidProgramException("Unknown dialogue update");
+                    c.Next!.OpCode = OpCodes.Ldc_I4_1;
+                    c.Next.Operand = null;
+                }).Dispose;
+            });
+            SafeDetourManager.Add("Server/RedemptionPlayerTarget", () => {
+                var type = red.Code.GetType("Redemption.Globals.Hooks.PlayerTarget", true)!;
+                return new ILHook(type.GetMethod("Unload", Type.EmptyTypes)!, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdsfld(type, "PlayerIndexLookup")))
+                        throw new InvalidProgramException("PlayerTarget cleanup changed");
+                    c.Index = 0;
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+        }
+        if (Main.dedServ && ModLoader.TryGetMod("TerrariaAmbience", out var ambience) &&
+            ambience.Version == new Version(0, 3, 7, 1)) {
+            SafeDetourManager.Add("Server/AmbienceSoundFilter", () => {
+                var type = ambience.Code.GetType("TerrariaAmbience.Sounds.SoundFilters.SoundFilterSystem", true)!;
+                return new ILHook(type.GetMethod("PostUpdateEverything", Type.EmptyTypes)!, il => {
+                    // This tick only projects the listener through GameViewMatrix and updates
+                    // reverb. The dedicated server has no camera, even with nonzero soundVolume.
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdsfld<Main>(nameof(Main.soundVolume))) ||
+                        !c.TryGotoNext(i => i.MatchCall(type, "UpdateReverbParams")))
+                        throw new InvalidProgramException("Ambience listener changed");
+                    c.Index = 0;
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+            SafeDetourManager.Add("Server/AmbienceTrackRestore", () => {
+                var type = ambience.Code.GetType("TerrariaAmbience.Common.Systems.RemoveDefaultWindAndRainSystem", true)!;
+                var method = type.GetMethod("Unload", Type.EmptyTypes)!;
+                return new ILHook(method, il => {
+                    // Load does not capture audio tracks on a dedicated server.
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdsfld<Main>(nameof(Main.audioSystem))))
+                        throw new InvalidProgramException("Ambience audio restore changed");
+                    c.Index = 0;
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+        }
+
+        if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8, 2) &&
+            ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version == new Version(2, 0, 0, 15))
+            SafeDetourManager.Add("Infernum/LifelightCard", () => {
+                var method = api.Code.GetType("InfernalEclipseAPI.Core.Systems.ModIntegrationsSystem", true)!
+                    .GetMethod("AddInfernumCards", BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    // The second string is the card's translation key and must stay unchanged.
+                    if (!c.TryGotoNext(i => i.MatchLdstr("LifeChallenger"),
+                        i => i.Operand is Mono.Cecil.MethodReference { Name: "Find" }))
+                        throw new InvalidProgramException("Lifelight NPC lookup changed");
+                    c.Next!.Operand = "Lifelight";
+                }).Dispose;
+            });
+
+        if (!ModLoader.TryGetMod("CalamityMod", out var cal) || cal.Version != new Version(2, 2, 4)) return;
+        foreach (var (name, version, path) in new[] {
+            ("CatalystMod", new Version(1, 1, 8), "CatalystMod.CatalystMod"),
+            ("FargowiltasCrossmod", new Version(1, 3, 0, 2), "FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc")
+        }) {
+            if (!ModLoader.TryGetMod(name, out var owner) || owner.Version != version) continue;
+            SafeDetourManager.Add("AutoCooldowns/" + name, () => {
+                var method = owner.Code.GetType(path, true)!.GetMethod("PostSetupContent", Type.EmptyTypes)!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(i => i.MatchLdstr("RegisterModCooldowns")) ||
+                        !c.TryGotoNext(i => i.MatchCallvirt<Mod>(nameof(Mod.Call)), i => i.MatchPop()))
+                        throw new InvalidProgramException("Cooldown registration changed");
+                    c.Remove();
+                    c.EmitDelegate<Func<Mod, object[], object?>>((target, args) =>
+                        target == cal && args is ["RegisterModCooldowns", Mod source] && source == owner
+                            ? null : target.Call(args));
+                }).Dispose;
+            });
+        }
+    }
+}

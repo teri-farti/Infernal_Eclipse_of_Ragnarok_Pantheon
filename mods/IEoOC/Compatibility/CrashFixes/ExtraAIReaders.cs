@@ -18,6 +18,25 @@ internal static class ExtraAIReaders
 
     internal static void Install()
     {
+        ExtraAIFormats.Install();
+        if (ModLoader.TryGetMod("FargowiltasSouls", out var swarm) && swarm.Version == new Version(2, 0, 0, 15))
+            SafeDetourManager.Add("ExtraAI/Retiglaive", () => {
+                var type = swarm.Code.GetType("FargowiltasSouls.Content.Projectiles.Weapons.SwarmDrops.Retiglaive", true)!;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                var timer = type.GetField("AfterShotTimer", flags);
+                var velocity = type.GetField("AfterShotVelocity", flags);
+                if (timer?.FieldType != typeof(int) || velocity?.FieldType != typeof(Vector2) ||
+                    type.GetMethod("ReceiveExtraAI", flags)?.DeclaringType != typeof(ModProjectile))
+                    throw new MissingFieldException("Retiglaive layout changed");
+                Readers.Add(type, (shot, reader) => {
+                    int time = reader.ReadInt32();
+                    var vector = reader.ReadVector2();
+                    timer.SetValue(shot, time);
+                    velocity.SetValue(shot, vector);
+                });
+                return () => Readers.Remove(type);
+            });
+
         if (ModLoader.TryGetMod("EbonianMod", out var ebonian) && ebonian.Version == new Version(2, 0, 3))
             SafeDetourManager.Add("ExtraAI/Flylad", () => {
                 var type = ebonian.Code.GetType("EbonianMod.NPCs.Overworld.Starlads.Flylad", true)!;
@@ -41,8 +60,8 @@ internal static class ExtraAIReaders
                 return () => Readers.Remove(type);
             });
 
-        if (ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version == new Version(1, 7, 3, 9))
-            foreach (var name in new[] { "Projectiles.Masomode.LifelightEnvironmentStar",
+        if (ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version == new Version(2, 0, 0, 15))
+            foreach (var name in new[] { "Projectiles.Eternity.Environment.LifelightEnvironmentStar",
                 "Bosses.Lifelight.LifeRunespearExplosion", "Bosses.Lifelight.LifeTpTelegraph" })
                 SafeDetourManager.Add("ExtraAI/" + name.Split('.')[^1], () => {
                     var type = souls.Code.GetType("FargowiltasSouls.Content." + name, true)!;

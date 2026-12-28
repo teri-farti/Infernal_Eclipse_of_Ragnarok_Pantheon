@@ -28,6 +28,9 @@ public sealed class NetworkProbe : ModSystem
         enabled = folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder) &&
             (role == "server" ? Main.dedServ : !Main.dedServ && role is "Alpha" or "Beta");
         if (!enabled) return;
+        if (Main.dedServ && typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
+                .GetProperty("LogPath", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is string log)
+            File.WriteAllText(Path.Combine(folder, "server-log.txt"), Path.GetFileName(log));
         engine = ModLoader.GetMod("IEoOC");
         if (Main.dedServ) Main.OnTickForThirdPartySoftwareOnly += Server;
         else Main.OnPostDraw += Connect;
@@ -169,6 +172,14 @@ public sealed class NetworkProbe : ModSystem
         }
 
         const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var cleaver = new NPC();
+        cleaver.SetDefaults(ModLoader.GetMod("Redemption").Find<ModNPC>("OmegaCleaver").Type);
+        var blade = cleaver.ModNPC;
+        RoundTrip("OmegaCleaver", blade.SendExtraAI, () => NPCLoader.WriteExtraAI(cleaver),
+            data => NPCLoader.ReceiveExtraAI(cleaver, data), populated => {
+                blade.GetType().GetField("rot", fields)!.SetValue(blade, populated ? -4.25f : 0f);
+                blade.GetType().GetField("repeat", fields)!.SetValue(blade, populated ? 7 : 0);
+            }, 8);
         var flylad = new NPC();
         flylad.SetDefaults(ModLoader.GetMod("EbonianMod").Find<ModNPC>("Flylad").Type);
         var modNPC = flylad.ModNPC;
@@ -181,7 +192,8 @@ public sealed class NetworkProbe : ModSystem
                 type.GetField("timer", fields)!.SetValue(modNPC, populated ? 17.25f : 0f);
                 type.GetField("maxVelocity", fields)!.SetValue(modNPC, populated ? -2.125f : 0f);
             }, 16);
-        foreach (var name in new[] { "Acceptance", "LifelightEnvironmentStar", "LifeRunespearExplosion", "LifeTpTelegraph" }) {
+        foreach (var name in new[] { "Acceptance", "LifelightEnvironmentStar", "LifeRunespearExplosion", "LifeTpTelegraph",
+            "HallowSword", "Retirang", "Retiglaive", "FallingSandstone", "NatureSporeCloud" }) {
             var owner = ModLoader.GetMod(name == "Acceptance" ? "ContinentOfJourney" : "FargowiltasSouls");
             var shot = new Projectile();
             shot.SetDefaults(owner.Find<ModProjectile>(name).Type);
@@ -189,9 +201,21 @@ public sealed class NetworkProbe : ModSystem
             RoundTrip(name, modShot.SendExtraAI, () => ProjectileLoader.WriteExtraAI(shot),
                 data => ProjectileLoader.ReceiveExtraAI(shot, data), populated => {
                     float value = populated ? -2.125f : 0f;
-                    if (name == "Acceptance") modShot.GetType().GetField("ai4", fields)!.SetValue(modShot, value);
-                    else shot.localAI[0] = value;
-                }, 4);
+                    void Set(string field, object data) => modShot.GetType().GetField(field, fields)!.SetValue(modShot, data);
+                    switch (name) {
+                        case "Acceptance": Set("ai4", value); break;
+                        case "HallowSword": shot.localAI[0] = value; Set("SlashPosRot", -value); break;
+                        case "Retirang" or "Retiglaive":
+                            Set("AfterShotTimer", populated ? 313 : 0);
+                            Set("AfterShotVelocity", new Vector2(value, -value));
+                            break;
+                        case "FallingSandstone":
+                            shot.localAI[1] = value; Set("hasBounced", populated); Set("opacityLerp", populated ? 31 : 0);
+                            break;
+                        case "NatureSporeCloud": Set("Target", populated ? 145 : 0); break;
+                        default: shot.localAI[0] = value; break;
+                    }
+                }, name switch { "Retirang" or "Retiglaive" => 12, "HallowSword" => 8, "FallingSandstone" => 9, _ => 4 });
         }
     }
 
@@ -337,7 +361,9 @@ public sealed class NetworkProbe : ModSystem
             var bolts = Main.projectile.Where(p => p.active && p.ModProjectile?.FullName == "IEoRP/EclipseBolt").ToArray();
             if (bolts.Length == 0) return;
             snapshot = true;
-            Log($"snapshot {live} ai={string.Join(",", n.ai)} bolts={bolts.Length} " +
+            // Encounter.GetPhase truncates the subpixel player center when it builds the arena.
+            // Emit the same integer coordinates even when the local decimal separator is a comma.
+            Log($"snapshot {live} ai={n.ai[0]},{n.ai[1]},{(int)n.ai[2]},{(int)n.ai[3]} bolts={bolts.Length} " +
                 $"unique={bolts.Select(p => (p.owner, p.identity)).Distinct().Count()}");
         }
     }

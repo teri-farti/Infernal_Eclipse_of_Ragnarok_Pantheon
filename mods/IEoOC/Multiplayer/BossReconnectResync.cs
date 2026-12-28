@@ -45,21 +45,20 @@ public sealed class BossReconnectResync : ModPlayer
         if (!CompatibilityConfig.Current.Reconnect || (uint)peer >= Main.maxPlayers ||
             !Main.player[peer].active || Netplay.Clients[peer].State < 10 ||
             Last.TryGetValue(peer, out long at) && Environment.TickCount64 - at < 5000) return;
-        Last[peer] = Environment.TickCount64;
         bool fight = false;
         foreach (var n in Main.ActiveNPCs)
             if (n.boss || Providers.ContainsKey(n.type) || NPCID.Sets.ShouldBeCountedAsBoss[n.type]) { fight = true; break; }
         if (!fight) return;
+        Last[peer] = Environment.TickCount64;
         // Vanilla SyncNPC and SyncProjectile include the mod's own SendExtraAI payload.
         var packet = Core.IEoOC.Packet(Op.Snapshot);
         packet.Write(CurrentSubworld());
         foreach (var n in Main.ActiveNPCs) {
             if (n.friendly && !n.boss) continue;
             NetMessage.SendData(MessageID.SyncNPC, peer, number: n.whoAmI);
+            if (!PrioritySyncQueue.BossPart(n) && !Providers.ContainsKey(n.type)) continue;
             packet.Write((byte)n.whoAmI);
             packet.Write(n.type);
-            foreach (var x in n.ai) packet.Write(x);
-            foreach (var x in n.localAI) packet.Write(x);
             var (phase, rect, timer, transition) = State(n);
             packet.Write(phase);
             packet.Write(rect.X);
@@ -85,22 +84,25 @@ public sealed class BossReconnectResync : ModPlayer
 
     internal static void Receive(BinaryReader reader)
     {
-        Snapshot.Clear();
-        Subworld = reader.ReadString();
-        while (reader.ReadByte() is byte i && i != byte.MaxValue) {
-            if (i >= Main.maxNPCs) throw new InvalidDataException();
-            NPC n = Main.npc[i];
-            bool apply = n.type == reader.ReadInt32() && n.active;
-            foreach (var values in new[] { n.ai, n.localAI })
-                for (int j = 0; j < values.Length; j++) {
-                    float v = reader.ReadSingle();
-                    if (apply && float.IsFinite(v)) values[j] = v;
-                }
-            var phase = reader.ReadInt32();
+        // SyncNPC is authoritative for ai and ExtraAI. In particular localAI may
+        // hold a client-only projectile slot resolved from a network identity.
+        string world = reader.ReadString();
+        var staged = new Dictionary<int, (int, Rectangle, int, bool)>();
+        for (int count = 0; ; count++) {
+            int i = reader.ReadByte();
+            if (i == byte.MaxValue) break;
+            if (count >= Main.maxNPCs || i >= Main.maxNPCs) throw new InvalidDataException();
+            int type = reader.ReadInt32();
+            int phase = reader.ReadInt32();
             var rect = new Rectangle(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
             int timer = reader.ReadInt32();
             bool transition = reader.ReadBoolean();
-            if (apply) Snapshot[i] = (phase, rect, timer, transition);
+            if (Main.npc[i].active && Main.npc[i].type == type &&
+                !staged.TryAdd(i, (phase, rect, timer, transition))) throw new InvalidDataException();
         }
+        if (world != CurrentSubworld()) return;
+        Snapshot.Clear();
+        Subworld = world;
+        foreach (var pair in staged) Snapshot.Add(pair.Key, pair.Value);
     }
 }

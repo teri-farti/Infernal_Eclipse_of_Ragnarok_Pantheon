@@ -36,5 +36,11 @@ with tempfile.TemporaryDirectory(dir=base.parent.parent) as temp:
         else:
             text = "\n".join(values)
         path.write_bytes((text + "\n").encode())
+    versions = {}
+    for folder in (base, addon):
+        versions.update(json.loads((folder / "versions.json").read_text(encoding="utf-8")))
+    order = json.loads((merged / "Mods/enabled.json").read_text(encoding="utf-8"))
+    pins = {k: versions[k] for k in order}
+    (merged / "versions.json").write_bytes((json.dumps(pins, indent=2) + "\n").encode())
     merged.rename(target)
 print(target)

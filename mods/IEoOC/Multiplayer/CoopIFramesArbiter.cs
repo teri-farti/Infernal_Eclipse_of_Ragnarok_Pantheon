@@ -20,7 +20,8 @@ internal static class CoopIFramesArbiter
         // Vanilla npc.immune[owner] and local immunity already separate players.
         // Keep same-owner, same-type sharing and the original penetration rules.
         if (Main.netMode == NetmodeID.SinglePlayer || !p.friendly || p.hostile ||
-            p.usesLocalNPCImmunity || !p.usesIDStaticNPCImmunity || (uint)p.owner >= Main.maxPlayers) {
+            p.usesLocalNPCImmunity || !p.active || !p.usesIDStaticNPCImmunity || (uint)p.owner >= Main.maxPlayers ||
+            !Main.player[p.owner].active || (uint)p.type >= Projectile.perIDStaticNPCImmunity.Length) {
             orig(p);
             return;
         }
@@ -38,7 +39,7 @@ internal static class CoopIFramesArbiter
             }
         int type = p.type;
         var previous = Projectile.perIDStaticNPCImmunity[type];
-        if (!Rows.TryGetValue((p.owner, type), out var row))
+        if (!Rows.TryGetValue((p.owner, type), out var row) || row.Length != previous.Length)
             Rows[(p.owner, type)] = row = new uint[previous.Length];
         Projectile.perIDStaticNPCImmunity[type] = row;
         try { orig(p); }

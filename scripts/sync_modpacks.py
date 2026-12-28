@@ -60,6 +60,8 @@ def manifests(data, overlay):
         yield folder / "Mods/enabled.json", json.dumps([*external, *local], indent=2) + "\n"
         yield folder / "Mods/install.txt", "".join(wid + "\n" for wid in external.values())
         yield folder / "Mods/tmlversion.txt", data["tmlVersion"]
+        pins = {name: dict(version=data["versions"][name], side=data["sides"][name]) for name in [*external, *local]}
+        yield folder / "versions.json", json.dumps(pins, indent=2) + "\n"
         full = edition.startswith("FullLight")
         configs = {}
         if edition != "RU_Addon":

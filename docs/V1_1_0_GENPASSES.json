@@ -1,0 +1,745 @@
+{
+  "worlds": [
+    "263303653 6400x1800",
+    "12345 8400x2400",
+    "70110 6400x1800"
+  ],
+  "passes": [
+    {
+      "order": 1,
+      "name": "Reset"
+    },
+    {
+      "order": 2,
+      "name": "Terrain"
+    },
+    {
+      "order": 3,
+      "name": "Dunes"
+    },
+    {
+      "order": 4,
+      "name": "Ocean Sand"
+    },
+    {
+      "order": 5,
+      "name": "Sand Patches"
+    },
+    {
+      "order": 6,
+      "name": "Tunnels"
+    },
+    {
+      "order": 7,
+      "name": "Mount Caves"
+    },
+    {
+      "order": 8,
+      "name": "Dirt Wall Backgrounds"
+    },
+    {
+      "order": 9,
+      "name": "Rocks In Dirt"
+    },
+    {
+      "order": 10,
+      "name": "Dirt In Rocks"
+    },
+    {
+      "order": 11,
+      "name": "Clay"
+    },
+    {
+      "order": 12,
+      "name": "Small Holes"
+    },
+    {
+      "order": 13,
+      "name": "Dirt Layer Caves"
+    },
+    {
+      "order": 14,
+      "name": "Rock Layer Caves"
+    },
+    {
+      "order": 15,
+      "name": "Wavy Caves"
+    },
+    {
+      "order": 16,
+      "name": "Generate Ice Biome"
+    },
+    {
+      "order": 17,
+      "name": "Grass"
+    },
+    {
+      "order": 18,
+      "name": "Jungle"
+    },
+    {
+      "order": 19,
+      "name": "Mud Caves To Grass"
+    },
+    {
+      "order": 20,
+      "name": "Full Desert"
+    },
+    {
+      "order": 21,
+      "name": "SOTS: Additional Desert"
+    },
+    {
+      "order": 22,
+      "name": "Floating Islands"
+    },
+    {
+      "order": 23,
+      "name": "Mushroom Patches"
+    },
+    {
+      "order": 24,
+      "name": "Dirt To Mud"
+    },
+    {
+      "order": 25,
+      "name": "Silt"
+    },
+    {
+      "order": 26,
+      "name": "SOTS: Ores"
+    },
+    {
+      "order": 27,
+      "name": "Bouncy Mushroom"
+    },
+    {
+      "order": 28,
+      "name": "Thorium Mod: Shinies"
+    },
+    {
+      "order": 29,
+      "name": "P L A N T"
+    },
+    {
+      "order": 30,
+      "name": "Infested Stone"
+    },
+    {
+      "order": 31,
+      "name": "Dragon Fossils"
+    },
+    {
+      "order": 32,
+      "name": "Ancient Decal"
+    },
+    {
+      "order": 33,
+      "name": "Icy Ancient Decal"
+    },
+    {
+      "order": 34,
+      "name": "Webs"
+    },
+    {
+      "order": 35,
+      "name": "Underworld"
+    },
+    {
+      "order": 36,
+      "name": "Corruption"
+    },
+    {
+      "order": 37,
+      "name": "Hardened Ash"
+    },
+    {
+      "order": 38,
+      "name": "SOTS: Geodes"
+    },
+    {
+      "order": 39,
+      "name": "Generating the Abyss"
+    },
+    {
+      "order": 40,
+      "name": "HomewardFix: Protecting CoJ Maze"
+    },
+    {
+      "order": 41,
+      "name": "Honoring the unexisting"
+    },
+    {
+      "order": 42,
+      "name": "Lakes"
+    },
+    {
+      "order": 43,
+      "name": "Dungeon"
+    },
+    {
+      "order": 44,
+      "name": "Mod of Redemption: Biome Chests"
+    },
+    {
+      "order": 45,
+      "name": "Thorium Mod: Biome Chests"
+    },
+    {
+      "order": 46,
+      "name": "Astral Chest"
+    },
+    {
+      "order": 47,
+      "name": "Slush"
+    },
+    {
+      "order": 48,
+      "name": "Mountain Caves"
+    },
+    {
+      "order": 49,
+      "name": "Beaches"
+    },
+    {
+      "order": 50,
+      "name": "Thorium Mod: Gem Ores"
+    },
+    {
+      "order": 51,
+      "name": "Gravitating Sand"
+    },
+    {
+      "order": 52,
+      "name": "Create Ocean Caves"
+    },
+    {
+      "order": 53,
+      "name": "Shimmer"
+    },
+    {
+      "order": 54,
+      "name": "Clean Up Dirt"
+    },
+    {
+      "order": 55,
+      "name": "GuaranteePyramidAgain"
+    },
+    {
+      "order": 56,
+      "name": "Pyramids"
+    },
+    {
+      "order": 57,
+      "name": "Dirt Rock Wall Runner"
+    },
+    {
+      "order": 58,
+      "name": "Living Trees"
+    },
+    {
+      "order": 59,
+      "name": "Living Mahogany Tree"
+    },
+    {
+      "order": 60,
+      "name": "Wood Tree Walls"
+    },
+    {
+      "order": 61,
+      "name": "Altars"
+    },
+    {
+      "order": 62,
+      "name": "Wet Jungle"
+    },
+    {
+      "order": 63,
+      "name": "Jungle Temple"
+    },
+    {
+      "order": 64,
+      "name": "Giant Hive"
+    },
+    {
+      "order": 65,
+      "name": "Jungle Chests"
+    },
+    {
+      "order": 66,
+      "name": "Settle Liquids"
+    },
+    {
+      "order": 67,
+      "name": "Remove Water From Sand"
+    },
+    {
+      "order": 68,
+      "name": "Oasis"
+    },
+    {
+      "order": 69,
+      "name": "Heart Shrine"
+    },
+    {
+      "order": 70,
+      "name": "Shell Piles"
+    },
+    {
+      "order": 71,
+      "name": "Smooth World"
+    },
+    {
+      "order": 72,
+      "name": "Waterfalls"
+    },
+    {
+      "order": 73,
+      "name": "Shimmer Shrine"
+    },
+    {
+      "order": 74,
+      "name": "Ice"
+    },
+    {
+      "order": 75,
+      "name": "Wall Variety"
+    },
+    {
+      "order": 76,
+      "name": "Jungle Totem"
+    },
+    {
+      "order": 77,
+      "name": "Gem Caves"
+    },
+    {
+      "order": 78,
+      "name": "Moss"
+    },
+    {
+      "order": 79,
+      "name": "Temple"
+    },
+    {
+      "order": 80,
+      "name": "Thorium Mod: Temple Statues"
+    },
+    {
+      "order": 81,
+      "name": "Cave Walls"
+    },
+    {
+      "order": 82,
+      "name": "Snatcher dens"
+    },
+    {
+      "order": 83,
+      "name": "Floating Island Houses"
+    },
+    {
+      "order": 84,
+      "name": "Quick Cleanup"
+    },
+    {
+      "order": 85,
+      "name": "Modifying the Abyss"
+    },
+    {
+      "order": 86,
+      "name": "Evil Island"
+    },
+    {
+      "order": 87,
+      "name": "Generating the Archmage's shack"
+    },
+    {
+      "order": 88,
+      "name": "Throwing axes into a pond"
+    },
+    {
+      "order": 89,
+      "name": "CursedCoffinArenaCleanup"
+    },
+    {
+      "order": 90,
+      "name": "Hellforge"
+    },
+    {
+      "order": 91,
+      "name": "Spreading Grass"
+    },
+    {
+      "order": 92,
+      "name": "Surface Ore and Stone"
+    },
+    {
+      "order": 93,
+      "name": "SOTS: Structures"
+    },
+    {
+      "order": 94,
+      "name": "Place Fallen Log"
+    },
+    {
+      "order": 95,
+      "name": "Generating the Archmage's dungeon"
+    },
+    {
+      "order": 96,
+      "name": "Thorium Mod: Graveyard"
+    },
+    {
+      "order": 97,
+      "name": "Piles"
+    },
+    {
+      "order": 98,
+      "name": "Thorium Mod: Gem Piles"
+    },
+    {
+      "order": 99,
+      "name": "Spawn Point"
+    },
+    {
+      "order": 100,
+      "name": "SOTS: Peanuts"
+    },
+    {
+      "order": 101,
+      "name": "Grass Wall"
+    },
+    {
+      "order": 102,
+      "name": "Guide"
+    },
+    {
+      "order": 103,
+      "name": "MagicStorage: Automaton Pass"
+    },
+    {
+      "order": 104,
+      "name": "Sunflowers"
+    },
+    {
+      "order": 105,
+      "name": "Mechanic Shed"
+    },
+    {
+      "order": 106,
+      "name": "Thorium Mod: Graveyard Cleanup"
+    },
+    {
+      "order": 107,
+      "name": "Herbs"
+    },
+    {
+      "order": 108,
+      "name": "Dye Plants"
+    },
+    {
+      "order": 109,
+      "name": "Webs And Honey"
+    },
+    {
+      "order": 110,
+      "name": "Weeds"
+    },
+    {
+      "order": 111,
+      "name": "Glowing Mushrooms and Jungle Plants"
+    },
+    {
+      "order": 112,
+      "name": "Jungle Plants"
+    },
+    {
+      "order": 113,
+      "name": "Vines"
+    },
+    {
+      "order": 114,
+      "name": "Flowers"
+    },
+    {
+      "order": 115,
+      "name": "Mushrooms"
+    },
+    {
+      "order": 116,
+      "name": "Gems In Ice Biome"
+    },
+    {
+      "order": 117,
+      "name": "Random Gems"
+    },
+    {
+      "order": 118,
+      "name": "Thorium Mod: Random Gems"
+    },
+    {
+      "order": 119,
+      "name": "Moss Grass"
+    },
+    {
+      "order": 120,
+      "name": "Muds Walls In Jungle"
+    },
+    {
+      "order": 121,
+      "name": "Vernal Pass"
+    },
+    {
+      "order": 122,
+      "name": "Larva"
+    },
+    {
+      "order": 123,
+      "name": "Settle Liquids Again"
+    },
+    {
+      "order": 124,
+      "name": "Sunken Sea"
+    },
+    {
+      "order": 125,
+      "name": "Cactus, Palm Trees, & Coral"
+    },
+    {
+      "order": 126,
+      "name": "Tile Cleanup"
+    },
+    {
+      "order": 127,
+      "name": "Lihzahrd Altars"
+    },
+    {
+      "order": 128,
+      "name": "Micro Biomes"
+    },
+    {
+      "order": 129,
+      "name": "Jungle Sanctum"
+    },
+    {
+      "order": 130,
+      "name": "Squirrel Workshop"
+    },
+    {
+      "order": 131,
+      "name": "Thorium Mod: Pickaxe Shrine"
+    },
+    {
+      "order": 132,
+      "name": "Thorium Mod: Aquatic Depths"
+    },
+    {
+      "order": 133,
+      "name": "HomewardFix: Adding CoJ Deep Ore to Aquatic Depths"
+    },
+    {
+      "order": 134,
+      "name": "Thorium Mod: Bat Cave"
+    },
+    {
+      "order": 135,
+      "name": "Thorium Mod: Hot Loot"
+    },
+    {
+      "order": 136,
+      "name": "Thorium Mod: Extra Loot"
+    },
+    {
+      "order": 137,
+      "name": "Sulphur Sea"
+    },
+    {
+      "order": 138,
+      "name": "Water Plants"
+    },
+    {
+      "order": 139,
+      "name": "Stalac"
+    },
+    {
+      "order": 140,
+      "name": "Remove Broken Traps"
+    },
+    {
+      "order": 141,
+      "name": "Gem Depth Adjustment"
+    },
+    {
+      "order": 142,
+      "name": "Forsaken Archive"
+    },
+    {
+      "order": 143,
+      "name": "Brimstone Crag"
+    },
+    {
+      "order": 144,
+      "name": "Special Shrines"
+    },
+    {
+      "order": 145,
+      "name": "Aerialite"
+    },
+    {
+      "order": 146,
+      "name": "Draedon Structures"
+    },
+    {
+      "order": 147,
+      "name": "Abyss"
+    },
+    {
+      "order": 148,
+      "name": "Sulphur Sea 2"
+    },
+    {
+      "order": 149,
+      "name": "Iron Ball"
+    },
+    {
+      "order": 150,
+      "name": "Planetoids"
+    },
+    {
+      "order": 151,
+      "name": "Final Cleanup"
+    },
+    {
+      "order": 152,
+      "name": "Cleaning up the Archmage's shack"
+    },
+    {
+      "order": 153,
+      "name": "Forming the Barrier"
+    },
+    {
+      "order": 154,
+      "name": "Prov Arena"
+    },
+    {
+      "order": 155,
+      "name": "Desert Digout Area"
+    },
+    {
+      "order": 156,
+      "name": "Hiding eggs"
+    },
+    {
+      "order": 157,
+      "name": "Growing garden"
+    },
+    {
+      "order": 158,
+      "name": "SOTS: Planetarium"
+    },
+    {
+      "order": 159,
+      "name": "SOTS: Pyramid"
+    },
+    {
+      "order": 160,
+      "name": "CursedCoffinArena"
+    },
+    {
+      "order": 161,
+      "name": "Abandoned Lab"
+    },
+    {
+      "order": 162,
+      "name": "Anglon Ruins"
+    },
+    {
+      "order": 163,
+      "name": "Special Ancient Decal"
+    },
+    {
+      "order": 164,
+      "name": "Portals"
+    },
+    {
+      "order": 165,
+      "name": "Jo Shrine"
+    },
+    {
+      "order": 166,
+      "name": "Blazing Bastion"
+    },
+    {
+      "order": 167,
+      "name": "Portals 2"
+    },
+    {
+      "order": 168,
+      "name": "Ruined Demon Hold"
+    },
+    {
+      "order": 169,
+      "name": "Imp Hut"
+    },
+    {
+      "order": 170,
+      "name": "Ancient Hut"
+    },
+    {
+      "order": 171,
+      "name": "Hall of Heroes"
+    },
+    {
+      "order": 172,
+      "name": "Ancient Decal Chests and Shrooms"
+    },
+    {
+      "order": 173,
+      "name": "Tied Lair"
+    },
+    {
+      "order": 174,
+      "name": "Slayer Ship"
+    },
+    {
+      "order": 175,
+      "name": "Heart of Thorns"
+    },
+    {
+      "order": 176,
+      "name": "Final Cleanup 2"
+    },
+    {
+      "order": 177,
+      "name": "SOTS: AbandonedVillage"
+    },
+    {
+      "order": 178,
+      "name": "SOTS: Sanctuary"
+    },
+    {
+      "order": 179,
+      "name": "Add Sanctuary Indestructible Zone"
+    },
+    {
+      "order": 180,
+      "name": "SOTS: GemStructures"
+    },
+    {
+      "order": 181,
+      "name": "Add Boss Rush Item"
+    },
+    {
+      "order": 182,
+      "name": "Generate Permafrost Keep"
+    },
+    {
+      "order": 183,
+      "name": "Hiding forgotten artworks"
+    },
+    {
+      "order": 184,
+      "name": "Saving World Creation Version"
+    }
+  ]
+}

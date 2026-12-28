@@ -56,6 +56,7 @@ public sealed class GenPassTimingLogger : ModSystem
         string name = pass.Name;
         int id = ++sequence;
         Log($"{id} begin {name}");
+        WorldAuditSystem.BeforePass(name);
         long start = Stopwatch.GetTimestamp();
         try { orig(pass, progress, config); }
         catch (Exception ex) {
@@ -101,6 +102,10 @@ public sealed class GenPassTimingLogger : ModSystem
     public override void PostSetupContent()
     {
         CrashFixes.TileFrameGuard.Install();
+        CrashFixes.WorldPlacements.Install();
+        foreach (string mod in new[] { "InfernumSOTSSanctuaryAdjuster", "HomewardWorldGenFix" })
+            if (ModLoader.TryGetMod(mod, out var companion))
+                DiagnosticsLogger.Write($"WorldGen delegated to {mod} {companion.Version}");
         if (ModLoader.HasMod("ThoriumMod"))
             SafeDetourManager.Add("ThoriumSeedGuard", () => {
                 On_WorldGen.KillTile_ShouldDropSeeds += SeedDrop;

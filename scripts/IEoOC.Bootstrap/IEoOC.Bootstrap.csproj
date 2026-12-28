@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <BuildMod>false</BuildMod>
+    <DefineConstants>$(DefineConstants);IEO_BOOT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../mods/IEoOC/Compatibility/CrashFixes/StartupHook.cs" />
+    <Compile Include="../../mods/IEoOC/Compatibility/CrashFixes/CloneContracts.cs" />
+    <Compile Include="../../mods/IEoOC/Compatibility/CrashFixes/AssetPrefetch.cs" />
+    <EmbeddedResource Include="../../mods/IEoOC/Compatibility/CrashFixes/AssetRequests.tsv" LogicalName="AssetRequests.tsv" />
+  </ItemGroup>
+</Project>

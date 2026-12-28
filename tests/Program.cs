@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using IEoOC.Compatibility.WorldGen;
 using IEoOC.Rebalance;
@@ -72,6 +73,27 @@ Zone Plan(string name, int x) => new(name, "A", 10, new Rectangle(x, 100, 20, 20
 Check(map.Reserve(Plan("a", 50), 100, 120).Status == ZoneStatus.OK, "first placement");
 var moved = map.Reserve(Plan("b", 65), 100, 120);
 Check(moved.Status == ZoneStatus.Shifted && moved.Bounds == new Rectangle(73, 100, 20, 20), "nearest free slot");
+Check(map.Reserve(Plan("b", 170), 100, 120) == moved, "do not reallocate the same landmark");
+var islands = new MarkerClusters();
+islands.Add(31, 34);
+islands.Add(32, 34);
+islands.Add(32, 35);
+islands.Add(125, 35);
+var parts = islands.Components();
+Check(parts.Length == 2 && parts[0] == new Rectangle(31, 34, 2, 2), "group connected bricks only");
+var coast = new ReservationMap(400, 200, 3);
+var ruins = new Zone("gathic", "Redemption", 80, parts[0], ZoneStatus.OK) { Outliers = parts[1..] };
+coast.Zones.Add(ruins.Key, ruins);
+Check(!coast.Free(parts[1], "lab") && coast.Free(new Rectangle(64, 34, 20, 10), "lab"), "reserve satellites and retain gaps");
+var dungeon = new Zone("dungeon", "Terraria", 100, new Rectangle(90, 20, 70, 60), ZoneStatus.OK);
+coast.Zones.Add(dungeon.Key, dungeon);
+Check(coast.Intersections(ruins).Single() == "dungeon" &&
+    !coast.Intersections(ruins with { DungeonTiles = 0 }).Any() &&
+    coast.Intersections(ruins with { DungeonTiles = 1 }).Any(), "unknown, separated and touching footprints");
+coast.Zones.Clear();
+coast.Zones.Add("altar", dungeon with { Key = "altar" });
+coast.Zones.Add("temple", dungeon with { Key = "temple" });
+Check(!coast.Intersections(coast.Zones["altar"]).Any(), "altar belongs in temple");
 Check(!map.Inside(new Rectangle(int.MaxValue, 30, 80, 80)), "bounds overflow");
 Check(map.Reserve(Plan("c", 160), 100, 119).Status == ZoneStatus.Missing, "same layer");
 Check(map.Reserve(Plan("d", 180), 100, 120, r => r.X >= 200).Status == ZoneStatus.Missing, "same side");

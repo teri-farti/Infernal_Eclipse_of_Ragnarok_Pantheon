@@ -51,7 +51,7 @@ if args.reload:
     ids = {key: value for group in groups.values() for key, value in group.items()}
     pins = read(root / "docs/CORE_TESTED.json")
     for mod in ("StructureHelper", "FixRetroLighting", "EbonianMod", "CalamityHunt"):
-        source = root / "mods/allinneeds/mods" / ids[mod] / pins[mod]["folder"] / (mod + ".tmod")
+        source = Path(os.environ["IEO_WORKSHOP"]) / ids[mod] / pins[mod]["folder"] / (mod + ".tmod")
         if digest(source) != pins[mod]["sha256"]:
             raise SystemExit(f"Unexpected version of {mod}")
         shutil.copyfile(source, mods / source.name)
@@ -68,6 +68,9 @@ settings.update(Language=args.language, LastLaunchedVersion=279, LastLaunchedTMo
 cmd = ["dotnet", "tModLoader.dll", "-nosteam", "-noworkshop",
        "-tmlsavedirectory", str(save), "-modpath", str(mods)]
 env = dict(os.environ, IEO_TEST_SAVE=str(save))
+if args.full_light or args.core:
+    from launch_ieooc import environment, companion
+    env = environment(companion(), env)
 if args.reload:
     env["IEO_TEST_RELOAD"] = "1"
 if args.deck:

@@ -17,7 +17,7 @@ internal static class ClientSideGraphicsBridge
             bool allowed = ModLoader.TryGetMod("IEoOC", out var engine) ? engine.Call("ClientAllowed", mod) is true :
                 mod.Side == ModSide.Client && mod.NetID < 0;
             Local[name] = allowed;
-            if (!allowed) owner.Logger.Warn($"{name}: {mod.Side}, NetID={mod.NetID}");
+            if (mod.Side == ModSide.Client && !allowed) owner.Logger.Warn($"{name}: {mod.Side}, NetID={mod.NetID}");
         }
     }
 

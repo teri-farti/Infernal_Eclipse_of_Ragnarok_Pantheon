@@ -1,0 +1,14 @@
+{
+  "CalamityRuTranslate": {
+    "version": "3.2.1.164",
+    "side": "Both"
+  },
+  "NoxusBossRu": {
+    "version": "1.8.1",
+    "side": "Both"
+  },
+  "IEoRu": {
+    "version": "1.1.0",
+    "side": "Client"
+  }
+}

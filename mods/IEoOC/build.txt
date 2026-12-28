@@ -1,7 +1,7 @@
 displayName = Infernal Eclipse of Optimization & Compatibility
 author = teri-farti
-version = 1.0.0
+version = 1.1.0
 includeSource = false
 side = Both
-sortBefore = CalamityRuTranslate, ContinentOfJourney, HomewardRagnarok, PrettyRarities, FixedAchievements, ModOfRedemptionElementalDamageCrossMod
-buildIgnore = *.csproj, *.user, *.suo, .DS_Store, Thumbs.db, */.DS_Store, */Thumbs.db, bin/*, obj/*, */.gitkeep
+sortBefore = Redemption, CalamityRuTranslate, ContinentOfJourney, HomewardRagnarok, PrettyRarities, FixedAchievements, ModOfRedemptionElementalDamageCrossMod
+buildIgnore = *.csproj, *.user, *.suo, .DS_Store, Thumbs.db, */.DS_Store, */Thumbs.db, bin/*, obj/*, */.gitkeep, Compatibility/CrashFixes/AssetRequests.tsv

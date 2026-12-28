@@ -6,7 +6,7 @@ namespace IEoRP.UI;
 [Autoload(Side = ModSide.Client)]
 public sealed class PantheonCodexUI : ModSystem
 {
-    private static ModKeybind toggle = null!;
+    private string toggleKey = "";
     private static bool open;
     private static int tab;
     private static readonly string[] Labels = ["Checklist", "Converter", "Trials"];
@@ -21,7 +21,11 @@ public sealed class PantheonCodexUI : ModSystem
         }
     }
 
-    public override void Load() => toggle = KeybindLoader.RegisterKeybind(Mod, "Codex", "P");
+    public override void Load()
+    {
+        KeybindLoader.RegisterKeybind(Mod, "Codex", "P");
+        toggleKey = Mod.Name + "/Codex";
+    }
     public override void OnWorldUnload()
     {
         open = false;
@@ -34,7 +38,9 @@ public sealed class PantheonCodexUI : ModSystem
         if (open && (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen || Main.LocalPlayer.dead || Main.playerInventory)) Toggle();
         if (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen || Main.drawingPlayerChat ||
             Main.editSign || Main.editChest || Main.LocalPlayer.dead) return;
-        if (toggle.JustPressed) Toggle();
+        // After focus loss tML may update UI before the first full trigger poll.
+        if (Terraria.GameInput.PlayerInput.Triggers?.JustPressed?.KeyStatus?.TryGetValue(toggleKey, out bool pressed) == true &&
+            pressed) Toggle();
         if (open && Main.keyState.IsKeyDown(Keys.Escape)) Toggle();
         if (open && new EclipsePanel(736, 514).Hover(0, 0, 736, 514)) Main.LocalPlayer.mouseInterface = true;
     }

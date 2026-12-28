@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 
 
@@ -107,10 +107,17 @@ def stage(work, data, binaries):
             if mod in enabled:
                 shutil.copyfile(binaries / f"{mod}.tmod", pack / f"Mods/{mod}.tmod")
         scripts = ("apply_ru_addon.py", "apply_ru_addon.ps1", "apply_ru_addon.sh") if "IEoRu" in enabled else ("apply_profile.py",)
+        if "IEoOC" in enabled:
+            scripts += ("launch_ieooc.py",)
+            shutil.copyfile(work / "bootstrap/IEoOC.Bootstrap.dll", pack / "IEoOC.Bootstrap.dll")
         for script in scripts:
             shutil.copy(ROOT / "scripts" / script, pack)
         for filename in ("README.md", "CHANGELOG.md", "LICENSE"):
             shutil.copyfile(ROOT / filename, pack / filename)
+        (pack / "docs").mkdir()
+        for filename in ("MODLIST_MANIFEST.json", "CORE_TESTED.json", "GRAPHICS_TESTED.json", "RU_TESTED.json",
+                         "V1_1_0_BUGFIX_AUDIT.md", "V1_1_0_GENPASSES.json"):
+            shutil.copyfile(ROOT / "docs" / filename, pack / "docs" / filename)
         archive = release / f"{pack.name}_v{VERSION}.zip"
         with ZipFile(archive, "w", ZIP_DEFLATED) as out:
             for file in sorted(pack.rglob("*")):
@@ -140,6 +147,8 @@ def main():
                         f"-p:PackageRoot={binaries.parent}"], cwd=ROOT, check=True)
         for mod in LOCAL:
             prepare_package(binaries / f"{mod}.tmod", data["tmlVersion"])
+        subprocess.run(["dotnet", "build", "scripts/IEoOC.Bootstrap", "-c", "Release",
+                        "-o", str(work / "bootstrap")], cwd=ROOT, check=True)
         stage(work, data, binaries)
         for name in ("ModPacks", "release"):
             target = dist / name

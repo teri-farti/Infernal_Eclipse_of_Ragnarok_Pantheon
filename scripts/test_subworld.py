@@ -22,7 +22,7 @@ for name in names[:2]:
 pin = read(root / "docs/CORE_TESTED.json")["SubworldLibrary"]
 sections = read(root / "docs/MODLIST_MANIFEST.json")["sections"]
 workshop = next(group["SubworldLibrary"] for group in sections.values() if "SubworldLibrary" in group)
-source = root / "mods/allinneeds/mods" / workshop / pin["folder"] / "SubworldLibrary.tmod"
+source = Path(os.environ["IEO_WORKSHOP"]) / workshop / pin["folder"] / "SubworldLibrary.tmod"
 if digest(source) != pin["sha256"]:
     raise SystemExit("Unexpected SubworldLibrary version")
 shutil.copyfile(source, mods / source.name)

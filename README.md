@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-> **v1.0.0** targets [tModLoader 2026.10.3.1](https://github.com/tModLoader/tModLoader/releases/tag/v2026.10.3.1) for Terraria 1.4.4. See the [changelog](CHANGELOG.md) and [QA results](docs/QA_AUDIT_REPORT.md). The ZIPs include our mods. Workshop dependencies and resource packs are separate downloads.
+> **v1.1.0 release candidate** targets tModLoader 2026.10.3.1 for Terraria 1.4.4. Read the [audit](docs/V1_1_0_BUGFIX_AUDIT.md) and [changelog](CHANGELOG.md). Use the included IEoOC launcher for this Workshop snapshot. The ZIPs include our mods and compatibility component. Workshop dependencies and resource packs are separate downloads.
 
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -63,8 +63,14 @@ Start tModLoader once. Open the Mods folder from the Workshop menu. Its parent i
 2. Extract into `SAVE/Mods/ModPacks/`. Check that `InfernalEclipse_Core/Mods/enabled.json` or its FullLight equivalent is directly inside it. Keep the pack folder in place.
 3. For Russian, extract RU_Addon alongside the base pack. From `Mods/ModPacks` run `./InfernalEclipse_RU_Addon/apply_ru_addon.ps1 ./InfernalEclipse_Core` in PowerShell or `bash InfernalEclipse_RU_Addon/apply_ru_addon.sh InfernalEclipse_Core` in Bash. Substitute FullLight as needed. Choose the new folder ending in `_RU` for the remaining steps. The original stays intact. The scripts need Python 3.9+.
 4. In Workshop → Mod Packs install missing dependencies for the chosen pack. Its `Mods/install.txt` lists the Workshop IDs. For FullLight subscribe separately to the eight Terraria resource packs in `ResourcePacks/enabled.json`. Check the tested versions below before opening a world.
-5. Close the game. From inside the chosen pack run `python ./apply_profile.py ../../..` on Windows or `python3 ./apply_profile.py ../../..` in Bash. This backs up affected files under `SAVE/IE-backup-*`, activates the pack, writes the enabled list, merges presets and sets FullLight resource priorities 0–7 in config.json. RU profiles select Russian. To switch back to Core, disable unwanted resources in the game. Restart and check the mod list before playing.
-6. For manual setup, activate the local frozen pack in Mod Packs, copy the supplied ModConfigs into `SAVE/ModConfigs` after backing up existing files, and enable FullLight resources in the listed order. tML does not import the separate resource preset automatically.
+5. Close the game. From inside the chosen pack run `python ./apply_profile.py ../../..` on Windows or `python3 ./apply_profile.py ../../..` in Bash. This backs up affected files under `SAVE/IE-backup-*`, activates the pack, writes the enabled list, merges presets and sets FullLight resource priorities 0–7 in config.json. RU profiles select Russian. To switch back to Core, disable unwanted resources in the game.
+6. Start the selected profile from the pack folder with Python 3 and the .NET 8 runtime on PATH. Supply the directory containing tModLoader.dll. Use the same command after manual profile setup.
+
+```sh
+python launch_ieooc.py --tml "<tModLoader directory>"
+```
+
+The launcher adds IEoOC.Bootstrap.dll to this process only. It adapts specific Workshop assemblies in memory before the CLR checks their base classes. Direct Steam startup bypasses this step and can fail before IEoOC loads. The launcher leaves Steam content unchanged. The audit covers local Windows runs with Steam integration disabled.
 
 Core selects PantheonModMenu. FullLight selects Black Hole with automatic power detection. Disable the menu selection option to keep another theme. For weak GPUs use Core or the LowEndSteamDeck profile (30 FPS menu and up to half resolution). Use Quality for full resolution on capable hardware. Battery fallback uses SpriteBatch when discharge is detected. If handheld detection misses your model, select the low-end profile manually.
 
@@ -72,11 +78,15 @@ The Balanced preset uses native IEoOC fields `VisualBudget`, `Warmup`, a 2 ms wa
 
 ## Dedicated server and mixed multiplayer
 
-Use a separate server save directory. Copy Core's `Mods` and `ModConfigs` into it, add the matching Workshop .tmod files to Mods and start `start-tModLoaderServer.bat` or `bash start-tModLoaderServer.sh` with `-tmlsavedirectory "<absolute server save directory>"`. Check loaded mods before creating a world. Use the same release binaries on both sides. Leave IEoL and IEoRu on clients.
+Use a separate server save directory. Copy the chosen profile's `Mods` and `ModConfigs` there and supply the matching Workshop packages. For FullLight RU keep all `Both` packages on the server. tML filters client-only entries. Launch from the same pack folder and check the loaded list before creating a world.
 
-The [mixed test](docs/QA_AUDIT_REPORT.md) joined a Core server with Core EN and FullLight RU. tML reloaded the second client with 81 of 88 mods. ColoredCalRelics, ColoredFargoRelics, ColouredModsRelics, TerrariaAmbience, TerrariaAmbienceAPI, CalamityRuTranslate and NoxusBossRu were Both. Match these on server and clients to retain them. Run `/ieooc diff` after joining. Server console commands omit the slash.
+```sh
+python launch_ieooc.py --tml "<tModLoader directory>" -- -server -tmlsavedirectory "<server save directory>"
+```
 
-Workshop IDs follow updates. Check [Core](docs/CORE_TESTED.json), [Graphics](docs/GRAPHICS_TESTED.json) and [RU](docs/RU_TESTED.json) if versions diverge. For clients and mixed servers use the Graphics pin for FargowiltasMusic 0.1.7.3. Version 0.1.8 conflicts with FargowiltasSouls 1.7.3.9 on clients.
+FullLight RU requires matching versions of ColoredCalRelics, ColoredFargoRelics, ColouredModsRelics, TerrariaAmbience, TerrariaAmbienceAPI, CalamityRuTranslate and NoxusBossRu on both sides. A Core server can trigger a client reload. Run `/ieooc diff` after joining. Server console commands omit the slash.
+
+Check the [manifest](docs/MODLIST_MANIFEST.json) and the pack’s `versions.json` before updating. This snapshot uses FargowiltasMusic 0.1.8 and FargowiltasSouls 2.0.0.15 on both sides. Check the SHA-256 pins in [Core](docs/CORE_TESTED.json), [Graphics](docs/GRAPHICS_TESTED.json) and [RU](docs/RU_TESTED.json).
 
 ## Troubleshooting
 

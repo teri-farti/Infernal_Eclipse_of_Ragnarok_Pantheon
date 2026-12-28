@@ -32,6 +32,7 @@ def paths():
 
 
 def check_assets(files):
+    workshop = {name for group in inventory()["sections"].values() for name in group}
     media = {p for p in files if p.startswith("mods/") and Path(p).suffix.lower() in
              {".png", ".fx", ".fxc", ".ogg", ".xnb", ".wav", ".rawimg"}}
     required = {f"mods/{mod}/{icon}.png" for mod in ("IEoOC", "IEoRP", "IEoRu", "IEoL")
@@ -50,6 +51,10 @@ def check_assets(files):
         # A prefix predicate on filenames (e.g. a third-party shader registry)
         # does not request assets from the declaring mod.
         for value in re.findall(r'(?<!\.StartsWith\()"((?:\w+/)?Assets/[^"]+)"', source, re.I):
+            # A guarded lookup into an installed Workshop mod (e.g. a relic
+            # texture) is resolved against that mod's repository at runtime.
+            if value.partition("/")[0] in workshop and f'ModContent.HasAsset($"{value}")' in source:
+                continue
             prefix = "mods/" + (mod + "/" if value.lower().startswith("assets/") else "") + value
             if value.endswith("/"):
                 require(any(p.startswith(prefix) for p in media), f"{path}: unknown prefix {prefix}")
@@ -93,6 +98,10 @@ def check_inventory(files, archive):
         require(path.read_bytes() == content.encode("utf-8"), f"Stale {path}")
     groups = manifest["sections"]
     ids = {n: wid for section in groups.values() for n, wid in section.items()}
+    roster = set(ids) | {"IEoOC", "IEoRP", "IEoL", "IEoRu"}
+    require(set(manifest["versions"]) == set(manifest["sides"]) == roster, "Incomplete version inventory")
+    for name in roster:
+        require(manifest["sides"][name] in ("Both", "Client", "Server", "NoSync"), f"Invalid side {name}")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for name, wid in ids.items():
         require(f"`{name}` (`{wid}`)" in readme,
@@ -108,6 +117,7 @@ def check_inventory(files, archive):
             require(re.fullmatch(r"[a-f0-9]{64}", pin["sha256"]) and
                     re.fullmatch(r"\d+\.\d+", pin["folder"]) and
                     re.fullmatch(r"\d+(\.\d+)+", pin["version"]), f"Invalid pin {name}")
+            require(pin["version"] == manifest["versions"][name], f"Stale version {name}")
             if archive:
                 folder = archive / ids[name] / pin["folder"]
                 require(f"{name}.tmod" in {p.name for p in folder.iterdir()} and
@@ -124,7 +134,7 @@ def main():
     for name in ("IEoOC", "IEoRP", "IEoL", "IEoRu"):
         build = (ROOT / f"mods/{name}/build.txt").read_text(encoding="utf-8").splitlines()
         side = "Both" if name in ("IEoOC", "IEoRP") else "Client"
-        for field in ("version = 1.0.0", "includeSource = false", f"side = {side}"):
+        for field in ("version = 1.1.0", "includeSource = false", f"side = {side}"):
             require(field in build, f"{name}: expected {field}")
     check_inventory(files, args.archive)
     check_assets(files)

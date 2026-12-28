@@ -1,6 +1,7 @@
 """Stage the pinned Core or FullLight versions in a new local directory without changing installed mods."""
 import argparse
 import hashlib
+import os
 import json
 from pathlib import Path
 import shutil
@@ -22,7 +23,7 @@ def read(path):
 def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, default=root / "mods/allinneeds/mods",
+    parser.add_argument("--archive", type=Path, default=os.getenv("IEO_WORKSHOP"),
                         help="Directory holding Workshop-ID/version/*.tmod folders")
     parser.add_argument("--check", action="store_true", help="Validate sources without copying")
     parser.add_argument("--full-light", action="store_true", help="Include IEoL and the pinned client graphics set")
@@ -30,6 +31,8 @@ def main():
     parser.add_argument("--ru", action="store_true", help="Include both pinned translations and IEoRu")
     parser.add_argument("--mixed-server", action="store_true", help="Use the client-compatible Fargo music pin on Core")
     args = parser.parse_args()
+    if args.archive is None:
+        parser.error("Pass --archive or set IEO_WORKSHOP to the Steam 1281930 directory")
     manifest = read(root / "docs/MODLIST_MANIFEST.json")
     ids = {key: value for group in manifest["sections"].values() for key, value in group.items()}
     enabled = read(root / "modpacks/InfernalEclipse_Core/Mods/enabled.json")
@@ -42,10 +45,11 @@ def main():
     client = args.client or args.full_light or args.ru
     if client or args.mixed_server:
         graphics = read(root / "docs/GRAPHICS_TESTED.json")
-        # Fargo's Souls 1.7.3.9 expects the client music-box slots from 0.1.7.3.
+        # Always use the same music package on both sides.
         if set(graphics) != set(manifest["sections"]["Graphics"]) | {"FargowiltasMusic"}:
             raise SystemExit("Graphics list and tested versions differ")
-        pinned["FargowiltasMusic"] = graphics["FargowiltasMusic"]
+        if pinned["FargowiltasMusic"] != graphics["FargowiltasMusic"]:
+            raise SystemExit("Fargo music versions differ")
     if args.full_light:
         pinned.update(graphics)
         own.add("IEoL")
@@ -62,10 +66,11 @@ def main():
         if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
             raise SystemExit("Merged RU list and tested versions differ")
     sources = {}
+    local_mods = Path(os.environ.get("IEO_RELEASE_MODS", root / "artifacts/tModLoader/Mods"))
     errors = []
     for name in enabled:
         if name in own:
-            source = root / "artifacts/tModLoader/Mods" / (name + ".tmod")
+            source = local_mods / (name + ".tmod")
         else:
             source = args.archive / ids[name] / pinned[name]["folder"] / (name + ".tmod")
         if not source.is_file():

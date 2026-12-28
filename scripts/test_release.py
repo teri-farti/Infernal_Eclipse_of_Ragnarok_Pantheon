@@ -18,6 +18,7 @@ def test(save):
     assert len(sums) == 3
     for line in sums:
         checksum, name = line.split()
+        assert name.endswith("_v1.1.0.zip")
         assert checksum == digest(release / name)
         with ZipFile(release / name) as archive:
             archive.extractall(packs)
@@ -30,8 +31,14 @@ def test(save):
             path = merged / expected.relative_to(ROOT / "artifacts/ModPacks" / merged.name)
             assert path.read_bytes() == contents.encode(), path
         for pack in (base, merged):
+            assert (pack / "IEoOC.Bootstrap.dll").is_file() and (pack / "launch_ieooc.py").is_file()
+            assert (pack / "docs/V1_1_0_BUGFIX_AUDIT.md").stat().st_size > 0
             subprocess.run([sys.executable, "apply_profile.py", "../../.."], cwd=pack, check=True)
             enabled = read(save / "Mods/enabled.json")
+            catalog = inventory()
+            assert read(pack / "versions.json") == {
+                m: {"version": catalog["versions"][m], "side": catalog["sides"][m]} for m in enabled
+            }
             assert len(enabled) == count + (3 if pack == merged else 0)
             assert {p.stem for p in (pack / "Mods").glob("*.tmod")} == {m for m in enabled if m.startswith("IEo")}
             config = read(save / "config.json")

@@ -38,10 +38,11 @@ internal static class PacketQuarantineManager
         }
         long end = stream.Position + count;
         if (ClientSideSyncGuard.Filter(mod)) { stream.Position = end; return; }
-        if (!config.Quarantine) { mod.HandlePacket(input, sender); return; }
+        // The frame boundary also applies when escalating quarantine is disabled.
+        bool quarantine = config.Quarantine;
 
         int id = count == 0 ? -1 : stream.ReadByte();
-        if (Window.Blocked((mod.Name, id, sender), Environment.TickCount64)) {
+        if (quarantine && Window.Blocked((mod.Name, id, sender), Environment.TickCount64)) {
             stream.Position = end;
             return;
         }
@@ -55,9 +56,9 @@ internal static class PacketQuarantineManager
         }
         catch (Exception e) when (e is IOException or IndexOutOfRangeException or ArgumentOutOfRangeException or
             FormatException or InvalidDataException or OverflowException) {
-            long until = Window.Fail((mod.Name, id, sender), Environment.TickCount64,
+            long until = quarantine ? Window.Fail((mod.Name, id, sender), Environment.TickCount64,
                 Math.Clamp(config.ErrorThreshold, 2, 100), Math.Clamp(config.WindowSeconds, 1, 120) * 1000L,
-                Math.Clamp(config.TimeoutSeconds, 1, 600) * 1000L);
+                Math.Clamp(config.TimeoutSeconds, 1, 600) * 1000L) : 0;
             DiagnosticsLogger.Write($"PatchId=PacketQuarantine {mod.Name} PacketId={id} peer={sender} quarantineUntil={until} {e}");
         }
         finally {

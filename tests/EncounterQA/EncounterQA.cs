@@ -64,20 +64,36 @@ public sealed class EncounterQA : Mod
             row[0] = 10;
             hits++;
         }
-        damage(Hit, p);
-        damage(Hit, p);
-        p.owner = 1;
-        damage(Hit, p);
-        if (hits != 2 || original[0] != 0) throw new Exception("Owner cooldown was shared or bypassed");
-        try { damage(_ => throw new InvalidDataException(), p); }
-        catch (InvalidDataException) { }
-        if (Projectile.perIDStaticNPCImmunity[p.type] != original) throw new Exception("Leaked immunity row");
-        p.minion = false;
-        p.DamageType = DamageClass.Ranged;
-        damage(shot => {
+        void Shared(Projectile shot)
+        {
             if (Projectile.perIDStaticNPCImmunity[shot.type] != original)
-                throw new Exception("Changed ranged cooldown");
-        }, p);
+                throw new Exception("Changed excluded cooldown");
+        }
+        bool first = Main.player[0].active, second = Main.player[1].active;
+        try {
+            Main.player[0].active = Main.player[1].active = true;
+            p.active = false;
+            damage(Shared, p);
+            p.active = true;
+            damage(Hit, p);
+            damage(Hit, p);
+            p.owner = 1;
+            damage(Hit, p);
+            if (hits != 2 || original[0] != 0) throw new Exception("Owner cooldown was shared or bypassed");
+            try { damage(_ => throw new InvalidDataException(), p); }
+            catch (InvalidDataException) { }
+            if (Projectile.perIDStaticNPCImmunity[p.type] != original) throw new Exception("Leaked immunity row");
+            Main.player[1].active = false;
+            damage(Shared, p);
+            Main.player[1].active = true;
+            p.minion = false;
+            p.DamageType = DamageClass.Ranged;
+            damage(Shared, p);
+        }
+        finally {
+            Main.player[0].active = first;
+            Main.player[1].active = second;
+        }
     }
 
     private static void CheckPoolsAndPriority(Mod engine, NPC boss)

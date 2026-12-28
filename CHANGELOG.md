@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0 release candidate
+
+- Updated the 84 Workshop pins and the four local mods. Every profile includes a version and side inventory.
+- Start the pack with `launch_ieooc.py` on clients and servers. IEoOC now adapts specific incompatible dependencies in memory before mod loading. The four local .tmod files alone cannot handle those early failures.
+- Added checks for packet framing, boss reconnects, co-op hits and ExtraAI field order. The server skips client-only dialogue UI lookup.
+- World audits track separate ruins and islands, compare coastlines and count dungeon blocks and walls inside suspect sites. The active Redemption lab pass can move before clearing tiles.
+- See the [v1.1.0 audit](docs/V1_1_0_BUGFIX_AUDIT.md) for tested worlds, remaining loader warnings and test coverage.
+
 ## v1.0.0
 
 - Core includes 71 Workshop dependencies, IEoOC and IEoRP. FullLight adds IEoL, 11 Workshop mods and a preset for eight resource packs.

@@ -10,6 +10,7 @@ internal static class ContentSetup
 {
     internal static void Install()
     {
+        WorkshopSetup.Install();
         RussianBindings.Install();
         ExtraAIReaders.Install();
         JsonMetadataCleanup.Install();
@@ -93,7 +94,7 @@ internal static class ContentSetup
             });
 
 
-        if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8))
+        if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8, 2))
             SafeDetourManager.Add("WarMachineCloneDefaults", () => {
                 // CloneDefaults can temporarily clear ModNPC while tML builds global lookups.
                 var type = api.Code.GetType(api.Name + ".Content.DifficultyOverrides.Calamity.WarMachineStatScaling", true)!;
@@ -168,7 +169,7 @@ internal static class ContentSetup
                 })).Dispose;
             });
 
-        if (ModLoader.TryGetMod("SOTS", out var sots) && sots.Version == new Version(0, 25, 1, 9) &&
+        if (ModLoader.TryGetMod("SOTS", out var sots) && sots.Version == new Version(0, 25, 1, 10) &&
             (ModLoader.HasMod("InfernalEclipseAPI") || ModLoader.HasMod("RagnarokOfRedemptionAPI"))) {
             // Call creates a new array without the command before each parser. Adapt that copy only.
             const string prefix = "SOTS.Items.Furniture.Functional.";
@@ -204,7 +205,7 @@ internal static class ContentSetup
         }
 
         if (ModLoader.TryGetMod("CalamityMod", out var calamity) && calamity.Version == new Version(2, 2, 4)) {
-            if (ModLoader.TryGetMod("Fargowiltas", out var fargo) && fargo.Version == new Version(3, 4, 0, 3))
+            if (ModLoader.TryGetMod("Fargowiltas", out var fargo) && fargo.Version == new Version(3, 4, 0, 6))
                 SafeDetourManager.Add("FargoStats", () => {
                     var method = calamity.Code.GetType("CalamityMod.WeakReferenceSupport", true)!
                         .GetMethod("FargosSupport", BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -226,7 +227,7 @@ internal static class ContentSetup
                         }
                     }).Dispose;
                 });
-            if (ModLoader.TryGetMod("FargowiltasCrossmod", out var cross) && cross.Version == new Version(1, 3))
+            if (ModLoader.TryGetMod("FargowiltasCrossmod", out var cross) && cross.Version == new Version(1, 3, 0, 2))
                 SafeDetourManager.Add("FargoSeafood", () => {
                     var method = cross.Code.GetType("FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc", true)!
                         .GetMethod("PostSetupContent")!;

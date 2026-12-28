@@ -28,7 +28,8 @@ internal static class ProgressionChestGuard
     {
         if (!WorldProtectionConfig.Current.ChestGuard) return;
         foreach (var chest in Main.chest) {
-            if (chest == null) continue;
+            if (chest == null || !Terraria.WorldGen.InWorld(chest.x, chest.y) ||
+                !Main.tile[chest.x, chest.y].HasTile || !Main.tileContainer[Main.tile[chest.x, chest.y].TileType]) continue;
             foreach (var item in chest.item)
                 if (item != null && item.stack > 0 && Watch.Contains(item.type)) Seen.Add(item.type);
         }
@@ -73,7 +74,8 @@ internal static class ProgressionChestGuard
                 if (Main.tile[x, y - 1].HasTile || Main.tile[x + 1, y - 1].HasTile ||
                     Main.tile[x, y].LiquidAmount > 0 || Main.tile[x + 1, y].LiquidAmount > 0 ||
                     Main.tile[x, y - 1].LiquidAmount > 0 || Main.tile[x + 1, y - 1].LiquidAmount > 0 ||
-                    WorldAuditSystem.Map.Zones.Values.Any(z => z.Status != ZoneStatus.Missing && site.Intersects(z.Bounds))) continue;
+                    !WorldAuditSystem.Map.Free(site, "safety-chest") ||
+                    !Terraria.WorldBuilding.GenVars.structures.CanPlace(site, 2)) continue;
                 int id = Terraria.WorldGen.PlaceChest(x, y);
                 if (id >= 0) return id;
             }

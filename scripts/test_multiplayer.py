@@ -14,12 +14,13 @@ import time
 import zipfile
 
 from stage_core import digest, read
+from inspect_workshop_88 import check_log, pass_order
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
 
 
-def stage(role, mini):
+def stage(role, mini, full):
     server = role == "server"
     if mini:
         save = Path(tempfile.mkdtemp(prefix="net-", dir=ART))
@@ -29,9 +30,15 @@ def stage(role, mini):
         enabled = ["IEoRP", "IEoOC"]
     else:
         flags = {"server": ["--mixed-server"], "Alpha": ["--client"], "Beta": ["--full-light", "--ru"]}
+        if full:
+            flags[role] = ["--full-light", "--ru"]
         output = subprocess.check_output([sys.executable, "scripts/stage_core.py", *flags[role]], cwd=ROOT, text=True)
         save = Path(output.strip().splitlines()[-1])
         enabled = read(save / "Mods/enabled.json")
+        if server and full:
+            for package in (save / "Frozen").glob("*.tmod"):
+                package.rename(save / "Mods" / package.name)
+            (save / "config.json").unlink()
         # Match the two reload-required overrides observed on the pinned Core server.
         for key, setting in [("CalamityBardHealer_BalanceConfig", "generalItemBalanceChanges"),
                              ("ThoriumRework_ItemReworksConfig", "ChampionsRebuttal")]:
@@ -39,7 +46,7 @@ def stage(role, mini):
     if not server:
         config = {"Language": "en-US"} if mini else read(save / "config.json")
         config.update(LastLaunchedVersion=279, LastLaunchedTModLoaderVersion="2026.10.3.1",
-                      Fullscreen=False, DisplayWidth=1280, DisplayHeight=720,
+                      Fullscreen=False, DisplayWidth=1280, DisplayHeight=720, ResourcePacks=[],
                       VolumeMusic=0, VolumeSound=0, VolumeAmbient=0)
         (save / "config.json").write_text(json.dumps(config), encoding="utf-8")
     shutil.copyfile(ART / "tModLoader/Mods/EncounterQA.tmod", save / "Mods/EncounterQA.tmod")
@@ -48,12 +55,28 @@ def stage(role, mini):
     return save
 
 
+def check_generation(folder):
+    path = folder / "IEoOC_WorldGen_NetworkQA.log"
+    trace = pass_order(path)[-1]
+    text = path.read_text(encoding="utf-8-sig").rsplit("WorldGen seed=", 1)[-1]
+    zones = re.findall(r"^(\w+) \[[^\]]+\] (\w+) ", text, re.M)
+    required = {"dungeon", "temple", "altar", "sanctuary", "pyramid", "planetarium", "blossom", "lab",
+                "garden", "gathic", "abyss", "sunken", "crag", "homeward", "depths", "archmage"}
+    if (len(zones) != len(required) or {k for k, _ in zones} != required or
+            any(status not in {"OK", "Shifted"} for _, status in zones) or
+            "BoundsOverlap=" in text or "Conflict:" in text):
+        raise RuntimeError(f"Unresolved worldgen conflicts or incomplete audit in {path}: {zones}")
+    reference = read(ROOT / "docs/V1_1_0_GENPASSES.json")
+    if trace["world"] in reference["worlds"] and trace["passes"] != [p["name"] for p in reference["passes"]]:
+        raise RuntimeError(f"Changed GenPass order in {path}")
+    print(trace["world"], len(trace["passes"]), "passes", dict(zones), flush=True)
+
+
 def check_world(folder, mini):
     if not mini:
+        check_generation(folder)
         log = (folder / "mp.txt").read_text(encoding="utf-8")
-        if "Error in ReceiveExtraAI" in (folder / "output.txt").read_text(encoding="utf-8", errors="replace"):
-            raise RuntimeError("Server ExtraAI read error")
-        if log.count("extra AI ") != 5:
+        if log.count("extra AI ") != 11:
             raise RuntimeError("Missing ExtraAI round trips")
     backup, = (folder / "Worlds/IEoOC_Snapshots/NetworkQA").glob("snapshot-*")
     for ext in ("wld", "twld"):
@@ -68,7 +91,7 @@ def check_world(folder, mini):
         audit = archive.read("worldaudit.txt").decode()
         if ("dungeon [Terraria] Repaired" if mini else "lab [Redemption] Repaired") not in audit:
             raise RuntimeError(audit)
-        if " Missing " in audit or len(audit.splitlines()) != (4 if mini else 14):
+        if " Missing " in audit or "BoundsOverlap=" in audit or len(audit.splitlines()) != (4 if mini else 17):
             raise RuntimeError("Incomplete world audit")
         manifest = archive.read("diff.txt").decode()
         for name in ("IEoOC", "IEoRP"):
@@ -78,20 +101,60 @@ def check_world(folder, mini):
         print(audit, flush=True)
 
 
-def check_clients(alpha, beta, mini):
+def check_net_ids(alpha, beta):
+    data = read(ROOT / "docs/MODLIST_MANIFEST.json")
+    expected = {"IEoL", "IEoRu", *data["sections"]["Graphics"], *data["sections"]["Russian"]}
+    width = len(expected)
+    reference = None
+    for folder, joins in ((alpha, 2), (beta, 1)):
+        text = (folder / "IEoOC_Diagnostics.log").read_text(encoding="utf-8-sig")
+        rows = re.findall(r" Guard (\w+) side=(\w+) NetID=(-?\d+) state=([\w-]+)", text)
+        if len(rows) % width:
+            raise RuntimeError(f"Incomplete NetID audit: {folder}")
+        observed = 0
+        for start in range(0, len(rows), width):
+            batch = rows[start:start + width]
+            if {r[0] for r in batch} != expected:
+                raise RuntimeError("Missing or duplicated client-side mod")
+            if all(net == "-1" for _, _, net, _ in batch):
+                continue  # PostSetupContent, before parity negotiation
+            ids = {}
+            for name, side, net, state in batch:
+                if data["sides"][name] != side:
+                    raise RuntimeError(f"Incorrect side for {name}: {side}")
+                if side == "Client":
+                    if net != "-1" or state != "client":
+                        raise RuntimeError(f"Client-only mod got NetID {net}: {name}")
+                elif int(net) < 0 or state != {"Both": "synchronized", "NoSync": "negotiated"}[side]:
+                    raise RuntimeError(f"Unpaired mod: {name}")
+                else:
+                    ids[name] = int(net)
+            if len(set(ids.values())) != len(ids) or reference is not None and ids != reference:
+                raise RuntimeError(f"NetID mismatch: {ids}, expected {reference}")
+            reference = ids
+            observed += 1
+        if observed != joins:
+            raise RuntimeError(f"Expected {joins} handshakes, found {observed}")
+    print("NetID parity OK", reference, flush=True)
+
+
+def check_clients(alpha, beta, mini, full):
     # Counts in mp.txt include both ModLoader and EncounterQA.
     expected = [(alpha, "Alpha", 2, 4 if mini else 75), (beta, "Beta", 1, 4 if mini else 83)]
+    if full:
+        check_net_ids(alpha, beta)
+        expected = [(alpha, "Alpha", 2, 90), (beta, "Beta", 1, 90)]
     for folder, role, count, roster in expected:
         log = (folder / "mp.txt").read_text(encoding="utf-8")
         print(log)
-        for path in (folder / "output.txt", folder / "second.txt"):
-            if path.exists() and "Error in ReceiveExtraAI" in path.read_text(encoding="utf-8", errors="replace"):
-                raise RuntimeError(f"ExtraAI read error in {path}")
+        for path in (folder / "output.txt", folder / "second.txt", folder / "IEoOC_Diagnostics.log"):
+            if path.exists():
+                check_log(path)
         if log.splitlines().count(f"joined {role} mods={roster}") != count:
             raise RuntimeError(f"Unexpected roster or join count for {role}")
         if len(re.findall(r"(?:Differences:|Число расхождений —) 0$", log, re.M)) != count:
             raise RuntimeError(f"Diff failed for {role}")
-        if not mini and role == "Beta" and ("connecting Beta mods=90" not in log or "tML parity reload" not in log):
+        if not mini and not full and role == "Beta" and ("connecting Beta mods=90" not in log or "tML parity reload" not in log):
             raise RuntimeError("The FullLight RU client did not exercise the parity check")
         if mini and ("saw damage " not in log or "saw repair " not in log):
             raise RuntimeError(f"Missing repair sync for {role}")
@@ -118,10 +181,14 @@ def check_clients(alpha, beta, mini):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mini", action="store_true", help="Only IEoRP and IEoOC plus the probe")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true", help="FullLight RU on both sides, plus the test probe")
+    mode.add_argument("--mini", action="store_true", help="Only IEoRP and IEoOC plus the probe")
     parser.add_argument("--world-only", action="store_true")
     parser.add_argument("--size", type=int, default=1, choices=[1, 2, 3])
     parser.add_argument("--seed", default="12345")
+    parser.add_argument("--reuse", type=Path, help="Copy a previously generated NetworkQA world and trace")
+    parser.add_argument("--parallel-clients", action="store_true", help="Load both clients together on high-memory hosts")
     args = parser.parse_args()
     tml = Path(os.environ["TMODLOADER_PATH"]).resolve()
     subprocess.run(["dotnet", "build", "tests/EncounterQA/EncounterQA.csproj", "-c", "Release",
@@ -132,6 +199,14 @@ def main():
     password = secrets.token_hex(12)
     processes = {}
 
+    def collect_log():
+        marker = server / "server-log.txt"
+        if marker.is_file():
+            filename = marker.read_text(encoding="utf-8-sig")
+            if not re.fullmatch(r"server\d*\.log", filename):
+                raise RuntimeError("Unexpected server log filename")
+            shutil.copyfile(tml / "tModLoader-Logs" / filename, server / "output.txt")
+
     def start(folder, role, again=False):
         command = ["dotnet", "tModLoader.dll", "-nosteam", "-noworkshop",
                    "-tmlsavedirectory", str(folder), "-modpath", str(folder / "Mods")]
@@ -141,8 +216,20 @@ def main():
                         "-worldname", "NetworkQA", "-seed", args.seed]
         env = dict(os.environ, IEO_NETWORK_SAVE=str(folder), IEO_NETWORK_ROLE=role,
                    IEO_PORT=port, IEO_PASSWORD=password)
+        if not args.mini:
+            from launch_ieooc import environment
+            env = environment(server / "IEoOC.Bootstrap.dll", env)
         if args.mini and not args.world_only and not again:
             env["IEO_REPAIR_DIR"] = str(server)
+        if role == "server" and os.name == "nt":
+            # Terraria calls Console.Clear and reads Console.In. A pipe or DEVNULL
+            # triggers a console IOException in the server even in a healthy world.
+            info = subprocess.STARTUPINFO()
+            info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            info.wShowWindow = subprocess.SW_HIDE
+            processes[role] = subprocess.Popen(command, cwd=tml, env=env, startupinfo=info,
+                                               creationflags=subprocess.CREATE_NEW_CONSOLE)
+            return
         with (folder / ("second.txt" if again else "output.txt")).open("wb") as stream:
             processes[role] = subprocess.Popen(command, cwd=tml, env=env, stdin=subprocess.DEVNULL,
                                                stdout=stream, stderr=subprocess.STDOUT)
@@ -163,18 +250,41 @@ def main():
             time.sleep(1)
         raise TimeoutError(f"{folder} waiting for {key}")
 
-    server = stage("server", args.mini)
+    server = stage("server", args.mini, args.full)
+    if args.reuse:
+        (server / "Worlds").mkdir(exist_ok=True)
+        for name in ("Worlds/NetworkQA.wld", "Worlds/NetworkQA.twld", "IEoOC_WorldGen_NetworkQA.log"):
+            shutil.copyfile(args.reuse / name, server / name)
+    if not args.mini:
+        subprocess.run(["dotnet", "build", "scripts/IEoOC.Bootstrap", "-c", "Release",
+                        "-o", str(server)], cwd=ROOT, check=True)
     start(server, "server")
     try:
         wait(server, "report ", 1000)
         check_world(server, args.mini)
         if args.world_only:
             return
-        alpha = stage("Alpha", args.mini)
-        beta = stage("Beta", args.mini)
+        alpha = stage("Alpha", args.mini, args.full)
+        beta = stage("Beta", args.mini, args.full)
+        for client in (alpha, beta):
+            # Keep the original server build for the duration of a long world generation.
+            for name in ("IEoOC", "IEoRP", "EncounterQA"):
+                package = name + ".tmod"
+                target = client / ("Mods" if args.mini or name == "EncounterQA" else "Frozen")
+                shutil.copyfile(server / "Mods" / package, target / package)
         start(alpha, "Alpha")
-        wait(alpha, "joined Alpha", 900)
+        if args.parallel_clients:
+            # tML chooses its next free log filename during startup. Stagger the
+            # launch so the second process observes the first client's file lock.
+            wait_path = alpha / "IEoOC_Diagnostics.log"
+            deadline = time.monotonic() + 120
+            while not wait_path.exists() and time.monotonic() < deadline and processes["Alpha"].poll() is None:
+                time.sleep(1)
+        else:
+            wait(alpha, "joined Alpha", 900)
         start(beta, "Beta")
+        if args.parallel_clients:
+            wait(alpha, "joined Alpha", 900)
         if args.mini:
             wait(server, "both saw repair", 180)
             if len(list((server / "Worlds/IEoOC_Snapshots/NetworkQA").glob("snapshot-*"))) != 2:
@@ -191,7 +301,7 @@ def main():
         wait(alpha, "snapshot ", 900, offset=offset)
         wait(alpha, "diff ", 60, offset=offset)
         wait(beta, "diff ", 60)
-        check_clients(alpha, beta, args.mini)
+        check_clients(alpha, beta, args.mini, args.full)
     finally:
         (server / "stop").touch()
         for role, child in processes.items():
@@ -204,6 +314,12 @@ def main():
             processes["server"].kill()
             processes["server"].wait()
             raise
+        finally:
+            if os.name == "nt":
+                collect_log()
+        if sys.exc_info()[0] is None:
+            check_log(server / "output.txt")
+            check_log(server / "IEoOC_Diagnostics.log")
 
 
 if __name__ == "__main__":
