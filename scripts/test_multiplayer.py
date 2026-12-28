@@ -37,7 +37,7 @@ def stage(role, mini, full):
         save = Path(output.strip().splitlines()[-1])
         enabled = read(save / "Mods/enabled.json")
         if server and full:
-            for package in (save / "Frozen").glob("*.tmod"):
+            for package in Path(read(save / "config.json")["ModPackActive"]).glob("*.tmod"):
                 package.rename(save / "Mods" / package.name)
             (save / "config.json").unlink()
         # Match the two reload-required overrides observed on the pinned Core server.
@@ -261,10 +261,11 @@ def main():
         alpha = stage("Alpha", args.mini, args.full)
         beta = stage("Beta", args.mini, args.full)
         for client in (alpha, beta):
+            active = client / "Mods" if args.mini else Path(read(client / "config.json")["ModPackActive"])
             # Keep the original server build for the duration of a long world generation.
             for name in ("IEoOC", "IEoRP", "EncounterQA"):
                 package = name + ".tmod"
-                target = client / ("Mods" if args.mini or name == "EncounterQA" else "Frozen")
+                target = client / "Mods" if name == "EncounterQA" else active
                 shutil.copyfile(server / "Mods" / package, target / package)
         start(alpha, "Alpha")
         if args.parallel_clients:

@@ -35,7 +35,8 @@ def main():
         parser.error("Pass --archive or set IEO_WORKSHOP to the Steam 1281930 directory")
     manifest = read(root / "docs/MODLIST_MANIFEST.json")
     ids = {key: value for group in manifest["sections"].values() for key, value in group.items()}
-    enabled = read(root / "modpacks/InfernalEclipse_Core/Mods/enabled.json")
+    profile = root / "modpacks/InfernalEclipse_Core"
+    enabled = read(profile / "Mods/enabled.json")
     pinned = read(root / "docs/CORE_TESTED.json")
     own = {"IEoOC", "IEoRP"}
     if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
@@ -53,7 +54,8 @@ def main():
     if args.full_light:
         pinned.update(graphics)
         own.add("IEoL")
-        enabled = read(root / "modpacks/InfernalEclipse_FullLight/Mods/enabled.json")
+        profile = root / "modpacks/InfernalEclipse_FullLight"
+        enabled = read(profile / "Mods/enabled.json")
         if set(enabled) != set(pinned) | own or len(enabled) != len(set(enabled)):
             raise SystemExit("FullLight list and tested versions differ")
     if args.ru:
@@ -88,7 +90,8 @@ def main():
     target = Path(tempfile.mkdtemp(prefix=prefix, dir=root / "artifacts"))
     mods = target / "Mods"
     mods.mkdir()
-    destination = target / "Frozen" if client else mods
+    # tModLoader shows the active directory's name in the main menu.
+    destination = target / profile.name if client else mods
     destination.mkdir(exist_ok=True)
     for source in sources.values():
         shutil.copyfile(source, destination / source.name)

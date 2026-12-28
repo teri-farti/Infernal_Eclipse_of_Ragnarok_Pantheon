@@ -37,7 +37,7 @@ python scripts/stage_core.py --full-light --check
 python scripts/stage_core.py --full-light
 ```
 
-Скрипт сверяет 82 сторонних файла по [Core](CORE_TESTED.json) и [дополнениям FullLight](GRAPHICS_TESTED.json). Он создаёт отдельный каталог `artifacts/full-light-*` и печатает его путь. Запустите tModLoader с параметром `-tmlsavedirectory "<этот путь>"`. Временный профиль хранит абсолютный путь к Frozen в ModPackActive. Нужны установленные восемь ресурспаков из [реестра](MODLIST_MANIFEST.json). Профиль включает их в порядке реестра. Скрипт не изменяет подписки и обычный профиль.
+Скрипт сверяет 82 сторонних файла по [Core](CORE_TESTED.json) и [дополнениям FullLight](GRAPHICS_TESTED.json). Он создаёт отдельный каталог `artifacts/full-light-*` и печатает его путь. Запустите tModLoader с параметром `-tmlsavedirectory "<этот путь>"`. Временный профиль хранит абсолютный путь к папке `InfernalEclipse_FullLight` в `ModPackActive`. Нужны установленные восемь ресурспаков из [реестра](MODLIST_MANIFEST.json). Профиль включает их в порядке реестра. Скрипт не изменяет подписки и обычный профиль.
 
 В проверенном сочетании ColoredFargoRelics 0.22 использует типы Fargo’s Souls 1.7.3.9, удалённые в 2.0.0.13. ColouredModsRelics 6.7 поддерживает эти типы. Для музыкальных шкатулок старой версии нужен FargowiltasMusic 0.1.7.3. При копировании старых версий в обычный Mods загрузчик может предпочесть обновления Workshop.
 
