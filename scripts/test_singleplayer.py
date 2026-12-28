@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from launch_ieooc import environment
-from inspect_workshop_88 import check_log
+from inspect_workshop_88 import check_log, collect_client_log
 from stage_core import read
 from sync_modpacks import ROOT, inventory
 
@@ -47,6 +47,7 @@ def main():
                        check=True, timeout=600)
     result = (save / "solo.txt").read_text(encoding="utf-8")
     print(result)
+    collect_client_log(tml, save)
     check_log(save / "output.txt")
     check_log(save / "IEoOC_Diagnostics.log")
     if "PASS" not in result.splitlines():

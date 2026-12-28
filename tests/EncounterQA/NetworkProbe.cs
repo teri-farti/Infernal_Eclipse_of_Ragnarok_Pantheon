@@ -16,6 +16,7 @@ public sealed class NetworkProbe : ModSystem
     private readonly string folder = Environment.GetEnvironmentVariable("IEO_NETWORK_SAVE") ?? "";
     private readonly string role = Environment.GetEnvironmentVariable("IEO_NETWORK_ROLE") ?? "";
     private readonly string repairDir = Environment.GetEnvironmentVariable("IEO_REPAIR_DIR") ?? "";
+    private readonly bool reconnect = Environment.GetEnvironmentVariable("IEO_RECONNECT") == "1";
     private int repairStep;
     private bool enabled, started, joined, reload, boss, diff, snapshot, flyladSeen;
     private int frames, ticks;
@@ -28,9 +29,9 @@ public sealed class NetworkProbe : ModSystem
         enabled = folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder) &&
             (role == "server" ? Main.dedServ : !Main.dedServ && role is "Alpha" or "Beta");
         if (!enabled) return;
-        if (Main.dedServ && typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
+        if (typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
                 .GetProperty("LogPath", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is string log)
-            File.WriteAllText(Path.Combine(folder, "server-log.txt"), Path.GetFileName(log));
+            File.WriteAllText(Path.Combine(folder, Main.dedServ ? "server-log.txt" : "client-log.txt"), Path.GetFileName(log));
         engine = ModLoader.GetMod("IEoOC");
         if (Main.dedServ) Main.OnTickForThirdPartySoftwareOnly += Server;
         else Main.OnPostDraw += Connect;
@@ -253,7 +254,10 @@ public sealed class NetworkProbe : ModSystem
             Netplay.Disconnect = true;
             return;
         }
-        if (boss || !Main.player.Any(p => p.active && p.name == "Alpha") ||
+        // Server-side Player.active may become true while the second client is
+        // still joining. Wait for both clients' first in-world update.
+        if (boss || !File.Exists(Path.Combine(folder, "clients-ready")) ||
+            !Main.player.Any(p => p.active && p.name == "Alpha") ||
             !Main.player.Any(p => p.active && p.name == "Beta")) return;
         if (repairDir.Length > 0 && !RepairWithClients()) return;
         var target = Main.player.First(p => p.active && p.name == "Alpha");
@@ -274,7 +278,13 @@ public sealed class NetworkProbe : ModSystem
 
     private void Connect(GameTime time)
     {
+        Main.instance.Window.Title = $"[QA / {role}] Automated test · Не играть";
         if (!Main.gameMenu) return;
+        if (joined) {
+            Log("FAIL " + role + " left the test world");
+            Main.OnPostDraw -= Connect;
+            return;
+        }
         var state = Main.MenuUI?.CurrentState;
         if (!reload && state?.GetType().Name == "UIServerModsDifferMessage") {
             // Exercise the same reload callback tML offers to the local player.
@@ -353,7 +363,7 @@ public sealed class NetworkProbe : ModSystem
             if (!boss) {
                 boss = true;
                 Log("combat " + engine.Call("GetPhase", n));
-                if (n.ai[1] < 300) ExerciseHit(n);
+                if (!reconnect) ExerciseHit(n);
             }
             if (snapshot) return;
             var live = ((int Phase, Rectangle Arena, int Timer, bool Transition))engine.Call("GetSnapshot", n.whoAmI);

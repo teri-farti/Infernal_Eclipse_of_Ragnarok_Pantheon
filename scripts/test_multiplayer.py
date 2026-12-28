@@ -14,7 +14,7 @@ import time
 import zipfile
 
 from stage_core import digest, read
-from inspect_workshop_88 import check_log, pass_order
+from inspect_workshop_88 import check_log, collect_client_log, pass_order
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
@@ -25,8 +25,9 @@ def stage(role, mini, full):
     if mini:
         save = Path(tempfile.mkdtemp(prefix="net-", dir=ART))
         (save / "Mods").mkdir()
+        release = Path(os.environ.get("IEO_RELEASE_MODS", ART / "tModLoader/Mods"))
         for name in ("IEoRP", "IEoOC"):
-            shutil.copyfile(ART / f"tModLoader/Mods/{name}.tmod", save / f"Mods/{name}.tmod")
+            shutil.copyfile(release / f"{name}.tmod", save / f"Mods/{name}.tmod")
         enabled = ["IEoRP", "IEoOC"]
     else:
         flags = {"server": ["--mixed-server"], "Alpha": ["--client"], "Beta": ["--full-light", "--ru"]}
@@ -57,19 +58,8 @@ def stage(role, mini, full):
 
 def check_generation(folder):
     path = folder / "IEoOC_WorldGen_NetworkQA.log"
-    trace = pass_order(path)[-1]
-    text = path.read_text(encoding="utf-8-sig").rsplit("WorldGen seed=", 1)[-1]
-    zones = re.findall(r"^(\w+) \[[^\]]+\] (\w+) ", text, re.M)
-    required = {"dungeon", "temple", "altar", "sanctuary", "pyramid", "planetarium", "blossom", "lab",
-                "garden", "gathic", "abyss", "sunken", "crag", "homeward", "depths", "archmage"}
-    if (len(zones) != len(required) or {k for k, _ in zones} != required or
-            any(status not in {"OK", "Shifted"} for _, status in zones) or
-            "BoundsOverlap=" in text or "Conflict:" in text):
-        raise RuntimeError(f"Unresolved worldgen conflicts or incomplete audit in {path}: {zones}")
-    reference = read(ROOT / "docs/V1_1_0_GENPASSES.json")
-    if trace["world"] in reference["worlds"] and trace["passes"] != [p["name"] for p in reference["passes"]]:
-        raise RuntimeError(f"Changed GenPass order in {path}")
-    print(trace["world"], len(trace["passes"]), "passes", dict(zones), flush=True)
+    trace = pass_order(path, strict=True)[-1]
+    print(trace["world"], len(trace["passes"]), "passes", trace["zones"], flush=True)
 
 
 def check_world(folder, mini):
@@ -215,7 +205,7 @@ def main():
                         "-world", str(folder / "Worlds/NetworkQA.wld"), "-autocreate", str(args.size),
                         "-worldname", "NetworkQA", "-seed", args.seed]
         env = dict(os.environ, IEO_NETWORK_SAVE=str(folder), IEO_NETWORK_ROLE=role,
-                   IEO_PORT=port, IEO_PASSWORD=password)
+                   IEO_PORT=port, IEO_PASSWORD=password, IEO_RECONNECT="1" if again else "0")
         if not args.mini:
             from launch_ieooc import environment
             env = environment(server / "IEoOC.Bootstrap.dll", env)
@@ -247,6 +237,10 @@ def main():
             for role, child in processes.items():
                 if child.poll() is not None:
                     raise RuntimeError(f"{role} exited before {key}")
+                # The remaining client must stay in the fight during reconnect.
+                if role == "Beta" and folder != beta and (beta / "mp.txt").exists():
+                    if "FAIL " in (beta / "mp.txt").read_text(encoding="utf-8"):
+                        raise RuntimeError(f"Beta failed while waiting for {key}")
             time.sleep(1)
         raise TimeoutError(f"{folder} waiting for {key}")
 
@@ -285,6 +279,8 @@ def main():
         start(beta, "Beta")
         if args.parallel_clients:
             wait(alpha, "joined Alpha", 900)
+        wait(beta, "joined Beta", 1500)
+        (server / "clients-ready").touch()
         if args.mini:
             wait(server, "both saw repair", 180)
             if len(list((server / "Worlds/IEoOC_Snapshots/NetworkQA").glob("snapshot-*"))) != 2:
@@ -295,6 +291,7 @@ def main():
         lost = processes.pop("Alpha")
         lost.kill()
         lost.wait()
+        collect_client_log(tml, alpha)
         time.sleep(8)
         offset = len((alpha / "mp.txt").read_text(encoding="utf-8"))
         start(alpha, "Alpha", True)
@@ -318,6 +315,9 @@ def main():
             if os.name == "nt":
                 collect_log()
         if sys.exc_info()[0] is None:
+            if not args.world_only:
+                collect_client_log(tml, alpha, reconnect=True)
+                collect_client_log(tml, beta)
             check_log(server / "output.txt")
             check_log(server / "IEoOC_Diagnostics.log")
 

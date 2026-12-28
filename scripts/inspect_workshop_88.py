@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import zlib
@@ -168,12 +169,23 @@ def analyze(out):
     methods = {sig.partition(" ")[2].partition("(")[0] for _, sig in members if "(" in sig}
     result = {
         "unresolvedWorkshopTypes": [r for r in rows("references") if tuple(r[1:]) not in types],
-        # A reference may be inherited or generic. Keep candidates for manual review.
-        "reviewWorkshopMembers": [r for r in rows("members") if tuple(r[1:]) not in members],
+        # A simple string comparison overcounts inherited and generic references.
+        "signatureTextDifferences": [r for r in rows("members") if tuple(r[1:]) not in members],
+        "reviewWorkshopMembers": list(rows("unresolved")),
         "localLiterals": [], "summon": [], "extraAIReview": [],
     }
-    result["nonGenericMemberCandidates"] = [
-        row for row in result["reviewWorkshopMembers"] if "<" not in row[2].split("::")[0] and "!!" not in row[2]
+    result["memberReferences"] = sum(1 for _ in rows("members"))
+    # These are the direct external commands emitted by the local mods. The
+    # metadata proves that the target recognizes the token, not its argument types.
+    commands = {"BossChecklist": "LogBoss", "Fargowiltas": "AddStat"}
+    accepted = {owner: set() for owner in commands}
+    for row in rows("hooks"):
+        owner, method = row[:2]
+        if owner in commands and method.endswith("::Call(System.Object[])"):
+            accepted[owner].update("\t".join(row[2:]).split("|"))
+    result["modCalls"] = [
+        dict(owner=owner, command=command, resolved=command in accepted[owner])
+        for owner, command in commands.items()
     ]
     for mod in LOCAL:
         for path in sorted((ROOT / "mods" / mod).rglob("*.cs")):
@@ -221,19 +233,31 @@ def analyze(out):
             result["extraAIReview"].append(dict(owner=owner, type=name, **pair))
     write(out / "findings.json", result)
     print("Raw metadata before IEoOC patches:", {k: len(v) if isinstance(v, list) else v for k, v in result.items()})
-    for entry in result["localLiterals"] + result["summon"]:
+    for entry in result["localLiterals"] + result["summon"] + result["modCalls"]:
         if not entry["resolved"]:
             print("Review local reference:", entry)
     if len(result["summon"]) != 13 or not all(item["resolved"] for item in result["summon"]):
         raise SystemExit("Check final summon references")
-    if not all(item["resolved"] for item in result["localLiterals"]):
+    if not all(item["resolved"] for item in result["localLiterals"] + result["modCalls"]):
         raise SystemExit("Unresolved references in local mods")
 
 
-def pass_order(path):
+def check_world_audit(text, path):
+    zones = re.findall(r"^(\w+) \[[^\]]+\] (\w+) ", text, re.M)
+    required = {"dungeon", "temple", "altar", "sanctuary", "pyramid", "planetarium", "blossom", "lab",
+                "garden", "gathic", "abyss", "sunken", "crag", "homeward", "depths", "archmage"}
+    if (len(zones) != len(required) or {k for k, _ in zones} != required or
+            any(status not in {"OK", "Shifted"} for _, status in zones) or
+            "BoundsOverlap=" in text or "Conflict:" in text):
+        raise ValueError(f"{path}: conflicts or incomplete world audit: {zones}")
+    return dict(zones)
+
+
+def pass_order(path, strict=False):
     runs = []
     pending = None
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    text = path.read_text(encoding="utf-8-sig")
+    for line in text.splitlines():
         if line.startswith("WorldGen seed="):
             if pending:
                 raise ValueError(f"{path}: unfinished pass {pending}")
@@ -249,13 +273,41 @@ def pass_order(path):
             pending = None
     if pending or not runs or any(not run["passes"] for run in runs):
         raise ValueError(f"{path}: incomplete GenPass trace")
+    if strict:
+        reference = read(ROOT / "docs/V1_1_0_GENPASSES.json")
+        sections = re.split(r"^WorldGen seed=", text, flags=re.M)[1:]
+        for run, section in zip(runs, sections):
+            run["zones"] = check_world_audit(section, path)
+            if run["world"] in reference["worlds"] and run["passes"] != [p["name"] for p in reference["passes"]]:
+                raise ValueError(f"{path}: GenPass order changed for {run['world']}")
     return runs
+
+
+def collect_client_log(tml, folder, reconnect=False):
+    marker = folder / "client-log.txt"
+    filename = marker.read_text(encoding="utf-8-sig")
+    if not re.fullmatch(r"client\d*\.log", filename):
+        raise RuntimeError("Unexpected client log filename")
+    source = tml / "tModLoader-Logs" / filename
+    with source.open(encoding="utf-8-sig", errors="replace") as stream:
+        if folder.name not in stream.read(16384):
+            raise RuntimeError(f"Unrelated client log for {folder}")
+    path = folder / ("reconnect.log" if reconnect else "client.log")
+    shutil.copyfile(source, path)
+    check_log(path)
 
 
 def log_summary(path):
     counts = Counter()
     categories = Counter()
-    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+    hooks = {}
+    replacements = set()
+    contents = path.read_text(encoding="utf-8-sig", errors="replace")
+    if not contents.strip():
+        counts["emptyLog"] += 1
+    for line in contents.splitlines():
+        if "Error in ReceiveExtraAI" in line:
+            counts["extraAI"] += 1
         if m := re.search(r"/(WARN|ERROR|FATAL)\]\s*\[([^\]]+)\]", line):
             counts[m[1]] += 1
             category = next((name for pattern, name in (
@@ -269,6 +321,14 @@ def log_summary(path):
             counts["disabledPatch"] += 1
         elif "quarantineUntil=" in line:
             counts["packetFault"] += 1
+        elif m := re.search(r"\]: (?:IL)?Hook (.+?) added by (\S+)(.*)", line):
+            hooks.setdefault(m[1], set()).add(m[2])
+            if "No orig delegate" in m[3]:
+                replacements.add(m[1])
+    for target in sorted(replacements):
+        if len(hooks[target]) > 1:
+            counts["hookConflict"] += 1
+            categories[f"{target} ({', '.join(sorted(hooks[target]))})"] += 1
     return dict(name=path.name, profile=path.parent.name, counts=dict(counts), categories=dict(categories))
 
 
@@ -276,9 +336,7 @@ def check_log(path):
     result = log_summary(path)
     print(result["profile"], path.name, result["counts"], result["categories"], flush=True)
     if any(key != "WARN" for key in result["counts"]):
-        raise RuntimeError(f"Errors, disabled patches or packet faults in {path}")
-    if "Error in ReceiveExtraAI" in path.read_text(encoding="utf-8-sig", errors="replace"):
-        raise RuntimeError(f"ExtraAI read error in {path}")
+        raise RuntimeError(f"Failed log checks in {path}: {result['counts']}")
 
 
 def main():
@@ -288,10 +346,10 @@ def main():
     parser.add_argument("--assemblies", action="store_true", help="Inspect DLL metadata with local tML references")
     parser.add_argument("--world-log", type=Path, action="append", default=[], help="Include an actual GenPass trace")
     parser.add_argument("--log", type=Path, action="append", default=[], help="Summarize tML or IEoOC log levels")
-    parser.add_argument("--strict-logs", action="store_true", help="Fail on any warning, error, disabled patch or packet fault")
+    parser.add_argument("--strict-logs", action="store_true", help="Reject warnings, errors, empty logs, disabled patches, hook conflicts, packet faults and failed world audits")
     args = parser.parse_args()
-    if args.strict_logs and not args.log:
-        parser.error("--strict-logs requires at least one --log")
+    if args.strict_logs and not (args.log or args.world_log):
+        parser.error("--strict-logs requires at least one --log or --world-log")
     if not args.workshop or not args.workshop.is_dir():
         parser.error("Pass --workshop or set IEO_WORKSHOP to the 1281930 folder")
     out = ROOT / "artifacts/workshop88"
@@ -344,7 +402,7 @@ def main():
     if args.assemblies:
         analyze(out)
     if args.world_log:
-        write(out / "genpasses.json", [run for log in args.world_log for run in pass_order(log)])
+        write(out / "genpasses.json", [run for log in args.world_log for run in pass_order(log, args.strict_logs)])
     if args.log:
         summaries = [log_summary(path) for path in args.log]
         write(out / "logs.json", summaries)

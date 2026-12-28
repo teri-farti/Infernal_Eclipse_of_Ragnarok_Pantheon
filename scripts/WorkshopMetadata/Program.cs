@@ -2,7 +2,7 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 using System.Text.Json;
 
-// Inspect metadata only. Never resolve or execute code from the Workshop.
+// Only read metadata. Do not load Workshop code into the CLR.
 var root = Path.GetFullPath(args[0]);
 var dir = Path.Combine(root, "assemblies");
 using var inventory = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "inventory.json")));
@@ -15,15 +15,26 @@ using var calls = File.CreateText(Path.Combine(root, "hooks.tsv"));
 using var extra = File.CreateText(Path.Combine(root, "extraAI.tsv"));
 using var detail = File.CreateText(Path.Combine(root, "extraAI.il"));
 using var members = File.CreateText(Path.Combine(root, "members.tsv"));
+using var unresolved = File.CreateText(Path.Combine(root, "unresolved.tsv"));
 using var refs = File.CreateText(Path.Combine(root, "references.tsv"));
+using var resolver = new WorkshopResolver(dir, names);
 foreach (var name in names.Order()) {
     var file = Path.Combine(dir, name + ".dll");
-    using var module = ModuleDefinition.ReadModule(file);
+    using var module = ModuleDefinition.ReadModule(file, new ReaderParameters { AssemblyResolver = resolver });
     string owner = module.Assembly.Name.Name;
     if (owner != name) throw new InvalidDataException($"Assembly {owner} in {name}");
-    foreach (var m in module.GetMemberReferences())
-        if (m.DeclaringType?.Scope is { } scope && names.Contains(scope.Name))
-            members.WriteLine($"{owner}\t{scope.Name}\t{m.FullName}");
+    foreach (var m in module.GetMemberReferences()) {
+        if (m.DeclaringType?.Scope is not { } scope || !names.Contains(scope.Name)) continue;
+        members.WriteLine($"{owner}\t{scope.Name}\t{m.FullName}");
+        try {
+            if (m.Resolve() == null) unresolved.WriteLine($"{owner}\t{scope.Name}\t{m.FullName}\tmissing");
+        }
+        catch (AssemblyResolutionException ex) {
+            // A lookup for an obsolete member can reach a base type in tML or
+            // the BCL. Record the boundary rather than searching other installs.
+            unresolved.WriteLine($"{owner}\t{scope.Name}\t{m.FullName}\tbase:{ex.AssemblyReference.Name}");
+        }
+    }
     foreach (var t in module.GetTypeReferences())
         if (names.Contains(t.Scope.Name))
             refs.WriteLine($"{owner}\t{t.Scope.Name}\t{t.FullName}");
@@ -53,5 +64,30 @@ foreach (var name in names.Order()) {
             if (record) calls.WriteLine($"{owner}\t{method.FullName}\t{string.Join('|', literals)}");
             if (ai) extra.WriteLine($"{owner}\t{t.FullName}\t{method.Name}\t{string.Join(',',io)}");
         }
+    }
+}
+
+// Cecil compares actual method and field signatures and follows generic
+// instances. Only the exact set extracted from the current inventory is visible.
+sealed class WorkshopResolver(string directory, HashSet<string> allowed) : IAssemblyResolver
+{
+    private readonly Dictionary<string, AssemblyDefinition> metadata = new();
+
+    public AssemblyDefinition Resolve(AssemblyNameReference name) => Resolve(name, new ReaderParameters());
+
+    public AssemblyDefinition Resolve(AssemblyNameReference name, ReaderParameters parameters)
+    {
+        if (!allowed.Contains(name.Name)) throw new AssemblyResolutionException(name);
+        if (metadata.TryGetValue(name.Name, out var assembly)) return assembly;
+        var path = Path.Combine(directory, name.Name + ".dll");
+        assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { AssemblyResolver = this });
+        if (assembly.Name.Name != name.Name) throw new InvalidDataException($"Assembly mismatch for {name}");
+        metadata.Add(name.Name, assembly);
+        return assembly;
+    }
+
+    public void Dispose()
+    {
+        foreach (var assembly in metadata.Values) assembly.Dispose();
     }
 }

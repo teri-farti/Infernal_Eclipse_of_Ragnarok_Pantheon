@@ -20,14 +20,18 @@ public sealed class WorldProbe : ModSystem
 
     public override void PostSetupContent()
     {
-        if (!Main.dedServ && folder.Length > 0 && Path.GetFullPath(Main.SavePath) == Path.GetFullPath(folder))
-            Main.OnPostDraw += Frame;
+        if (Main.dedServ || folder.Length == 0 || Path.GetFullPath(Main.SavePath) != Path.GetFullPath(folder)) return;
+        if (typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
+                .GetProperty("LogPath", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is string log)
+            File.WriteAllText(Path.Combine(folder, "client-log.txt"), Path.GetFileName(log));
+        Main.OnPostDraw += Frame;
     }
 
     public override void Unload() => Main.OnPostDraw -= Frame;
 
     private void Frame(GameTime time)
     {
+        Main.instance.Window.Title = "[QA / SoloQA] Automated test · Не играть";
         if (started || !Main.gameMenu || Main.menuMode != 0 || ++frames < 30) return;
         started = true;
         var file = PlayerFileData.CreateAndSave(new Player { name = "SoloQA", statLifeMax = 500, statLife = 500 });
@@ -83,10 +87,34 @@ public sealed class WorldProbe : ModSystem
                     throw new InvalidDataException("Uninitialized background dimensions " + i);
             }
             Log("verified 12 background sizes");
+            CheckWeaponOutUnload();
             if (seals == 13 && ModLoader.Mods.Length == 90) Log("PASS");
         }
         catch (Exception ex) { Log("FAIL " + ex); }
         Main.instance.Exit();
+    }
+
+    private void CheckWeaponOutUnload()
+    {
+        var code = ModLoader.GetMod("WeaponOutLite").Code;
+        var field = code.GetType("WeaponOutLite.WeaponOutLite", true)!
+            .GetField("ClientConfig", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+        var renderer = code.GetType("WeaponOutLite.Common.Players.WeaponOutPlayerRenderer", true)!;
+        var visible = renderer.GetProperty("IsShowingHeldItem")!;
+        ModPlayer? player = null;
+        foreach (var m in Main.LocalPlayer.ModPlayers)
+            if (m.GetType() == renderer) { player = m; break; }
+        if (player == null) throw new InvalidDataException("Missing WeaponOutLite renderer");
+        object config = field.GetValue(null) ?? throw new InvalidDataException("No WeaponOutLite config in game");
+        bool before = (bool)visible.GetValue(player)!;
+        try {
+            field.SetValue(null, null);
+            visible.SetValue(player, true);
+            if ((bool)visible.GetValue(player)!) throw new InvalidDataException("Weapon drawn after unload");
+        }
+        finally { field.SetValue(null, config); }
+        if (before != (bool)visible.GetValue(player)!) throw new InvalidDataException("Weapon state changed");
+        Log("WeaponOutLite null config during unload OK");
     }
 
     private void CheckSeparate(object source, object copy, string name)
