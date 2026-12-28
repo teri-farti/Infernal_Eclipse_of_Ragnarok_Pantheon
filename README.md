@@ -11,6 +11,8 @@
 ![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat&logo=windows&logoColor=white)
 ![Active](https://img.shields.io/badge/Active-brightgreen?style=flat)
 
+![Black Hole main menu in Infernal Eclipse of Light, with a bright accretion disk surrounding the menu](docs/Assets/Readme/BlackHole.png)
+
 A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods with shared progression, server diagnostics and configurable balance.
 
 ---
@@ -25,6 +27,13 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 | **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Core engine for **multiplayer netcode hardening**, **frame-time optimization & profiling**, **crash recovery & Safe Boot**, **WorldGen reservation & structure repair**, **full balance rework with tooltip soft-cap previews**, and **client-side sync isolation**. |
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark UI and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
+
+<details>
+<summary>View the four mod icons, interface symbols and Pantheon items</summary>
+
+![Pixel art for the four mods, Codex tabs, trial keys, seals and trophies](docs/Assets/Readme/PixelArt.png)
+
+</details>
 
 > **Mixed Multiplayer Support:** Both `IEoL` and `IEoRu` are strictly `Client`-side, and `IEoOC`'s `ClientSideSyncGuard` isolates eligible third-party graphics and localization mods locally on the client. The mixed-client test required one reload. Third-party mods declared as `Both` remain subject to normal tModLoader parity checks.
 
@@ -100,6 +109,12 @@ Check the [manifest](docs/MODLIST_MANIFEST.json) and the pack’s `versions.json
 The [audio guide](docs/AUDIO.md) covers the original score, menu music selection, Steam Deck audio limits, protected telegraphs and Vorbis checks.
 
 Press **P** to open the Pantheon Codex. The key can be rebound in Controls. Run `/ieooc perf` in a world to toggle the profiler. See the [graphics guide](docs/VISUALS.md) for the battery profile, asset generation and the pinned FullLight client setup.
+
+The Codex follows your active resource packs in **Auto** mode. In the IEoOC client settings, you can also choose **Vanilla** or **Dark Eclipse**.
+
+| Vanilla | Auto with Stormdark UI |
+| :---: | :---: |
+| [![Pantheon Checklist with blue Terraria panels](docs/Assets/Readme/Vanilla.png)](docs/Assets/Readme/Vanilla.png) | [![Pantheon Checklist with dark Stormdark panels](docs/Assets/Readme/Stormdark.png)](docs/Assets/Readme/Stormdark.png) |
 
 ## Features
 

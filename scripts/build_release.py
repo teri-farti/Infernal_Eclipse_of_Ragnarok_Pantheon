@@ -115,6 +115,7 @@ def stage(work, data, binaries):
         for filename in ("README.md", "CHANGELOG.md", "LICENSE"):
             shutil.copyfile(ROOT / filename, pack / filename)
         (pack / "docs").mkdir()
+        shutil.copytree(ROOT / "docs/Assets/Readme", pack / "docs/Assets/Readme")
         for filename in ("MODLIST_MANIFEST.json", "CORE_TESTED.json", "GRAPHICS_TESTED.json", "RU_TESTED.json",
                          "V1_1_0_BUGFIX_AUDIT.md", "V1_1_0_GENPASSES.json"):
             shutil.copyfile(ROOT / "docs" / filename, pack / "docs" / filename)
