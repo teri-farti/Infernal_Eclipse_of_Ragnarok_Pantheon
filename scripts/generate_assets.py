@@ -70,60 +70,85 @@ def edge(im, color=INK):
     return Image.alpha_composite(base, im)
 
 
-# Hand-lettered seven-row capitals, independent of host fonts and font hinting.
+# Narrow engraved capitals. Each byte is one row, left aligned to the
+# individual glyph width. The two faces share the same hand-cut counters.
 FONT = {
-    "A": "0e11111f111111", "B": "1e11111e11111e", "C": "0f10101010100f",
-    "D": "1e11111111111e", "E": "1f10101e10101f", "F": "1f10101e101010",
-    "G": "0f10101311110f", "H": "1111111f111111", "I": "1f04040404041f",
-    "J": "0702020212120c", "K": "11121418141211", "L": "1010101010101f",
-    "M": "111b1515111111", "N": "11191915131311", "O": "0e11111111110e",
-    "P": "1e11111e101010", "Q": "0e11111115120d", "R": "1e11111e141211",
-    "S": "0f10100e01011e", "T": "1f040404040404", "U": "1111111111110e",
-    "V": "111111110a0a04", "W": "1111111515150a", "X": "11110a040a1111",
-    "Y": "11110a04040404", "Z": "1f01020408101f", " ": "00000000000000",
+    "A": (6, "0c122121213f212133"), "C": (6, "1f212020202020211e"),
+    "E": (6, "3f2120223e2220213f"), "F": (6, "3f2120223e22202030"),
+    "G": (6, "1e212020272121211e"), "H": (6, "332121213f21212133"),
+    "I": (3, "070202020202020207"), "K": (6, "332224283028242233"),
+    "L": (5, "18101010101010111f"), "N": (6, "313129292525232323"),
+    "O": (6, "1e212121212121211e"), "P": (6, "3e2121213e20202030"),
+    "R": (6, "3e2121213e28242233"), "S": (6, "1f2120201e0101213e"),
+    "T": (5, "1f150404040404040e"), " ": (3, "000000000000000000"),
 }
+BRASS = ("#522537", "#a3472c", "#e98129", "#ffc457", "#fff2af", "#fffcef")
+STEEL = ("#211733", "#3b3155", "#655779", "#9289a6", "#d0c8ce")
+EMBER = ("#631c42", "#ad2842", "#ee4732", "#ff8e36", "#ffda65", "#fff5c3")
+TIDE = ("#1e2b63", "#275094", "#338ace", "#55dbe6", "#b2fff1", "#ffffff")
+ASTRAL = ("#40245d", "#70399b", "#bf67d9", "#f699dc", "#ffe4ed", "#ffffff")
 
 
 def letters(word, step, space, colors):
-    length = (step*5 + space)*len(word) - space
-    im, d = canvas(length, 7*step)
-    for n, letter in enumerate(word):
-        for row, bits in enumerate(bytes.fromhex(FONT[letter])):
-            for col in range(5):
-                if bits & (16 >> col):
-                    x, y = n*(step*5+space) + col*step, row*step
-                    d.rectangle((x, y, x+step-1, y+step-1), colors[row % len(colors)])
+    length = sum(FONT[c][0]*step+space for c in word)-space
+    im, d = canvas(length+1, 9*step)
+    x = 0
+    for letter in word:
+        width, rows = FONT[letter]
+        for j, bits in enumerate(bytes.fromhex(rows)):
+            for i in range(width):
+                if not bits & (1 << (width-1-i)):
+                    continue
+                a, b = x+i*step, j*step
+                tone = (4, 4, 3, 3, 2, 2, 2, 3, 4)[j]
+                d.rectangle((a, b, a+step, b+step-1), colors[tone])
+                # Join diagonal strokes at their inside corners.
+                if j:
+                    previous = bytes.fromhex(rows)[j-1]
+                    bit = 1 << (width-1-i)
+                    for dx, neighbor in ((0, bit*2), (step, bit//2)):
+                        if previous & neighbor and not (previous & bit or bits & neighbor):
+                            d.rectangle((a+dx-1, b-1, a+dx+1, b), colors[tone])
+        x += width*step+space
+    # Chisel just the exposed edges, never bevel the interior pixel joins.
+    mask = im.getchannel("A")
+    for x in range(im.width):
+        for y in range(im.height):
+            if not mask.getpixel((x, y)):
+                continue
+            if y == 0 or not mask.getpixel((x, y-1)):
+                d.point((x, y), colors[5])
+            elif step >= 3 and (x == 0 or not mask.getpixel((x-1, y))):
+                d.point((x, y), colors[4])
     return im
 
 
 def logo(folder, title, tint):
-    im, d = canvas(320, 74)
-    palette = [BONE, "#fffdfa", BONE, "#ffd89e", GOLD, "#ed7542", "#fcaf63"]
-    if tint == ICE:
-        palette = ["#fffaf0", "#fffefe", "#fffaf0", "#f6dcb7", "#ffa76d", "#ef7751", GOLD]
-    word = letters("INFERNAL ECLIPSE", 3, 4, palette)
-    minor = letters(title, 1, 4, [tint])
-    for y in (16, 49):
-        d.line((6, y, 313, y), "#8f4338")
-        for x in (9, 310):
-            gem(d, x, y, 4, tint)
-    for x in (144, 176):
-        gem(d, x, 12, 3, GOLD)
-    disk(d, 160, 12, 10, INK, tint, 2)
-    d.arc((149, 1, 171, 23), 185, 308, BONE, 2)
-    flare(d, 169, 7, 5, BONE)
-    shadow = Image.new("RGBA", word.size, "#8d3026")
-    shadow.putalpha(word.getchannel("A"))
-    x = (320-word.width)//2
-    for y in (25, 24, 23):
-        im.alpha_composite(shadow, (x, y))
-    im.alpha_composite(word, (x, 21))
-    im.alpha_composite(minor, ((320-minor.width)//2, 55))
-    for k in (-1, 1):
-        a = 160 + k*(minor.width//2 + 11)
-        d.line((a, 58, a+k*32, 58), tint)
-        gem(d, a, 58, 3, BONE, tint)
-    save(folder / "Menu/Logo", edge(edge(im, "#361522")), 2)
+    im, d = canvas(376, 80)
+    center = 188
+    for side in (-1, 1):
+        # Paired swept feathers, a diamond stop, and the two subtitle rules.
+        for j, span in enumerate((84, 61, 38)):
+            x, y = center+side*span, 6+j*4
+            d.polygon([(center, y+1), (x, y-2), (x-side*9, y+2), (center, y+5)], BRASS[1])
+            d.line((center, y+1, x, y-2), BRASS[3])
+        x = center+side*175
+        gem(d, x, 36, 7, BRASS[2], BRASS[0])
+        gem(d, x, 36, 4, tint[3], BRASS[4])
+        d.line((center+side*148, 64, x, 64), BRASS[2])
+        gem(d, x, 64, 3, tint[3], BRASS[4])
+    disk(d, center, 11, 10, INK, BRASS[2], 2)
+    d.arc((179, 2, 197, 20), 135, 305, BRASS[4], 2)
+    flare(d, 196, 6, 4, BRASS[5])
+    for text, step, y, ramp in [("INFERNAL ECLIPSE", 3, 22, BRASS), (title, 2, 55, tint)]:
+        word = letters(text, step, step+1, ramp)
+        x = center-word.width//2
+        shadow = Image.new("RGBA", word.size, ramp[0])
+        shadow.putalpha(word.getchannel("A"))
+        for depth in range(step, 0, -1):
+            im.alpha_composite(shadow, (x, y+depth))
+        im.alpha_composite(word, (x, y))
+    save(folder / "Menu/Logo", edge(im), 2)
 
 
 def stars(im, count, bright=False):
@@ -168,7 +193,7 @@ def space():
     disk_image = glow(255*rgb/np.maximum(alpha[..., None], .001))
     disk_image.putalpha(glow(255*alpha))
     save(LIGHT / "Menu/Horizon", disk_image)
-    logo(LIGHT, "BLACK HOLE", ICE)
+    logo(LIGHT, "OF RAGNAROK PANTHEON", TIDE)
 
 
 def obsidian():
@@ -208,7 +233,7 @@ def obsidian():
         x, y = RNG.randrange(800), RNG.randint(310, 449)
         d.line((x, y, x-1, y+RNG.randint(0, 3)), RNG.choice(["#a53734", "#eb5c34", "#762630"]))
     save(RP / "Menu/Eclipse", im, 2)
-    logo(RP, "RAGNAROK PANTHEON", GOLD)
+    logo(RP, "OF RAGNAROK PANTHEON", BRASS)
 
 
 
@@ -294,9 +319,19 @@ def bosses():
     d.line((19, 12, 19, 24), INK, 3)
     d.point((18, 14), "white")
     save(folder / "Eye", eye)
-    head = sentinel(0)
-    head.alpha_composite(eye.resize((19, 19), NEAREST), (23, 23))
-    save(folder / "Head", head.resize((40, 40), NEAREST))
+    head, d = canvas(20)
+    for k in (-1, 1):
+        cx = 9 if k < 0 else 10
+        d.polygon([(cx, 16), (cx+8*k, 3), (cx+7*k, 12), (cx+3*k, 16)], EMBER[1])
+        d.line([(cx+8*k, 3), (cx+6*k, 10), (cx+4*k, 13)], BRASS[3], 2)
+    gem(d, 9, 6, 5, BRASS[3], BRASS[1])
+    disk(d, 9, 10, 6, STEEL[0], BRASS[2])
+    d.polygon([(4, 10), (9, 7), (14, 10), (9, 13)], BRASS[4])
+    d.line((9, 8, 9, 12), EMBER[1], 3)
+    d.line((9, 9, 9, 11), INK)
+    d.point((8, 9), BRASS[5])
+    gem(d, 9, 16, 2, EMBER[3], BRASS[1])
+    save(folder / "Head", edge(head), 2)
     ring, d = canvas(240)
     for radius in (117, 114, 94):
         disk(d, 120, 120, radius, None, "#dcdcdc")
@@ -318,45 +353,76 @@ def bosses():
     save(folder / "EclipseBolt", im)
 
 
+# Seven-pixel pictograms for the thirteen seals. Each fits the same cabochon.
+SEALS = (
+    ("Calamitas", EMBER, "081c1c3e7f3e1c"),     # heart of fire
+    ("Vassal", BRASS, "413e1c081c3e41"),       # hourglass
+    ("Deity", TIDE, "08081c7f1c0808"),         # north star
+    ("Exo", BRASS, "060c183e0c1830"),          # lightning
+    ("Primordial", TIDE, "000e11207f001c"),    # wave
+    ("Mutant", TIDE, "1c3e7f553e2a00"),        # skull
+    ("Lux", ASTRAL, "00492a3e3e001c"),         # crown
+    ("Nebuleus", ASTRAL, "0e18303030180e"),    # crescent
+    ("Son", BRASS, "082a1c771c2a08"),          # sun
+    ("Cecitior", EMBER, "003e415d413e00"),     # eye
+    ("Ocram", ASTRAL, "41633e141c0800"),       # horns
+    ("Pyrogen", EMBER, "0818123b3f3614"),      # flame
+    ("Void", STEEL, "1c22494941221c"),         # singularity
+)
+
+
 def seal(n):
     im, d = canvas(18)
-    color = [FIRE, GOLD, "#effffc", "#db884f", ICE, "#55cc95", "#ff75c7", IRIS,
-             "#e6ce6b", "#d4ee6f", "#9277ef", "#ff844c", "#e777ff"][n]
-    gem(d, 8, 8, 8, METAL, INK)
-    disk(d, 8, 8, 6, INK, color)
-    d.arc((2, 2, 14, 14), 189, 267, BONE)
-    # Each source gets its own engraved glyph.
-    d.line((8, 4, 8, 12), color)
-    for i, (x, y) in enumerate([(5, 5), (11, 5), (5, 11), (11, 11)]):
-        if (n+1) & (1 << i):
-            d.line((x, y, 8, 8), BONE, 2)
-        else:
-            d.point((x, y), color)
+    _, colors, rows = SEALS[n]
+    for x in (4, 10):
+        d.polygon([(x, 11), (x+3, 11), (x+3, 16), (x+1, 15), (x, 16)], colors[1])
+        d.line((x, 13, x, 15), colors[3])
+    disk(d, 8, 7, 6, BRASS[1])
+    d.arc((2, 1, 14, 13), 132, 300, BRASS[3])
+    disk(d, 8, 7, 5, STEEL[0], colors[2])
+    for j, bits in enumerate(bytes.fromhex(rows)):
+        for i in range(7):
+            if bits & (64 >> i):
+                d.point((5+i, 4+j), colors[4 if j < 3 else 3])
+    for x in (2, 14):
+        gem(d, x, 7, 1, BONE, GOLD)
+    d.line((6, 1, 8, 1), BRASS[5])
     return edge(im)
 
 
 def monument(gold, wall=False):
     im, d = canvas(24, 24 if wall else 32)
-    a, b = (BONE, GOLD) if gold else (ICE, IRIS)
+    metal = BRASS if gold else TIDE
     if wall:
-        disk(d, 11, 11, 11, "#7b4335", INK)
-        disk(d, 11, 11, 9, "#361d27", "#e28c52")
-        for x in (4, 18):
+        disk(d, 11, 11, 10, BRASS[0], BRASS[1], 2)
+        d.arc((1, 1, 21, 21), 158, 304, BRASS[3])
+        disk(d, 11, 11, 8, STEEL[0], INK)
+        for x in (5, 17):
             for y in (5, 17):
-                d.point((x, y), BONE)
+                d.point((x, y), BRASS[4])
     else:
-        for x, y, w in [(8, 19, 8), (5, 23, 14), (3, 27, 18)]:
-            d.rectangle((x, y, x+w, y+3), "#815037", INK)
-            d.line((x+1, y+1, x+w-1, y+1), b, 2)
-        gem(d, 12, 25, 3, a)
-    for k in (-1, 1):
-        d.polygon([(12, 19), (12+9*k, 4), (12+9*k, 12), (12+5*k, 18)], b, INK)
-        d.line((12+8*k, 9, 12+4*k, 16), a)
-    gem(d, 12, 6, 5, a, b)
-    disk(d, 12, 12, 6, METAL, b, 2)
-    gem(d, 12, 12, 4, a)
-    d.point((12, 12), INK)
-    return im
+        for i, y in enumerate((18, 22, 26)):
+            x = 7-i*2
+            d.rectangle((x, y, 23-x, y+3), metal[1])
+            d.line((x, y, 23-x, y), metal[3])
+            d.line((x+1, y+1, x+3, y+1), metal[4])
+            d.line((20-x, y+1, 23-x, y+1), metal[2])
+        gem(d, 11, 25, 3, metal[3], metal[0])
+        d.point((11, 24), metal[5])
+    for side in (-1, 1):
+        cx = 11 if side < 0 else 12
+        def at(x, y):
+            return cx+side*x, y
+        d.polygon([at(0, 19), at(8, 6), at(10, 3), at(9, 12), at(5, 17)], metal[1])
+        d.line([at(10, 3), at(8, 11), at(4, 16)], metal[3], 2)
+        d.line([at(10, 3), at(7, 9)], metal[4])
+    gem(d, 11, 6, 5, metal[3], metal[1])
+    disk(d, 11, 12, 6, metal[0], metal[2], 2)
+    disk(d, 11, 12, 4, INK, metal[4])
+    d.polygon([(7, 12), (11, 10), (15, 12), (11, 14)], metal[3])
+    d.line((11, 11, 11, 13), INK)
+    d.point((9, 12), metal[5])
+    return edge(im)
 
 
 def tile(im, path):
@@ -370,59 +436,99 @@ def tile(im, path):
 
 def items():
     folder = RP / "Items"
-    names = ("Calamitas Vassal Deity Exo Primordial Mutant Lux Nebuleus Son Cecitior Ocram Pyrogen Void").split()
-    for i, name in enumerate(names):
+    for i, (name, _, _) in enumerate(SEALS):
         save(folder / (name+"Seal"), seal(i), 2)
-    for i, name in enumerate(["PantheonEclipseCore", "CinderKey", "TideKey", "AstralKey"]):
+    for name, ramp in (("CinderKey", EMBER), ("TideKey", TIDE), ("AstralKey", ASTRAL)):
         im, d = canvas(22)
-        col = TINTS[i]
-        if i:
-            d.line((3, 18, 14, 7), "#723849", 4)
-            d.line((3, 17, 13, 7), GOLD, 2)
-            for x in (4, 7):
-                d.line((x, 21-x, x+2, 23-x), BONE, 2)
-            gem(d, 14, 7, 6, col)
-            gem(d, 14, 7, 3, INK, BONE)
+        d.line((2, 18, 14, 6), BRASS[1], 4)
+        d.line((2, 17, 13, 6), BRASS[3], 2)
+        d.line((2, 17, 13, 6), BRASS[4])
+        for x in (3, 6):
+            d.line((x, 19-x, x+3, 22-x), BRASS[2], 2)
+            d.point((x+3, 22-x), BRASS[4])
+        gem(d, 9, 11, 3, ramp[3], BRASS[0])
+        if name == "CinderKey":
+            d.polygon([(10, 9), (10, 4), (13, 6), (19, 1), (18, 6), (20, 5),
+                       (18, 10), (15, 11)], ramp[2])
+            d.line([(11, 7), (15, 8), (18, 3)], ramp[4], 2)
+        elif name == "TideKey":
+            d.line([(13, 1), (10, 4), (11, 9), (16, 10), (19, 7)], ramp[2], 3)
+            d.line([(13, 1), (10, 4), (11, 8), (16, 9), (19, 6)], ramp[4])
+            d.line((12, 8, 18, 2), ramp[3], 2)
+            gem(d, 17, 3, 2, ramp[5], ramp[3])
         else:
-            for k in range(8):
-                t = k*math.pi/4
-                gem(d, round(10+8*math.cos(t)), round(10+8*math.sin(t)), 2, GOLD, FIRE)
-            disk(d, 10, 10, 7, METAL, BONE)
-            disk(d, 10, 10, 5, INK, FIRE, 2)
-            flare(d, 6, 7, 3, BONE)
+            d.polygon([(14, 1), (16, 5), (20, 6), (16, 8), (14, 12), (12, 8),
+                       (8, 6), (12, 5)], ramp[3], ramp[1])
+            d.line((11, 6, 18, 6), ramp[4])
+        gem(d, 14, 7, 3, ramp[3], ramp[0])
+        d.line((13, 7, 14, 6), ramp[5])
         save(folder / name, edge(im), 2)
+
     im, d = canvas(22)
-    d.polygon([(4, 3), (16, 2), (13, 6), (19, 14), (16, 19), (4, 19), (1, 14), (7, 6)], METAL, INK)
-    d.line([(4, 15), (7, 9), (5, 16), (16, 16)], "#784774", 2)
-    d.line((5, 6, 15, 6), GOLD, 2)
-    gem(d, 10, 12, 5, FIRE, INK)
-    gem(d, 10, 12, 3, INK, BONE)
+    for x, y in ((4, 4), (16, 4), (4, 16), (16, 16)):
+        gem(d, x, y, 3, EMBER[2], EMBER[0])
+    for x, y in ((10, 4), (10, 16), (4, 10), (16, 10)):
+        gem(d, x, y, 3, BRASS[4], BRASS[2])
+    disk(d, 10, 10, 7, EMBER[1], BRASS[2])
+    disk(d, 10, 10, 5, STEEL[0], BRASS[4])
+    d.arc((5, 5, 15, 15), 28, 152, EMBER[2])
+    d.line((2, 13, 18, 7), EMBER[3])
+    flare(d, 6, 7, 2, BONE)
+    save(folder / "PantheonEclipseCore", edge(im), 2)
+
+    im, d = canvas(22)
+    d.polygon([(4, 2), (10, 4), (16, 2), (14, 7), (19, 13), (18, 17), (14, 19),
+               (5, 19), (2, 16), (3, 11), (7, 7)], ASTRAL[0])
+    d.polygon([(5, 3), (10, 4), (14, 3), (13, 6), (7, 6)], ASTRAL[2])
+    d.line([(8, 8), (5, 13), (5, 16), (13, 17)], ASTRAL[1], 3)
+    d.line([(8, 8), (5, 12), (4, 15)], ASTRAL[3])
+    d.line((7, 7, 14, 6), BRASS[3], 2)
+    d.line([(14, 7), (17, 9), (17, 12)], BRASS[2])
+    disk(d, 11, 13, 4, EMBER[0], BRASS[2])
+    disk(d, 11, 13, 2, INK, BRASS[4])
     save(folder / "PantheonBag", edge(im), 2)
+
     im, d = canvas(22)
-    d.line([(3, 3), (4, 10), (10, 18), (17, 10), (18, 3)], GOLD, 2)
-    d.polygon([(10, 18), (5, 12), (9, 9), (10, 2), (16, 11)], IRIS, METAL)
-    gem(d, 10, 13, 5, ICE)
-    flare(d, 11, 12, 2, BONE)
+    d.polygon([(13, 1), (8, 7), (6, 5), (4, 13), (7, 17), (11, 19), (16, 16),
+               (18, 6), (14, 9), (12, 6)], ASTRAL[1])
+    d.polygon([(11, 5), (8, 11), (6, 9), (7, 15), (11, 18), (15, 14), (15, 10),
+               (12, 12)], TIDE[2])
+    gem(d, 11, 13, 4, TIDE[4], TIDE[3])
+    d.line((11, 11, 11, 15), TIDE[5])
+    flare(d, 4, 6, 2, BRASS[4])
+    d.point((16, 3), ASTRAL[3])
     save(folder / "SoulOfTheInfernalPantheon", edge(im), 2)
+
     im, d = canvas(34)
-    d.line((3, 30, 25, 8), METAL, 4)
-    d.line((3, 30, 25, 8), GOLD, 1)
-    for i in (4, 10, 15, 19):
-        gem(d, i, 33-i, 3, FIRE, GOLD)
-    disk(d, 24, 9, 7, METAL, GOLD, 2)
-    disk(d, 24, 9, 4, INK, FIRE)
-    for x, y in [(30, 3), (15, 5), (28, 18)]:
-        gem(d, x, y, 2, BONE, GOLD)
-    flare(d, 26, 5, 3, BONE)
+    d.line((3, 30, 24, 9), BRASS[0], 5)
+    d.line((3, 29, 23, 9), BRASS[2], 3)
+    d.line((3, 29, 23, 9), BRASS[4])
+    for i in (4, 11, 16):
+        gem(d, i, 33-i, 3, BRASS[3], BRASS[1])
+        d.line((i-1, 33-i, i, 32-i), BRASS[5])
+    d.polygon([(12, 5), (19, 9), (24, 13), (28, 21), (18, 17), (16, 15)], EMBER[1])
+    d.line([(13, 6), (17, 14), (26, 19)], EMBER[3], 2)
+    disk(d, 23, 10, 7, BRASS[0], BRASS[2], 2)
+    disk(d, 23, 10, 5, INK, BRASS[4])
+    d.arc((18, 5, 28, 15), 0, 115, EMBER[2])
+    gem(d, 29, 4, 3, EMBER[4], EMBER[1])
+    flare(d, 19, 6, 3, BRASS[5])
     save(folder / "EclipseScepter", edge(im), 2)
+
     im, d = canvas(22)
-    d.rectangle((3, 2, 18, 19), "#422c60", INK)
-    d.rectangle((3, 2, 5, 18), "#a05549", GOLD)
-    d.rectangle((7, 3, 17, 16), METAL, "#91606b")
-    d.line((6, 18, 17, 18), BONE)
-    d.line((15, 17, 15, 20), FIRE, 2)
-    gem(d, 12, 9, 5, GOLD)
-    disk(d, 12, 9, 2, INK, FIRE)
+    d.rectangle((3, 2, 18, 19), BRASS[0])
+    d.rectangle((5, 16, 17, 18), BRASS[3])
+    d.line((6, 17, 16, 17), BRASS[4])
+    d.rectangle((3, 2, 18, 15), STEEL[1], BRASS[1])
+    d.rectangle((4, 3, 6, 17), EMBER[1])
+    d.line((4, 3, 4, 16), EMBER[2])
+    for y in (4, 13):
+        d.line((3, y, 6, y), BRASS[3])
+        d.line((15, y, 18, y), BRASS[3])
+    d.line((12, 17, 12, 20), EMBER[2], 2)
+    gem(d, 12, 8, 5, BRASS[2], BRASS[1])
+    disk(d, 12, 8, 3, INK, BRASS[4])
+    d.point((10, 6), BRASS[5])
     save(folder / "PantheonCodex", edge(im), 2)
     for name, im in [("Relic", monument(True)), ("Trophy", monument(False, True))]:
         save(folder / ("Pantheon"+name), im, 2)
@@ -430,40 +536,55 @@ def items():
     tile(monument(False), LIGHT / "ColoredRelic")
 
 
-
 def ui_art():
     for icon in ("SafeBoot", "WorldSize", "Report", "Checklist", "Converter", "Trials"):
         im, d = canvas(24)
         if icon == "SafeBoot":
-            d.polygon([(2, 5), (11, 1), (21, 5), (19, 15), (11, 22), (4, 15)], METAL, GOLD, 2)
-            d.line((11, 6, 11, 12), BONE, 3)
-            disk(d, 11, 15, 1, GOLD)
+            d.polygon([(2, 4), (11, 1), (21, 4), (19, 15), (11, 21), (4, 15)], BRASS[2])
+            d.line([(2, 4), (11, 1), (21, 4)], BRASS[4], 2)
+            d.polygon([(4, 6), (11, 4), (19, 6), (17, 14), (11, 19), (6, 14)], TIDE[0])
+            d.polygon([(5, 6), (11, 4), (11, 18), (6, 14)], TIDE[1])
+            d.line((11, 6, 11, 12), BRASS[4], 3)
+            d.rectangle((10, 14, 12, 16), BRASS[4])
         elif icon == "WorldSize":
-            disk(d, 11, 11, 9, "#256d97", ICE)
-            d.polygon([(6, 6), (11, 5), (15, 7), (9, 12), (7, 11)], "#88df9b")
-            d.polygon([(8, 21), (15, 8), (22, 21)], GOLD, INK)
-            d.line((15, 13, 15, 16), INK, 2)
-            d.point((15, 18), INK)
+            disk(d, 10, 10, 9, TIDE[1], STEEL[0])
+            d.arc((2, 2, 18, 18), 103, 302, TIDE[3], 2)
+            d.polygon([(4, 6), (9, 3), (14, 5), (10, 10), (6, 10)], "#8bd572")
+            d.line([(7, 9), (9, 12), (8, 15)], "#4aaf89", 2)
+            d.polygon([(8, 21), (15, 7), (22, 21)], BRASS[3], INK)
+            d.line((15, 12, 15, 16), INK, 2)
+            d.line((15, 18, 15, 19), INK, 2)
         elif icon == "Report":
-            d.rectangle((4, 2, 18, 21), METAL, BONE)
-            for y in (6, 10, 14):
-                d.line((7, y, 13, y), GOLD, 2)
-            d.line((11, 16, 21, 16), ICE, 3)
-            d.line([(17, 12), (21, 16), (17, 20)], ICE, 2)
+            d.rectangle((3, 2, 16, 20), BRASS[1])
+            d.rectangle((4, 3, 15, 18), BRASS[4])
+            d.line((4, 18, 15, 18), BRASS[2])
+            for y in (6, 9, 12):
+                d.line((6, y, 12 if y != 9 else 10, y), BRASS[1])
+            d.polygon([(8, 15), (15, 15), (15, 10), (22, 16), (15, 22), (15, 18), (8, 18)], TIDE[3], INK)
+            d.line((10, 16, 18, 16), TIDE[4])
         elif icon == "Checklist":
-            d.polygon([(3, 3), (20, 3), (16, 12), (11, 16), (6, 12)], "#b35b37", GOLD, 2)
-            d.line([(8, 8), (11, 11), (16, 5)], BONE, 2)
-            d.line((11, 15, 11, 20), GOLD, 3)
-            d.line((6, 20, 16, 20), GOLD, 2)
+            d.line([(6, 5), (2, 5), (3, 10), (10, 13), (20, 10), (21, 5), (16, 5)], BRASS[2], 2)
+            d.rectangle((10, 12, 13, 18), BRASS[2])
+            d.rectangle((6, 18, 17, 20), BRASS[1])
+            d.line((6, 18, 17, 18), BRASS[4])
+            d.polygon([(5, 2), (18, 2), (16, 12), (11, 15), (7, 12)], BRASS[2], BRASS[0])
+            d.line((5, 3, 18, 3), BRASS[4], 2)
+            d.line([(8, 8), (11, 11), (15, 6)], INK, 2)
         elif icon == "Converter":
-            for y, k, col in ((7, 1, ICE), (16, -1, GOLD)):
-                d.line((3, y, 20, y), col, 2)
-                d.line([(11+5*k, y-4), (11+9*k, y), (11+5*k, y+4)], col, 2)
+            for y, k, ramp in ((7, 1, TIDE), (16, -1, BRASS)):
+                x = 12+4*k
+                d.rectangle((4, y-2, 19, y+1), ramp[2])
+                d.line((4, y-2, 19, y-2), ramp[4])
+                d.polygon([(x, y-6), (x+5*k, y), (x, y+5)], ramp[3])
+                d.line((x, y-6, x+5*k, y), ramp[4])
         else:
-            d.line((11, 3, 11, 19), BONE, 3)
-            d.line([(2, 10), (4, 16), (11, 21), (18, 16), (20, 10)], ICE, 2)
-            d.line((6, 8, 16, 8), GOLD, 2)
-            gem(d, 11, 4, 3, GOLD)
+            d.line([(2, 11), (4, 16), (11, 21), (18, 16), (20, 11)], TIDE[2], 3)
+            d.line([(2, 11), (5, 15), (11, 19), (17, 15), (20, 11)], TIDE[4])
+            d.line((11, 5, 11, 19), TIDE[3], 3)
+            d.line((10, 6, 10, 18), TIDE[4])
+            d.line((6, 9, 16, 9), BRASS[3], 2)
+            disk(d, 11, 4, 3, BRASS[3])
+            disk(d, 11, 4, 1, INK)
         save((OC if icon in ("SafeBoot", "WorldSize", "Report") else RP) / "UI" / icon, edge(im), 2)
     strip, _ = canvas(16, 48)
     for n in range(3):
@@ -481,43 +602,125 @@ def ui_art():
     save(OC / "SafetyChest", strip, 2)
 
 
+def badge(d, index, ramp):
+    # A shared cut-corner mount with a raised top lip and inset shadows.
+    def mount(inset, tone):
+        a, b = inset, 39-inset
+        d.polygon([(a+5, a), (b-5, a), (b, a+5), (b, b-5), (b-5, b),
+                   (a+5, b), (a, b-5), (a, a+5)], tone)
+    mount(0, INK)
+    mount(1, ramp[1])
+    d.line([(1, 21), (1, 6), (6, 1), (33, 1), (38, 6)], ramp[3])
+    mount(2, STEEL[0])
+    mount(4, INK)
+    d.line([(4, 28), (11, 35), (28, 35), (35, 28)], STEEL[1])
+    for x in (5, 34):
+        for y in (5, 34):
+            gem(d, x, y, 2, ramp[3], ramp[1])
+            d.point((x, y-1), ramp[5])
+    if index == 0:
+        # A solar crown split around an eclipse.
+        for side in (-1, 1):
+            def at(x, y):
+                return (19 if side < 0 else 20)+side*x, y
+            d.polygon([at(1, 27), at(12, 14), at(15, 8), at(15, 18),
+                       at(12, 24), at(5, 30)], EMBER[1])
+            d.line([at(15, 8), at(14, 17), at(10, 23), at(4, 27)], EMBER[3], 2)
+            d.line([at(14, 12), at(12, 17), at(9, 20)], EMBER[4])
+            d.polygon([at(3, 26), at(14, 23), at(6, 30)], BRASS[2])
+        gem(d, 19, 11, 7, EMBER[3], EMBER[1])
+        disk(d, 19, 19, 10, EMBER[0], BRASS[2], 2)
+        disk(d, 19, 19, 8, INK, BRASS[4], 2)
+        d.arc((10, 10, 28, 28), 5, 144, EMBER[2], 3)
+        gem(d, 19, 29, 5, BRASS[3], BRASS[0])
+        gem(d, 19, 29, 3, EMBER[2], EMBER[1])
+        d.line((18, 29, 19, 28), BRASS[5])
+        flare(d, 13, 13, 4, BRASS[5])
+    elif index == 1:
+        for i in range(8):
+            a = math.tau*i/8
+            def tooth(r, w):
+                return (round(19+r*math.cos(a)-w*math.sin(a)),
+                        round(19+r*math.sin(a)+w*math.cos(a)))
+            d.polygon([tooth(10, -3), tooth(15, -2), tooth(15, 2), tooth(10, 3)], ramp[2])
+            d.line((tooth(15, -2), tooth(15, 2)), ramp[4] if i >= 4 else ramp[3])
+        disk(d, 19, 19, 12, ramp[2])
+        d.arc((7, 7, 31, 31), 128, 300, ramp[4], 2)
+        disk(d, 19, 19, 9, STEEL[0], ramp[1], 2)
+        d.line([(12, 20), (17, 25), (27, 15)], BRASS[1], 4)
+        d.line([(12, 19), (17, 24), (27, 14)], BRASS[3], 3)
+        d.line([(12, 18), (17, 23), (26, 14)], BRASS[5])
+    elif index == 2:
+        for x, y in ((9, 10), (28, 28), (31, 9), (8, 29)):
+            flare(d, x, y, 1, TIDE[3])
+        d.arc((7, 7, 31, 31), 153, 335, BRASS[1], 2)
+        d.arc((9, 8, 29, 30), 159, 338, BRASS[3], 2)
+        d.polygon([(2, 25), (17, 16), (37, 13), (24, 21), (5, 26)], EMBER[1])
+        d.line((3, 25, 36, 13), EMBER[3], 3)
+        d.line((4, 25, 35, 14), BRASS[5])
+        disk(d, 19, 19, 9, INK, BRASS[2], 2)
+        d.arc((11, 11, 27, 27), 135, 305, BRASS[5], 2)
+        d.arc((8, 9, 30, 30), 14, 128, BRASS[1])
+        flare(d, 12, 15, 3, BRASS[5])
+    else:
+        d.rectangle((9, 6, 30, 32), BRASS[1], INK)
+        d.rectangle((12, 27, 29, 31), BRASS[3])
+        d.line((13, 29, 29, 29), BRASS[4])
+        d.rectangle((8, 6, 30, 27), ramp[0], ramp[2])
+        d.rectangle((9, 7, 12, 30), ramp[1])
+        d.line((9, 8, 9, 29), ramp[3])
+        for y in (10, 23):
+            d.line((8, y, 12, y), BRASS[3], 2)
+        d.polygon([(24, 28), (27, 28), (27, 35), (25, 33), (24, 35)], EMBER[2])
+        # Cyrillic Я with an open counter.
+        d.line([(15, 23), (20, 17), (25, 17), (25, 11), (18, 11),
+                (16, 13), (16, 15), (18, 17), (21, 17)], BRASS[4], 2)
+        d.line((25, 11, 25, 23), BRASS[4], 3)
+        flare(d, 29, 7, 2, BRASS[5])
+
+
 def badges():
     for index, name in enumerate(("IEoRP", "IEoOC", "IEoL", "IEoRu")):
-        a = TINTS[index]
-        im, d = canvas(80)
-        d.rounded_rectangle((1, 1, 78, 78), radius=13, fill=INK, outline=METAL, width=3)
-        for r in range(36, 20, -1):
-            disk(d, 40, 40, r, (int(28+(36-r)*6), 13+(36-r), 43+(36-r)*2))
-        disk(d, 40, 40, 25, INK, a, 3)
-        d.arc((14, 14, 66, 66), 190, 304, BONE, 2)
-        for i in range(16):
-            t = math.tau*i/16
-            gem(d, round(40+32*math.cos(t)), round(40+32*math.sin(t)), 3 if i % 4 == 0 else 2, a, METAL)
+        ramp = (EMBER, TIDE, BRASS, ASTRAL)[index]
+        im, d = canvas(40)
+        badge(d, index, ramp)
+        save(MODS / name / "icon", im, 2)
+        # 6 logical pixels per pixel of the small crest, with an 8px bleed.
+        poster = Image.new("RGBA", (256, 256), INK)
+        poster.alpha_composite(im.resize((240, 240), NEAREST), (8, 8))
+        save(MODS / name / "icon_workshop", poster, 2)
+        small, d = canvas(15)
+        disk(d, 7, 7, 6, STEEL[0], ramp[2])
+        d.arc((1, 1, 13, 13), 149, 296, ramp[4])
         if index == 0:
-            d.polygon([(19, 27), (32, 38), (40, 20), (48, 38), (61, 27), (53, 52), (27, 52)], GOLD, INK, 2)
-            d.line((28, 54, 52, 54), BONE, 2)
-            gem(d, 40, 42, 9, FIRE)
-            gem(d, 40, 42, 5, METAL, BONE)
+            gem(d, 7, 7, 5, BRASS[3], EMBER[2])
+            disk(d, 7, 7, 2, INK)
         elif index == 1:
-            for i in range(8):
-                t = i*math.pi/4
-                gem(d, round(40+16*math.cos(t)), round(40+16*math.sin(t)), 6, a)
-            disk(d, 40, 40, 16, METAL, GOLD, 3)
-            d.line([(29, 40), (36, 47), (51, 32)], BONE, 5)
+            d.line([(3, 6), (6, 9), (10, 5)], BRASS[4], 2)
         elif index == 2:
-            d.polygon([(3, 51), (52, 34), (77, 29), (46, 42)], FIRE)
-            d.line((4, 51, 76, 29), BONE, 3)
-            d.arc((22, 21, 58, 59), 164, 342, GOLD, 4)
-            disk(d, 40, 40, 14, INK, GOLD)
-            d.line((19, 47, 60, 35), BONE, 2)
+            d.line((1, 9, 13, 5), BRASS[4])
+            disk(d, 7, 7, 3, INK, BRASS[3])
         else:
-            d.line([(29, 57), (39, 43), (32, 42), (28, 36), (30, 28), (36, 25), (50, 25), (50, 56)], BONE, 5)
-            d.line((36, 43, 50, 43), IRIS, 4)
-        flare(d, 20, 23, 8, BONE)
-        flare(d, 60, 56, 4, a)
-        save(MODS / name / "icon", im)
-        save(MODS / name / "icon_small", im.resize((30, 30), Image.Resampling.LANCZOS))
-        save(MODS / name / "icon_workshop", im.resize((512, 512), NEAREST))
+            d.line([(4, 10), (7, 7), (9, 7), (9, 4), (5, 4), (5, 7), (7, 7)], BRASS[4])
+            d.line((9, 4, 9, 10), BRASS[4])
+        save(MODS / name / "icon_small", edge(small), 2)
+
+
+def validate_pixel_art():
+    sizes = {"icon": 80, "icon_small": 30, "icon_workshop": 512}
+    for path, data in ART.items():
+        if path.stem not in sizes and path.stem not in ("Logo", "Head") and path.parent.name not in ("Items", "UI"):
+            continue
+        im = Image.open(io.BytesIO(data)).convert("RGBA")
+        size = sizes.get(path.stem)
+        if size and im.size != (size, size):
+            raise ValueError(f"{path}: wrong icon size {im.size}")
+        base = im.resize((im.width//2, im.height//2), NEAREST)
+        if base.resize(im.size, NEAREST).tobytes() != im.tobytes():
+            raise ValueError(f"{path}: broken 2x2 pixel grid")
+        colors = base.getcolors(32)
+        if not colors or any(color[3] not in (0, 255) for _, color in colors):
+            raise ValueError(f"{path}: unexpected palette or alpha")
 
 
 def compile_effects(fxc):
@@ -546,6 +749,7 @@ def main():
     items()
     ui_art()
     badges()
+    validate_pixel_art()
     if not args.images_only:
         compile_effects(args.fxc)
     changed = []
