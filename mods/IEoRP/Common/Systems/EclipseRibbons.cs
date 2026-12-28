@@ -72,7 +72,8 @@ public sealed class EclipseRibbons : ModSystem
         var c = f.Center;
         var tint = f.Glow;
         float angle = f.Clock * .007f;
-        int sides = f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 };
+        int sides = f.Trial switch { 1 => 3, 2 => 8, 3 => 6,
+            _ => f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 } };
         var border = f.State.Item2;
         Line(border.TopLeft(), border.TopRight(), 3, tint * .6f);
         Line(border.BottomLeft(), border.BottomRight(), 3, tint * .6f);
@@ -85,7 +86,23 @@ public sealed class EclipseRibbons : ModSystem
             Loop(c + v * 512, 16, 4, -angle, 3, tint * .68f);
         }
         if (f.Clock < 60) Loop(c, f.Clock * 17, 64, angle, 8, tint * (1 - f.Clock / 60f));
-        if (f.Trial != 0) return;
+        if (f.Trial != 0) {
+            for (int i = 0; i < 12; i++) {
+                Vector2 v = (i * MathHelper.TwoPi / 12).ToRotationVector2();
+                if (f.Trial == 1) {
+                    var coal = c + new Vector2((i - 5.5f) * 94, 506);
+                    Line(coal, coal - new Vector2(0, 43 + 22 * MathF.Sin(i + angle * 9)),
+                        15, tint * .74f, 1, Color.Transparent);
+                }
+                else if (f.Trial == 2) {
+                    float wave = 40 * MathF.Sin(angle * 4 + i);
+                    Loop(c + new Vector2(i < 6 ? -760 : 760, (i % 6 - 2.5f) * 140 + wave),
+                        21, 12, 0, 3, tint * .58f);
+                }
+                else Line(c + v * 392, c + v * 464, 2, tint * .72f, 12, Color.Transparent);
+            }
+            return;
+        }
         if (f.Phase == 4) {
             Loop(c, f.Horizon, 80, 0, 3, tint * .68f);
             for (int i = 0; i < 24; i++) {
@@ -152,7 +169,12 @@ public sealed class EclipseRibbons : ModSystem
         }
         else {
             int tail = bolt.Shape == Form.Portal && age >= EclipseBolt.Warp ? EclipseBolt.Warp : 0;
-            Line(bolt.At(Math.Max(tail, age - 8)), bolt.Projectile.Center, 1, Color.Transparent, 12, Ember);
+            var color = bolt.Trial switch {
+                1 => new Color(255, 142, 49), 2 => new Color(34, 221, 193),
+                3 => new Color(183, 97, 255), _ => Ember
+            };
+            Line(bolt.At(Math.Max(tail, age - 7 - bolt.Trial * 2)), bolt.Projectile.Center,
+                1, Color.Transparent, 12, color);
             Line(bolt.At(Math.Max(tail, age - 5)), bolt.Projectile.Center, 1, Color.Transparent, 6, Core);
         }
         if (bolt.Shape == Form.Portal && age <= EclipseBolt.Warp + 6) {

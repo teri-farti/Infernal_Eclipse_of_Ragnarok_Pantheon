@@ -116,10 +116,4 @@ public abstract partial class Encounter
                 break;
         }
     }
-
-    private void TrialScore(Player target)
-    {
-        if (Time % (72 - Tier * 8) == 0)
-            Fan(NPC.Center, Lead(target), Phase + 1, .22f, 5 + Tier);
-    }
 }

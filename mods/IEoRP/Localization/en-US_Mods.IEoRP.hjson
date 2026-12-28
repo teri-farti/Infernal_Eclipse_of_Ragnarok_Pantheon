@@ -169,6 +169,15 @@ Stopped: Interrupted
 Phase: Phase {0} / {1}
 
 Score: {
+	T1P1: Cinder • Forge Hammer
+	T1P2: Cinder • Ash Corridor
+	T1P3: Cinder • Fire Whorl
+	T2P1: Tide • Opposing Banks
+	T2P2: Tide • Sunken Lattice
+	T2P3: Tide • Undertow
+	T3P1: Astral • Meridian
+	T3P2: Astral • Crossed Axes
+	T3P3: Astral • Counter-cut
 	T0P1: I • Symphony of Awakened Worlds — Twin Rift
 	T0P2: II • Architecture of Creation and Blight — Prism Maze
 	T0P3: III • Engine of Void and Machine — Crossfire
