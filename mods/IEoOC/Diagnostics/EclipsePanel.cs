@@ -10,10 +10,7 @@ public readonly struct EclipsePanel
 {
     public readonly int X, Y;
     public readonly float Scale;
-    private static Asset<Texture2D>? frameAsset;
-    internal static void Unload() => frameAsset = null;
-    private static long checkTheme;
-    private static bool dark;
+    internal static void Unload() => AdaptiveUIThemeProvider.Unload();
     private static Rectangle lastHover;
     private static long lastSeen;
 
@@ -34,21 +31,10 @@ public readonly struct EclipsePanel
         return true;
     }
 
-    public static bool Dark {
-        get {
-            if (Environment.TickCount64 >= checkTheme) {
-                checkTheme = Environment.TickCount64 + 1500;
-                dark = ModLoader.HasMod("IEoL") || Main.AssetSourceController?.ActiveResourcePackList?.EnabledPacks
-                    .Any(p => p.Name.Contains("Stormdark", StringComparison.OrdinalIgnoreCase) ||
-                              p.Name.Contains("Toxi", StringComparison.OrdinalIgnoreCase)) == true;
-            }
-            return dark;
-        }
-    }
-
-    public static Color Accent => Dark ? new(108, 227, 220) : new(255, 201, 111);
-    public static Color Muted => new(175, 193, 214);
-    public static Color Ink => Dark ? new(12, 14, 25) : new(24, 31, 55);
+    public static bool Dark => AdaptiveUIThemeProvider.Dark;
+    public static Color Accent => AdaptiveUIThemeProvider.Accent;
+    public static Color Muted => AdaptiveUIThemeProvider.Muted;
+    public static Color Ink => AdaptiveUIThemeProvider.Ink;
 
     public EclipsePanel(int width, int height, float alignX = .5f, float alignY = .5f, int margin = 10)
     {
@@ -77,16 +63,17 @@ public readonly struct EclipsePanel
 
     public void Frame(int w, int h, float opacity = .95f)
     {
-        Fill(3, 5, w, h, Color.Black * .34f);
-        Fill(1, 1, w - 2, h - 2, Ink * opacity);
-        frameAsset ??= ModContent.Request<Texture2D>("IEoOC/Assets/UI/Frame", AssetRequestMode.ImmediateLoad);
-        var frame = frameAsset.Value;
-        for (int j = 0; j < 3; j++)
-            for (int i = 0; i < 3; i++) {
-                if (i == 1 && j == 1) continue;
-                Main.spriteBatch.Draw(frame, Rect(i == 2 ? w - 10 : i * 10, j == 2 ? h - 10 : j * 10,
-                    i == 1 ? w - 20 : 10, j == 1 ? h - 20 : 10), new Rectangle(i * 10, j * 10, 10, 10), Accent);
-            }
+        AdaptiveUIThemeProvider.Draw(Rect(0, 0, w, h), opacity);
+    }
+
+    public int PageScroll(int x, int y, int h, int page, int count)
+    {
+        if (count < 2) return page;
+        var bounds = Rect(x, y, 20, h);
+        if (HoverControl(x, y, 20, h) && Main.mouseLeft)
+            page = Math.Clamp((Main.mouseY - bounds.Y) * count / Math.Max(1, bounds.Height), 0, count - 1);
+        AdaptiveUIThemeProvider.Scrollbar(bounds, page, count);
+        return page;
     }
 
     public void Icon(string asset, int x, int y, int size) =>
@@ -110,8 +97,7 @@ public readonly struct EclipsePanel
     public bool Button(string text, int x, int y, int w, int h, bool selected = false, string? icon = null)
     {
         bool hot = HoverControl(x, y, w, h);
-        Fill(x, y, w, h, (hot || selected ? Accent : Muted) * (hot ? .32f : selected ? .2f : .1f));
-        if (hot || selected) Fill(x, y + h - 2, w, 2, Accent);
+        AdaptiveUIThemeProvider.Draw(Rect(x, y, w, h), 1f, true, selected, hot);
         if (icon != null) Icon(icon, x + 7, y + (h - 24) / 2, 24);
         int inset = icon == null ? 0 : 28;
         Label(text, x + 7 + inset, y + (h - 20) / 2, w - 14 - inset, selected ? Accent : Color.White, .85f, .5f);

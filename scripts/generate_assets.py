@@ -432,13 +432,6 @@ def items():
 
 
 def ui_art():
-    frame, d = canvas(30)
-    for i, col in ((1, "#777777"), (3, "#454545")):
-        d.rectangle((i, i, 29-i, 29-i), outline=col)
-    for x in (4, 25):
-        for y in (4, 25):
-            gem(d, x, y, 4, "#eaeaea", "#555555")
-    save(OC / "UI/Frame", frame)
     for icon in ("SafeBoot", "WorldSize", "Report", "Checklist", "Converter", "Trials"):
         im, d = canvas(24)
         if icon == "SafeBoot":

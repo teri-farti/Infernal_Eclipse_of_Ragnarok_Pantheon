@@ -29,7 +29,7 @@ public sealed class WorldSizeWarningUI : ModSystem
         var ui = new EclipsePanel((Main.screenWidth - (int)(510 * scale)) / 2, y, scale);
         ui.Frame(510, 62);
         ui.Icon("IEoOC/Assets/UI/WorldSize", 11, 12, 38);
-        ui.Label(DiffCommand.Text("Crowded"), 59, 9, 435, Color.Orange);
+        ui.Label(DiffCommand.Text("Crowded"), 59, 9, 435, EclipsePanel.Accent);
         ui.Label(DiffCommand.Text("ChooseLarge", WorldSizeAdapter.Padding(w, h, 100)), 59, 32, 435, Color.White);
     }
 }

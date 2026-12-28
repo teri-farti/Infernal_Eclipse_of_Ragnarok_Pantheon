@@ -16,7 +16,14 @@ namespace IEoL.Menu;
 public sealed class BlackHoleModMenu : ModMenu
 {
     public override bool IsAvailable => !Main.dedServ && !GraphicsCapabilities.SafeBoot;
-    public override string DisplayName => Language.GetTextValue("Mods.IEoL.Menu");
+    public override string DisplayName {
+        get {
+            string title = Language.GetTextValue("Mods.IEoL.Menu");
+            string theme = Language.GetTextValue("Mods.IEoL.BlackHoleTheme");
+            // MenuLoader centres the entire label beside the version switcher.
+            return Main.screenWidth < 1560 ? theme + "\n" + title : $"{title} ({theme})";
+        }
+    }
     public override int Music {
         get {
             if (Main.dedServ || !SoundEngine.IsAudioSupported || !IsAvailable) return base.Music;

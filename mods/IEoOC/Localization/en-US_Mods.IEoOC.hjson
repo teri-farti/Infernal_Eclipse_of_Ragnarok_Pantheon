@@ -29,6 +29,34 @@ Denied: Only the host or server console can do this.
 Count: Differences: {0}
 
 Configs: {
+	InterfaceConfig: {
+		DisplayName: Interface appearance
+
+		Theme: {
+			Label: UI style
+			Tooltip: Auto uses the panel textures of the active resource packs.
+		}
+	}
+
+	InterfaceTheme: {
+		Tooltip: ""
+
+		Auto: {
+			Label: Auto — Match Selected UI Style
+			Tooltip: ""
+		}
+
+		Vanilla: {
+			Label: Vanilla
+			Tooltip: ""
+		}
+
+		DarkEclipse: {
+			Label: Dark Eclipse
+			Tooltip: ""
+		}
+	}
+
 	CompatibilityConfig: {
 		DisplayName: Compatibility Config
 

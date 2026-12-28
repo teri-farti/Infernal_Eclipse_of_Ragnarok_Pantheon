@@ -1,5 +1,5 @@
-DisplayName: Адское затмение — Пантеон Рагнарёка
-Menu: Пантеон Рагнарёка
+DisplayName: Infernal Eclipse of Ragnarok Pantheon
+Menu: Infernal Eclipse of Ragnarok Pantheon
 Checklist: Список трофеев Пантеона
 Trial: Испытание {0} • волна {1} • урон в секунду {2:F0} • попадания {3} • смерти {4}
 ClassStats: "{0} • {1} • урон ×{2:F2}"
@@ -171,6 +171,7 @@ Phase: Фаза {0} / {1}
 Configs: {
 	MenuConfig: {
 		DisplayName: Меню
+
 		SelectPantheon: {
 			Label: Выбирать Пантеон при запуске
 			Tooltip: ""

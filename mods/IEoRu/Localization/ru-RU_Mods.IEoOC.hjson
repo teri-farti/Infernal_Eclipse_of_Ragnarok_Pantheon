@@ -29,6 +29,34 @@ Denied: Команда доступна только хосту и сервер�
 Count: Число расхождений — {0}
 
 Configs: {
+	InterfaceConfig: {
+		DisplayName: Оформление интерфейса
+
+		Theme: {
+			Label: Стиль интерфейса
+			Tooltip: Автоматический режим использует панели активного набора ресурсов.
+		}
+	}
+
+	InterfaceTheme: {
+		Tooltip: ""
+
+		Auto: {
+			Label: Авто — выбранный стиль интерфейса
+			Tooltip: ""
+		}
+
+		Vanilla: {
+			Label: Стандартный
+			Tooltip: ""
+		}
+
+		DarkEclipse: {
+			Label: Тёмное затмение
+			Tooltip: ""
+		}
+	}
+
 	CompatibilityConfig: {
 		DisplayName: Сеть и совместимость
 
@@ -88,6 +116,7 @@ Configs: {
 			Label: Показывать подсказки о мягком пределе
 			Tooltip: ""
 		}
+
 		DisplayName: Производительность
 
 		VisualBudget: {

@@ -61,15 +61,16 @@ internal static class AnchorTrialHUD
         var history = player.GetModPlayer<AnchorTelemetry>().History;
         int pages = Math.Max(1, (history.Count + 3) / 4);
         page = Math.Clamp(page, 0, pages - 1);
-        ui.Label(Text("History", page + 1, pages), 26, 305, 548, EclipsePanel.Accent);
         if (ui.Button("<", 616, 299, 42, 30)) page = (page + pages - 1) % pages;
         if (ui.Button(">", 666, 299, 42, 30)) page = (page + 1) % pages;
+        page = ui.PageScroll(694, 340, 148, page, pages);
+        ui.Label(Text("History", page + 1, pages), 26, 305, 548, EclipsePanel.Accent);
         if (history.Count == 0) ui.Label(Text("NoTrials"), 26, 350, 670, EclipsePanel.Muted);
         int row = 338;
         foreach (var h in history.Skip(page * 4).Take(4)) {
             string stats = Text("Trial", h.GetInt("tier"), h.GetInt("wave"), (float)h.GetInt("dps"), h.GetInt("hits"), h.GetInt("deaths"));
             ui.Label($"{Time(h.GetInt("ticks"))}   {stats}   /   {h.GetString("profile")}", 26, row, 555, Color.White, .77f);
-            ui.Label(Text(h.GetBool("won") ? "Victory" : "Stopped"), 588, row, 118, EclipsePanel.Accent, .75f, 1);
+            ui.Label(Text(h.GetBool("won") ? "Victory" : "Stopped"), 584, row, 103, EclipsePanel.Accent, .75f, 1);
             row += 39;
         }
     }

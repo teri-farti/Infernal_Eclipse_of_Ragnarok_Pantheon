@@ -18,6 +18,7 @@ artifacts = root / "artifacts"
 parser = argparse.ArgumentParser(description=__doc__)
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument("--deck", action="store_true", help="Simulate Steam Deck auto detection in the test child")
+modes.add_argument("--packs", action="store_true", help="Load the installed texture packs with just the local mods")
 modes.add_argument("--base", action="store_true", help="Test the IEoRP menu without IEoL")
 modes.add_argument("--safe", action="store_true", help="Interrupt two isolated boots, then reset Safe Boot")
 modes.add_argument("--full-light", action="store_true", help="Include the pinned mods and installed resource packs")
@@ -61,6 +62,10 @@ subprocess.run([
     "-p:RunClientTests=true", "-p:BuildMod=true", f"-p:PackageRoot={save}"
 ], cwd=root, check=True)
 (mods / "enabled.json").write_text(json.dumps(names + local + ["ClientQA"]), encoding="utf-8")
+if args.packs:
+    packs = read(root / "docs/MODLIST_MANIFEST.json")["resourcePacks"]
+    settings["ResourcePacks"] = [{"FileName": key, "Enabled": True, "SortingOrder": i}
+                                for i, key in enumerate(packs)]
 settings.update(Language=args.language, LastLaunchedVersion=279, LastLaunchedTModLoaderVersion="2026.10.3.1",
                 Fullscreen=False, DisplayWidth=1280, DisplayHeight=720, ResetDefaultUIScale=False,
                 UIScale=1.0, VolumeMusic=0, VolumeSound=0, VolumeAmbient=0)
@@ -122,6 +127,10 @@ if args.full_light or args.core:
             raise SystemExit("Check shader registration")
     if ru:
         required.add("Translations True")
+if args.packs or args.full_light:
+    required.update(["Packs 8", "Theme Auto dark=True"])
+elif not args.base and not args.core:
+    required.add("Theme Auto dark=False")
 if args.safe:
     required.update(["Menu IEoRP/PantheonModMenu", "ready False", "Reset requested",
                      "Menu IEoL/BlackHoleModMenu", "ready True", "Modal False", "Camera and inventory OK"])

@@ -12,7 +12,7 @@ public sealed class MenuConfig : Terraria.ModLoader.Config.ModConfig
 public sealed class PantheonModMenu : ModMenu
 {
     public override bool IsAvailable => !Main.dedServ && (!ModLoader.HasMod("IEoL") || CrossModRefs.Engine.Call("SafeBoot") is true);
-    public override string DisplayName => CrossModRefs.Text("Menu");
+    public override string DisplayName => (Main.screenWidth < 1560 ? "\n" : "") + CrossModRefs.Text("Menu");
     public override int Music => PantheonAudio.Slot(PantheonAudio.Menu, base.Music);
     private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
     private static string? SavedTheme => typeof(MenuLoader).GetField("LastSelectedModMenu", Flags)?.GetValue(null) as string;

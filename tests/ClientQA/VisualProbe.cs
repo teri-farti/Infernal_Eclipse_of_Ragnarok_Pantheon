@@ -54,9 +54,26 @@ public sealed class VisualProbe : ModSystem
     private void Capture(string name)
     {
         var g = Main.instance.GraphicsDevice;
-        int w = g.PresentationParameters.BackBufferWidth, h = g.PresentationParameters.BackBufferHeight;
+        // A graphics mod can still own the destination at OnPostDraw.
+        var targets = g.GetRenderTargets();
+        var target = targets.Length > 0 ? targets[0].RenderTarget as RenderTarget2D : null;
+        int w = target?.Width ?? g.PresentationParameters.BackBufferWidth;
+        int h = target?.Height ?? g.PresentationParameters.BackBufferHeight;
         var pixels = new Color[w * h];
-        g.GetBackBufferData(pixels);
+        if (target != null) target.GetData(pixels);
+        else g.GetBackBufferData(pixels);
+        if (!pixels.Any(c => c.R > 100 || c.G > 100 || c.B > 100) &&
+            name is "battery" or "main" && ModLoader.TryGetMod("IEoL", out var light)) {
+            var renderer = light.Code.GetType("IEoL.Menu.BlackHoleRenderer", true)!;
+            var scene = (RenderTarget2D)renderer.GetField("output", Static)!.GetValue(null)!;
+            Log($"Blank {name} backbuffer, capturing the menu scene before labels");
+            w = scene.Width;
+            h = scene.Height;
+            pixels = new Color[w * h];
+            scene.GetData(pixels);
+        }
+        if (!pixels.Any(c => c.R > 100 || c.G > 100 || c.B > 100))
+            throw new Exception($"Blank {name} capture, {targets.Length} targets");
         for (int i = 0; i < pixels.Length; i++) pixels[i].A = 255;
         using var img = new Texture2D(g, w, h);
         img.SetData(pixels);
@@ -111,6 +128,8 @@ public sealed class VisualProbe : ModSystem
             finished = true;
             VerifyMenuHooks();
             Log("Menu " + MenuLoader.CurrentMenu.FullName);
+            if (!MenuLoader.CurrentMenu.DisplayName.Contains("Infernal Eclipse of Ragnarok Pantheon"))
+                throw new Exception("Unexpected menu name " + MenuLoader.CurrentMenu.DisplayName);
             Log("Modal " + modal);
             Log("Roster " + ModLoader.Mods.Count(m => m.Name is not ("ModLoader" or "ClientQA")));
             Log("Translations " + (ModLoader.HasMod("IEoRu") && ModLoader.HasMod("CalamityRuTranslate") &&
@@ -506,10 +525,19 @@ public sealed class VisualProbe : ModSystem
         Main.LocalPlayer.inventory[0].SetDefaults(rp.Find<ModItem>("EclipseScepter").Type);
         CheckProtections(rp);
         int width = Main.screenWidth, height = Main.screenHeight;
-        var surface = Main.instance.GraphicsDevice.PresentationParameters;
+        var device = Main.instance.GraphicsDevice;
+        var surface = device.PresentationParameters;
+        var previousTargets = device.GetRenderTargets();
+        using var uiSurface = new RenderTarget2D(device, surface.BackBufferWidth, surface.BackBufferHeight);
+        var engine = ModLoader.GetMod("IEoOC");
+        var type = engine.Code.GetType("IEoOC.Configs.InterfaceConfig", true)!;
+        var config = typeof(ModContent).GetMethod("GetInstance", Static)!.MakeGenericMethod(type).Invoke(null, null);
+        var theme = type.GetField("Theme")!;
+        var original = theme.GetValue(config);
         // Match the logical bounds of a UI layer. Simulate both extremes
         // even on monitors where Terraria would clamp the scale to a lower value.
         try {
+            device.SetRenderTarget(uiSurface);
             foreach (float scale in new[] { 1f, .5f, 2f }) {
                 Main.screenWidth = (int)(surface.BackBufferWidth / scale);
                 Main.screenHeight = (int)(surface.BackBufferHeight / scale);
@@ -522,10 +550,27 @@ public sealed class VisualProbe : ModSystem
                     try { ui.GetMethod("Draw", Static)!.Invoke(null, null); }
                     finally { Main.spriteBatch.End(); }
                     Capture($"tab{tab}-{(int)(100 * scale)}");
+                    if (tab == 0 && scale == 1) {
+                        var style = engine.Code.GetType("IEoOC.Diagnostics.AdaptiveUIThemeProvider", true)!;
+                        foreach (var name in new[] { "Vanilla", "DarkEclipse", "Auto" }) {
+                            theme.SetValue(config, Enum.Parse(theme.FieldType, name));
+                            Main.instance.GraphicsDevice.Clear(new Color(17, 15, 32));
+                            Main.spriteBatch.Begin();
+                            try { ui.GetMethod("Draw", Static)!.Invoke(null, null); }
+                            finally { Main.spriteBatch.End(); }
+                            bool dark = (bool)style.GetProperty("Dark", Static)!.GetValue(null)!;
+                            Log($"Theme {name} dark={dark}");
+                            if (name == "Vanilla" && dark || name == "DarkEclipse" && !dark)
+                                throw new Exception("Theme override failed");
+                            Capture("theme-" + name);
+                        }
+                    }
                 }
             }
         }
         finally {
+            device.SetRenderTargets(previousTargets);
+            theme.SetValue(config, original);
             Main.screenWidth = width;
             Main.screenHeight = height;
         }

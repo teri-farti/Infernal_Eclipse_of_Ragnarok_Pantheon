@@ -1,6 +1,6 @@
 DisplayName: Infernal Eclipse of Ragnarok Pantheon
-Menu: Ragnarok Pantheon
-Checklist: Pantheon checklist
+Menu: Infernal Eclipse of Ragnarok Pantheon
+Checklist: Pantheon Checklist
 Trial: Trial {0} • wave {1} • DPS {2:F0} • hits {3} • deaths {4}
 ClassStats: "{0} • {1} • damage ×{2:F2}"
 HasTrophy: Trophy collected

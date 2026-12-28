@@ -24,7 +24,6 @@ public sealed class PauseMenuReportButton : ModSystem
         int width = Math.Min(446, Main.screenWidth - 16);
         var ui = new EclipsePanel((Main.screenWidth - width) / 2, Main.screenHeight - 38, 1f);
         if (ui.Hover(0, 0, width, 34)) Main.LocalPlayer.mouseInterface = true;
-        ui.Frame(width, 34);
         bool showStatus = Environment.TickCount64 < until;
         if (ui.Button(showStatus ? status : DiffCommand.Text("Export"), 3, 1, width - 6, 32, icon: "IEoOC/Assets/UI/Report")) {
             status = Export();
