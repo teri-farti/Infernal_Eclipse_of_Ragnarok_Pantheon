@@ -1,21 +1,38 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-> **v1.1.0 release candidate** targets tModLoader 2026.10.3.1 for Terraria 1.4.4. Read the [audit](docs/V1_1_0_BUGFIX_AUDIT.md) and [changelog](CHANGELOG.md). Use the included IEoOC launcher for this Workshop snapshot. The ZIPs include our mods and compatibility component. Workshop dependencies and resource packs are separate downloads.
-
+[![Download 1.0.0](https://img.shields.io/badge/download-1.0.0-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0)
+![88 Mods](https://img.shields.io/badge/88%20Mods-84%20Workshop%20%2B%204%20Custom-8938aa)
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
 ![HLSL Shaders](https://img.shields.io/badge/HLSL%20Shaders-E34F26?style=flat)
-![84+ Mods](https://img.shields.io/badge/84%2B%20Mods-8A2BE2?style=flat)
 ![Multiplayer](https://img.shields.io/badge/Multiplayer-0078D6?style=flat)
 ![Steam Deck Profile](https://img.shields.io/badge/Steam%20Deck%20Profile-1A9FFF?style=flat&logo=steamdeck&logoColor=white)
 ![Cross-Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-0078D6?style=flat&logo=windows&logoColor=white)
 ![Active](https://img.shields.io/badge/Active-brightgreen?style=flat)
 
-![Black Hole main menu in Infernal Eclipse of Light, with a bright accretion disk surrounding the menu](docs/Assets/Readme/BlackHole.png)
+**88 Mods (84 Workshop + 4 Custom)** in FullLight with Russian enabled. Bring Calamity, Thorium, Fargo’s Souls, Secrets of the Shadows and Mod of Redemption into one progression. Track seals in the adaptive Codex and face the five-phase Pantheon Keeper after Moon Lord.
 
-A large-scale **Terraria (tModLoader 1.4.4)** mega-modpack and custom 4-mod ecosystem uniting **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, **Calamity Entropy**, and over 70 supporting mods with shared progression, server diagnostics and configurable balance.
+**Start here** · [Download 1.0.0](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_1_0.md)
 
----
+Terraria 1.4.4 · tModLoader 2026.10.3.1. Use the included `launch_ieooc.py` and bootstrap for the full pack. Subscribe to third-party content separately. The [Steam Workshop](https://steamcommunity.com/app/1281930/workshop/) and [itch.io](https://itch.io/) listings are pending. [Publishing materials](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/publish)
+
+[Original collection comparison · список по профилям](docs/ORIGINAL_COMPARISON.md) · 33 of 54 original items retained, 21 absent and 51 Workshop additions in FullLight RU.
+
+## Screenshots
+
+[![Infernal Eclipse of Ragnarok Pantheon — Black Hole main menu](docs/screenshots/menu_black_hole.png)](docs/screenshots/menu_black_hole.png)
+
+The **Black Hole** stays centered as the pointer moves. Starlight bends around the shadow and the inner disk turns faster than its outer edge.
+
+| Pantheon Keeper · gravity well | Pantheon Keeper · collapse |
+| :---: | :---: |
+| [![Keeper, gravity well and incoming rays](docs/screenshots/boss_pantheon_final.png)](docs/screenshots/boss_pantheon_final.png) | [![Survive the last twenty seconds of the eclipse](docs/screenshots/boss_pantheon_collapse.png)](docs/screenshots/boss_pantheon_collapse.png) |
+| **Pantheon Checklist · Class & Damage Converter** | **IEoOC · frame times, soft cap and world audit** |
+| [![Both tabs of the adaptive Codex](docs/screenshots/ui_pantheon_checklist.png)](docs/screenshots/ui_pantheon_checklist.png) | [![Live profiler beside a weapon preview and audit excerpt](docs/screenshots/ui_ieooc_perf_tools.png)](docs/screenshots/ui_ieooc_perf_tools.png) |
+
+Captured in tModLoader with ClientQA. The Codex image pairs two tabs. The diagnostics view puts a sample tooltip and two world audit rows beside the live profiler. In Auto mode, the UI reads panels and colors from the active resources without machine learning.
+
+**Performance targets** are 165 FPS outside combat and 80+ FPS in combat. Earlier 1280×720 FullLight RU tests averaged 128.2 FPS at rest and 86.3 FPS against the Eater of Worlds, with a 52.3 FPS combat 1% low. [Test conditions and results](docs/V1_1_0_PERFORMANCE.md)
 
 ## Core Custom Mods
 
@@ -23,7 +40,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 | Mod | Acronym | Status | Side | Role |
 | :--- | :---: | :---: | :---: | :--- |
-| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **optional Pantheon Keeper**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
+| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **optional Pantheon Keeper**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
 | **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Core engine for **multiplayer netcode hardening**, **frame-time optimization & profiling**, **crash recovery & Safe Boot**, **WorldGen reservation & structure repair**, **full balance rework with tooltip soft-cap previews**, and **client-side sync isolation**. |
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark UI and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
@@ -31,7 +48,11 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 <details>
 <summary>View the four mod icons, interface symbols and Pantheon items</summary>
 
-![Pixel art for the four mods, Codex tabs, trial keys, seals and trophies](docs/Assets/Readme/PixelArt.png)
+| Pantheon | Optimization | Light | Russian |
+| :---: | :---: | :---: | :---: |
+| ![Pantheon](mods/IEoRP/icon.png) | ![Optimization](mods/IEoOC/icon.png) | ![Light](mods/IEoL/icon.png) | ![Russian](mods/IEoRu/icon.png) |
+
+![Checklist](mods/IEoRP/Assets/UI/Checklist.png) ![Converter](mods/IEoRP/Assets/UI/Converter.png) ![Codex](mods/IEoRP/Assets/Items/PantheonCodex.png) ![Core](mods/IEoRP/Assets/Items/PantheonEclipseCore.png) ![Scepter](mods/IEoRP/Assets/Items/EclipseScepter.png) ![Relic](mods/IEoRP/Assets/Items/PantheonRelic.png) ![Trophy](mods/IEoRP/Assets/Items/PantheonTrophy.png)
 
 </details>
 
@@ -43,15 +64,15 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 ### Edition 1 — Core Content (Performance / No Graphics)
 - **Total:** **73 mods** (71 Steam Workshop mods + `IEoRP` + `IEoOC`)
-- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the optional Pantheon Keeper, Anchor Trials, and `IEoOC`'s full optimization, netcode, WorldGen protection, and rebalance suite.
+- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the optional Pantheon Keeper, and `IEoOC`'s full optimization, netcode, WorldGen protection, and rebalance suite.
 - **Excludes:** Visual/shader mods, audio ambience, resource packs, `IEoL`, and Russian translation packs. *(Technical dependencies `Luminance`, `Daybreak`, and `FixRetroLighting` remain included as required by content mods.)*
 
 ### Edition 2 — Full Content + Graphics (Complete Experience)
 - **Total:** **85 mods + 8 Resource Packs** (82 Steam Workshop mods + `IEoRP` + `IEoOC` + `IEoL`)
 - **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 8 curated dark-UI/texture resource packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene with Steam Deck power scaling).
 
-### Optional — Russian Localization Addon (RU)
-Can be layered locally on top of **either Edition 1 or Edition 2** for single player. In multiplayer, match the two Workshop translation mods with the server.
+### Russian profiles (RU)
+Both RU archives include the translation profile. In multiplayer, match the two Workshop translation mods with the server.
 - `CalamityRuTranslate` (`2831360228`)
 - `NoxusBossRu` (`3259964516`)
 - **`Infernal Eclipse of Russian`** (`IEoRu`)
@@ -60,34 +81,22 @@ Can be layered locally on top of **either Edition 1 or Edition 2** for single pl
 
 ## Installation on Windows, Linux, Steam Deck and macOS
 
-For the 88-mod Windows setup, the optional `scripts/play_full.py` helper accepts `--tml`, `--save` and `--pack`. The pack directory must contain the 88 pinned .tmod files and a matching enabled.json. Close other tModLoader sessions before starting. Keep the launcher open until you exit the game. It uses the existing characters and worlds and restores the ordinary mod list on exit. If the launcher is interrupted, close the game and recover config.json and Mods/enabled.json from the save directory's IE-before-FullLight folder. Move that backup aside after recovery.
+**Pack 1.0.0** uses four custom mods at **1.1.0**. Pick one archive. Each includes the launcher and its own save directory.
 
-The full profile keeps Infernum Multiplayer Patch enabled. Login messages from known mods go to the log, including Infernum’s multiplayer warning. VaultNet timeouts still appear as warnings in the client log. A timeout can indicate missing world data. Reconnect if the world looks incomplete.
+| Archive | Language | Workshop + custom | Resource packs |
+| --- | --- | --- | --- |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.0/InfernalEclipse_Core_v1.0.0.zip) | English | 71 + 2 = 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.0/InfernalEclipse_Core_RU_v1.0.0.zip) | Русский | 73 + 3 = 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.0/InfernalEclipse_FullLight_v1.0.0.zip) | English | 82 + 3 = 85 | 8 |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.0/InfernalEclipse_FullLight_RU_v1.0.0.zip) | Русский | 84 + 4 = 88 | 8 |
 
-Start tModLoader once. Open the Mods folder from the Workshop menu. Its parent is the save directory (`SAVE` below). Use that location for redirected Documents, Proton or a custom `-tmlsavedirectory`. Typical [save locations](https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Usage-Guide) are listed below.
+1. Install Terraria 1.4.4, tModLoader 2026.10.3.1, Python 3.9+ and .NET 8. Close the game and unpack one ZIP into a writable folder.
+2. Subscribe to the IDs in `Mods/install.txt`. For FullLight also install the eight Terraria resource packs in `ResourcePacks/enabled.json`. Wait for Steam downloads to finish.
+3. Double-click `Play.cmd` on Windows. For a different Steam library use `python start_pack.py --tml "D:/SteamLibrary/steamapps/common/tModLoader"`. On Linux, Steam Deck Desktop Mode and macOS run `python3 start_pack.py --tml "/path/to/tModLoader"` from the extracted directory.
+4. The launcher checks every external file by SHA-256, applies presets on first launch and starts the bootstrap. Use `--check` to prepare without starting. Updated Workshop files may differ, particularly Fargowiltas 3.4.0.6 and FargowiltasSouls 2.0.0.15. Copy your matching archived versions into the extracted `Mods/` directory and retry. Without them the launcher stops before loading the world.
+5. Keep the launcher open. Each profile uses its own `Save/Players` and `Save/Worlds`. Back up existing saves before copying them with their companion files. Use a new world when changing the mod list.
 
-| Platform | SAVE |
-| --- | --- |
-| Windows x64 | `%USERPROFILE%\Documents\My Games\Terraria\tModLoader` |
-| Linux / SteamOS / Steam Deck in Desktop Mode | `~/.local/share/Terraria/tModLoader` |
-| macOS | `~/Library/Application Support/Terraria/tModLoader` |
-
-1. Download Core or FullLight from [Releases](https://github.com/teri-farti/Infernal_Eclipse_of_tf/releases). Check the ZIP against `SHA256SUMS.txt` with `Get-FileHash -Algorithm SHA256` on Windows, `sha256sum` on Linux or `shasum -a 256` on macOS. Back up your save directory.
-2. Extract into `SAVE/Mods/ModPacks/`. Check that `InfernalEclipse_Core/Mods/enabled.json` or its FullLight equivalent is directly inside it. Keep the pack folder in place.
-3. For Russian, extract RU_Addon alongside the base pack. From `Mods/ModPacks` run `./InfernalEclipse_RU_Addon/apply_ru_addon.ps1 ./InfernalEclipse_Core` in PowerShell or `bash InfernalEclipse_RU_Addon/apply_ru_addon.sh InfernalEclipse_Core` in Bash. Substitute FullLight as needed. Choose the new folder ending in `_RU` for the remaining steps. The original stays intact. The scripts need Python 3.9+.
-4. In Workshop → Mod Packs install missing dependencies for the chosen pack. Its `Mods/install.txt` lists the Workshop IDs. For FullLight subscribe separately to the eight Terraria resource packs in `ResourcePacks/enabled.json`. Check the tested versions below before opening a world.
-5. Close the game. From inside the chosen pack run `python ./apply_profile.py ../../..` on Windows or `python3 ./apply_profile.py ../../..` in Bash. This backs up affected files under `SAVE/IE-backup-*`, activates the pack, writes the enabled list, merges presets and sets FullLight resource priorities 0–7 in config.json. RU profiles select Russian. To switch back to Core, disable unwanted resources in the game.
-6. Start the selected profile from the pack folder with Python 3 and the .NET 8 runtime on PATH. Supply the directory containing tModLoader.dll. Use the same command after manual profile setup.
-
-```sh
-python launch_ieooc.py --tml "<tModLoader directory>"
-```
-
-The launcher adds IEoOC.Bootstrap.dll to this process only. It adapts specific Workshop assemblies in memory before the CLR checks their base classes. Direct Steam startup bypasses this step and can fail before IEoOC loads. The launcher leaves Steam content unchanged. The audit covers local Windows runs with Steam integration disabled.
-
-Core selects PantheonModMenu. FullLight selects Black Hole with automatic power detection. Disable the menu selection option to keep another theme. For weak GPUs use Core or the LowEndSteamDeck profile (30 FPS menu and up to half resolution). Use Quality for full resolution on capable hardware. Battery fallback uses SpriteBatch when discharge is detected. If handheld detection misses your model, select the low-end profile manually.
-
-The Balanced preset uses native IEoOC fields `VisualBudget`, `Warmup`, a 2 ms warmup budget and a density threshold of 140. Pantheon Standard and soft cap previews are enabled. Co-op separates summon cooldowns. Quarantine, priority sync, reconnect recovery, reservations with shifting, seam smoothing and chest protection are enabled. Safe Boot and ClientSideSyncGuard run automatically. The profiler starts off.
+**По-русски** · Распакуйте один архив, установите зависимости из `Mods/install.txt` и запустите `Play.cmd`. Для русской версии выберите архив с `_RU`. При несовпадении версии положите проверенный файл в `Mods`. Обычный запуск из Steam пропускает загрузчик совместимости.
 
 ## Dedicated server and mixed multiplayer
 
@@ -123,9 +132,9 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 ## Features
 
 ### Gameplay & Content (`IEoRP`)
-- **Final boss** — Nameless Deity is the last Boss Checklist entry when Wrath of the Gods is loaded. The five-phase Pantheon Keeper is optional. Its summon takes twelve seals in the complete pack. The Deity seal is a souvenir.
+- **Pantheon Keeper** unlocks after Moon Lord. Craft the reusable Pantheon Eclipse Core from 20 Luminite Bars at an Ancient Manipulator. Seals are collectibles. Nameless Deity remains the last Boss Checklist entry when Wrath of the Gods is loaded.
 - **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
-- **Intermediate Anchor Boss Trials:** 3 optional arena/wave benchmark challenges positioned between key progression tiers (e.g., transitioning from `ThoriumMod` / `SOTS` into late `InfernumMode` and `NoxusBoss`) to test real DPS and survivability against the active rebalance profile.
+- **Five phases** each have their own score. Dodge the fourth phase’s gravity pulses and survive the final 20 seconds to expose the core. The Eclipse Scepter fires solar crescents. Infernum difficulty adds a fiery relic.
 - **Unified Class & Damage Converter:** Compact character stats tab showing your final effective damage class, elemental type, and post-soft-cap multipliers across `CalamityBardHealer`, `ThrowerUnification`, and `ModOfRedemptionElementalDamageCrossMod`.
 
 ### Multiplayer & Network Sync (`IEoOC`)
@@ -277,7 +286,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 
 Use a Git checkout without spaces in its path, Python 3.9+, .NET 8 SDK/runtime and the target loader above. Set `TMODLOADER_PATH` to the directory containing tMLMod.targets. Run `./scripts/build_release.ps1` or `bash scripts/build_release.sh`. This replaces generated `dist/ModPacks` and `dist/release`. Run `python scripts/audit_repo.py` independently or add `--archive <Workshop-ID directory>` for pinned hashes.
 
-CI checks main and tags on Windows, Linux and macOS. Pushing a matching version tag publishes one shared set of archives to GitHub Releases after checks pass. For Steam Workshop, use tML's Develop Mods publishing flow for each owned mod with its icon and description_workshop.txt. Publish IEoOC before IEoRP. Link the dependency collection and release instructions. Keep third-party downloads separate.
+CI checks main and tags on Windows, Linux and macOS. A version tag can publish all seven files plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/publish) for Steam and itch.io.
 
 See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 

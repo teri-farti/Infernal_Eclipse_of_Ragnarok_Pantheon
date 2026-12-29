@@ -1,7 +1,7 @@
 {
   "VisualBudget": true,
-  "DensityThreshold": 140,
-  "OpacityFloor": 0.4,
+  "DensityThreshold": 96,
+  "OpacityFloor": 0.25,
   "Warmup": true,
   "WarmupMs": 2,
   "TextureLimit": 96,

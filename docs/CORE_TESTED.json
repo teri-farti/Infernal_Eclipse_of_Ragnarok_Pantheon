@@ -50,9 +50,9 @@
     "sha256": "3189c2694a88301c362310433de374de8c8eb57b4ddb9d4cbd7c5d4c937376e9"
   },
   "CalamityHunt": {
-    "version": "1.2.3",
-    "folder": "2026.4",
-    "sha256": "c86055528833a72d4c456a897841c0c9efafd723e9648b403373adb041b9e73a"
+    "version": "1.2.4",
+    "folder": "2026.10",
+    "sha256": "88dcdad864c8276ce963cbe29dfeecb0f278e45e482738e5c7210b4419cad3b0"
   },
   "CalamityMod": {
     "version": "2.2.4",
@@ -280,9 +280,9 @@
     "sha256": "efc90e330ae365244ca8f024904351e6a97668ffd4fac7cd5d936d857eb6958b"
   },
   "Redemption": {
-    "version": "0.8.0.5080",
+    "version": "0.8.0.5090",
     "folder": "2026.10",
-    "sha256": "3b1e815d264f628c9d8008bc116a95d661bb3897e1a10fb17570f38ecb690c8b"
+    "sha256": "9997b7fc533589bdb3fcfcd49b3d2df19db696c928e6ccaaeafb1c48a424bddb"
   },
   "RevengeancePlus": {
     "version": "0.6.4",
@@ -325,9 +325,9 @@
     "sha256": "d1d9028e0ea33ad03175c3fd7f9b68ef2cae10dec3a80aa598544aacf6fdc8e0"
   },
   "ThoriumRework": {
-    "version": "1.6.10",
+    "version": "1.6.11",
     "folder": "2026.10",
-    "sha256": "8b7c63ed203a6de5740f14e332a7ca0a4f15acc8f212fe15d1d4f628c5d880fe"
+    "sha256": "458100bdb1ea50de940b57afcf2187c86b46777ee82f596b0088b54b09a77a36"
   },
   "ThrowerUnification": {
     "version": "0.3.15.6",

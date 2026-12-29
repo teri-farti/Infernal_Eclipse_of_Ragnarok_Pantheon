@@ -105,6 +105,15 @@ public sealed partial class WorldProbe : ModSystem
 
     private void Frame(GameTime time)
     {
+        if (gallery && started) {
+            if (!Main.gameMenu) CountGalleryFrame();
+            if (!Main.gameMenu && pendingFrame != null) {
+                SaveFrame(pendingFrame);
+                sampleStart = sampleFrames = 0;
+                pendingFrame = null;
+            }
+            return;
+        }
         if (started && (references || wormTest)) {
             if (wormTest && !Main.gameMenu && ticks > 0) RecordWormFrame();
             if (!Main.gameMenu && pendingFrame != null) {
@@ -154,6 +163,7 @@ public sealed partial class WorldProbe : ModSystem
         if (started) return;
         Main.instance.Window.Title = "[QA / SoloQA] Automated test · Не играть";
         if (!Main.gameMenu || Main.menuMode != 0 || ++frames < 360) return;
+        if (gallery) SaveFrame("menu_black_hole");
         started = true;
         var file = PlayerFileData.CreateAndSave(new Player { name = "SoloQA", statLifeMax = 500, statLife = 500 });
         Player.GetFileData(file.Path, false).SetAsActive();
@@ -184,6 +194,10 @@ public sealed partial class WorldProbe : ModSystem
             updateCount++;
         }
         ticks++;
+        if (gallery) {
+            GalleryTick();
+            return;
+        }
         if (ticks == 1) {
             var hf = ModLoader.GetMod("HighFPSSupport").Code.GetType("HighFPSSupport.Config", true)!;
             Log($"HighFPS limitEnabled={hf.GetProperty("LimitFPS")!.GetValue(null)} limit={hf.GetProperty("FPSLimit")!.GetValue(null)}");
@@ -252,10 +266,11 @@ public sealed partial class WorldProbe : ModSystem
         Log($"renders={renderFrames} ticks={ticks} combatGC={sawCombatGc} restored={restored}");
         int core = ModLoader.GetMod("IEoRP").Find<ModItem>("PantheonEclipseCore").Type;
         var recipes = Main.recipe.Take(Recipe.numRecipes).Where(r => !r.Disabled && r.createItem.type == core).ToArray();
-        int seals = recipes.Length == 1 ? recipes[0].requiredItem.Count(i =>
-            i.ModItem?.Mod.Name == "IEoRP" && i.ModItem.Name.EndsWith("Seal", StringComparison.Ordinal)) : -1;
+        bool vanillaRecipe = recipes.Length == 1 &&
+            recipes[0].requiredItem is [{ type: ItemID.LunarBar, stack: 20 }] &&
+            recipes[0].requiredTile.Contains(TileID.LunarCraftingStation);
         Log((string)ModLoader.GetMod("IEoOC").Call("WorldAudit"));
-        Log($"recipes={recipes.Length} seals={seals} ticks={ticks}");
+        Log($"recipes={recipes.Length} vanillaRecipe={vanillaRecipe} ticks={ticks}");
         try {
             var item = new Item(ModLoader.GetMod("SOTS").Find<ModItem>("ChallengerRing").Type);
             var copy = item.Clone();
@@ -293,7 +308,7 @@ public sealed partial class WorldProbe : ModSystem
             Log("verified 12 background sizes");
             CheckWeaponOutUnload();
             if (!sampled) Log("FAIL profiler did not produce both update and draw samples");
-            if (bossPresent && sawCombatGc && restored && sampled && seals == 12 && ModLoader.Mods.Length == 90
+            if (bossPresent && sawCombatGc && restored && sampled && vanillaRecipe && ModLoader.Mods.Length == 90
                 && CheckFinalEntry()) Log("PASS");
         }
         catch (Exception ex) { Log("FAIL " + ex); }

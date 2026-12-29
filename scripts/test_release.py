@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZipFile
+from build_release import LOCAL, PACK_VERSION
 
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
@@ -15,18 +16,27 @@ def test(save):
     packs.mkdir(parents=True)
     (save / "config.json").write_bytes(b'{"MusicVolume": 0.25}')
     sums = (release / "SHA256SUMS.txt").read_text().splitlines()
-    assert len(sums) == 3
+    expected_names = {f"{name}.tmod" for name in LOCAL}
+    expected_names.update(f"InfernalEclipse_{edition}_v{PACK_VERSION}.zip" for edition in ("Core", "FullLight", "Core_RU", "FullLight_RU"))
+    assert len(sums) == len(expected_names) and {line.split()[1] for line in sums} == expected_names
+    assert {file.name for file in release.iterdir()} == expected_names | {"SHA256SUMS.txt"}
     for line in sums:
         checksum, name = line.split()
-        assert name.endswith("_v1.1.0.zip")
         assert checksum == digest(release / name)
+        if name.endswith(".tmod"):
+            continue
         with ZipFile(release / name) as archive:
+            assert archive.testzip() is None
             archive.extractall(packs)
-    addon = packs / "InfernalEclipse_RU_Addon"
+    for pack in packs.iterdir():
+        assert (pack / "Play.cmd").exists() and (pack / "start_pack.py").exists()
+        for mod in (pack / "Mods").glob("*.tmod"):
+            assert digest(mod) == digest(release / mod.name)
+        for shot in (ROOT / "docs/screenshots").glob("*.png"):
+            assert digest(pack / "docs/screenshots" / shot.name) == digest(shot)
     for edition, count in (("Core", 73), ("FullLight", 85)):
         base = packs / ("InfernalEclipse_" + edition)
         merged = packs / (base.name + "_RU")
-        subprocess.run([sys.executable, addon / "apply_ru_addon.py", base], check=True)
         for expected, contents in manifests(inventory(), edition):
             path = merged / expected.relative_to(ROOT / "artifacts/ModPacks" / merged.name)
             assert path.read_bytes() == contents.encode(), path

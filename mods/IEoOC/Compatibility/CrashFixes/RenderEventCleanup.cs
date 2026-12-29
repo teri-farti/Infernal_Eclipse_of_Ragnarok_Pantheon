@@ -28,7 +28,7 @@ internal static class RenderEventCleanup
                 };
             });
 
-        if (ModLoader.TryGetMod("CalamityHunt", out var hunt) && hunt.Version == new Version(1, 2, 3))
+        if (ModLoader.TryGetMod("CalamityHunt", out var hunt) && hunt.Version == new Version(1, 2, 4))
             SafeDetourManager.Add("Client/HuntTileTargets", () => {
                 var owner = hunt.Code.GetType("CalamityHunt.Common.Systems.TileEdgeHighlight", true)!;
                 var init = Subscribers<ResolutionChangeEvent>(nameof(Main.OnRenderTargetsInitialized), owner);

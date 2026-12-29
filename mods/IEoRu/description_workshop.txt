@@ -1,5 +1,19 @@
-Infernal Eclipse of Russian v1.0.0
+[h1]Infernal Eclipse of Russian  •  v1.1.0[/h1]
+[list]
+[*]Read the Codex, combat settings and diagnostics in Russian.
+[*]Keep internal item IDs and save keys unchanged.
+[*]Enable contributor mode to log missing strings from other mods.
+[/list]
+[h2]Requirements[/h2]
+Terraria 1.4.4 and tModLoader 2026.10.3.1. Client only. Select Russian in Language. The RU pack also uses CalamityRuTranslate and NoxusBossRu.
+For the complete 88-mod setup, download the profile and start it via launch_ieooc.py. Subscriptions alone do not install the bootstrap component.
 
-Optional client Russian localization and translation diagnostics.
-For tModLoader 1.4.4. Installation and compatibility notes
-https://github.com/teri-farti/Infernal_Eclipse_of_tf
+[h2]Infernal Eclipse[/h2]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoRP]IEoRP  |  Infernal Eclipse of Ragnarok Pantheon[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.0/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Downloads and setup[/url]
+
+[h2]По-русски[/h2]
+Русский перевод меню, Кодекса и диагностики. Включите русский язык в настройках. Для полного профиля нужны также Project tRU и RUnion. Полную сборку запускайте через launch_ieooc.py из архива профиля.

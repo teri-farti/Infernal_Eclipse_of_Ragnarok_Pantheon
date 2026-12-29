@@ -14,7 +14,7 @@ internal static class JsonMetadataCleanup
     {
         var owners = new HashSet<Assembly>();
         foreach (var (name, version) in new[] {
-            ("EbonianMod", new Version(2, 0, 3)), ("CalamityHunt", new Version(1, 2, 3)),
+            ("EbonianMod", new Version(2, 0, 3)), ("CalamityHunt", new Version(1, 2, 4)),
             ("StructureHelper", new Version(3, 1, 1))
         })
             if (ModLoader.TryGetMod(name, out var mod) && mod.Version == version) owners.Add(mod.Code);

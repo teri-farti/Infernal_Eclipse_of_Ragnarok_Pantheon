@@ -7,6 +7,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace EncounterQA;
 
@@ -337,6 +338,33 @@ public sealed class NetworkProbe : ModSystem
         if (shot.active) shot.Kill();
     }
 
+    private void CheckRedemptionNotice()
+    {
+        if (!ModLoader.TryGetMod("Redemption", out var mod)) return;
+        var system = mod.GetContent<ModSystem>().Single(s => s.GetType().FullName == "Redemption.RedeSystem");
+        var type = mod.Code.GetType("Redemption.RedeConfigClient", true)!;
+        var config = type.GetField("Instance", Flags)!.GetValue(null)!;
+        var setting = type.GetField("DisableMPWarning")!;
+        var saved = setting.GetValue(config);
+        // Probe the real layer publisher with a private list, even for an
+        // existing client whose local config still has the notice enabled.
+        try {
+            string[] names = ["Smart Cursor Targets", "Laser Ruler", "Invasion Progress Bars",
+                "Map / Minimap", "Resource Bars", "Info Accessories Bar", "Hotbar", "Player Chat",
+                "Ruler", "Interface Logic 4", "Inventory", "Mouse Text"];
+            var layers = names.Select(n => (GameInterfaceLayer)new LegacyGameInterfaceLayer(
+                "Vanilla: " + n, static () => true)).ToList();
+            setting.SetValue(config, false);
+            system.ModifyInterfaceLayers(layers);
+            if (layers.Any(l => l.Name == "Redemption: MP Warning") ||
+                !layers.Any(l => l.Name == "Vanilla: Player Chat"))
+                Log("FAIL Redemption multiplayer HUD");
+            else Log($"Redemption MP notice absent, chat present, saved opt-out={saved}");
+        }
+        catch (Exception ex) { Log("FAIL Redemption multiplayer HUD " + ex); }
+        finally { setting.SetValue(config, saved); }
+    }
+
     public override void PostUpdateEverything()
     {
         if (!enabled || Main.netMode != NetmodeID.MultiplayerClient || Main.gameMenu ||
@@ -347,6 +375,7 @@ public sealed class NetworkProbe : ModSystem
         if (repairDir.Length > 0) ObserveRepair();
         if (!joined) {
             joined = true;
+            CheckRedemptionNotice();
             Log("joined " + role + " mods=" + ModLoader.Mods.Length);
             for (int i = 0; i < 10; i++) Command("diff");
         }

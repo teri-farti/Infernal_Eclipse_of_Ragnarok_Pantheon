@@ -11,7 +11,7 @@ internal static class WorldPlacements
 {
     internal static void Install()
     {
-        if (ModLoader.TryGetMod("Redemption", out var red) && red.Version == new Version(0, 8, 0, 5080)) {
+        if (ModLoader.TryGetMod("Redemption", out var red) && red.Version == new Version(0, 8, 0, 5090)) {
             SafeDetourManager.Add("WorldGen/GathicDecals", () => InstallGathic(red));
             if (ModLoader.TryGetMod("RagnarokOfRedemptionAPI", out var bridge)) {
                 // This system replaces the entire vanilla Redemption pass. Only patch its final

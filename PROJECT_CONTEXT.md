@@ -21,6 +21,9 @@ PowerShell из корня. Задай `TMODLOADER_PATH` на каталог с 
 - В `Mods/IEoRP/Assets/` или `Mods/IEoL/Assets/` выбирай подпапку по роли. Имена PascalCase, например `Boss/EclipseBolt.png` и `Music/BlackHoleMenu.ogg`. Эффекты звука — в `Sounds/`.
 
 ## Текущее состояние
+### Сборка 1.0.0
+- Четыре самостоятельных профиля 73/76/85/88 с модами 1.1.0. Play.cmd запускает start_pack.py с изолированной папкой Save. В архиве отсутствуют сторонние моды. Для локальной установки проверены старые версии Fargowiltas 3.4.0.6 и FargowiltasSouls 2.0.0.15.
+- Испытания Якорей удалены. Хранитель доступен после Лунного лорда за 20 лунных слитков. Описанные ниже старые замеры относятся к предыдущим ревизиям. Сравнение с оригиналом в docs/ORIGINAL_COMPARISON.md.
 ### Готово
 - `scripts/test_multiplayer.py --full --join-only` проверяет FullLight RU с одним клиентом на локальном сервере. В изолированной сборке d4e1160 с исправлениями IEoOC подтверждены вход, 11 проверок ExtraAI и ноль расхождений. Вызов RedeSystem.ModifyInterfaceLayers с временным DisableMPWarning=false не добавил Redemption: MP Warning. Слой чата остался. В профилях задан DisableMPWarning=true. DiffCommand пропускает 16 клиентских обработчиков графики и интерфейса, боевые патчи сравниваются. Два клиента и повторный вход с этими правками не проверены.
 - В IEoOC для EternitySoul на DevourerofGods ограничены повторные залпы InfernoLordsFocusPro и нот Thorium, а также число JewelSpike. Это может снизить дополнительный урон. Устранены повторные обращения старого DLC к удалённым эффектам и лишние вызовы для Omega Blue. Сокращены расчёты следов, теней, пыли и значков навыков. Для Core и FullLight заданы настройки SOTS, погодного слоя Homeward Journey, подсказок Fargo и частиц.

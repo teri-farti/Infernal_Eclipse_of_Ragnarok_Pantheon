@@ -59,6 +59,9 @@ def check_assets(files):
             if value.endswith("/"):
                 require(any(p.startswith(prefix) for p in media), f"{path}: unknown prefix {prefix}")
                 continue
+            if "/Effects/" in value and "Request<Effect>(\"" + value + "\")" in source:
+                required.update(prefix + ext for ext in (".fx", ".fxc"))
+                continue
             ext = ".ogg" if "/Sounds/" in value or "/Music/" in value else ".png"
             required.add(prefix + ext)
         if mod == "IEoRP":

@@ -72,7 +72,7 @@ internal static class CloneContracts
             ("RagnarokMod.Items.BardItems.Armor.TarragonShroud", "calamity"),
             ("RagnarokMod.Items.BardItems.Armor.VictideHeadBard", "calamity"),
         ]),
-        ["Redemption"] = ("6144667FB57F6FD7AE862F8ACA05DCA51D41639E8198445508EBC63C98DB4A1B", [
+        ["Redemption"] = ("6ED4117FDFFFF7B9C05340C33ABF3A2AB96752633C84254ED6D527C79E60882F", [
             ("Redemption.Items.Weapons.PreHM.Ranged.DragonSlayersBow", "count"),
             ("Redemption.Items.Accessories.PreHM.NecklaceOfPerception", "target"),
             ("Redemption.Items.Accessories.PreHM.NecklaceOfSight", "target"),
@@ -98,7 +98,7 @@ internal static class CloneContracts
         ["Daybreak"] = ("212DACCAEA21B5F59A82882CDA236A1EE43BE024D3F4C7D0A6CB24181A7ECC5F", [
             ("Daybreak.Common.Features.Models.ItemDataProviderImpl", "<DataProviders>k__BackingField"),
         ]),
-        ["CalamityHunt"] = ("20F478D8F056A110CFF9597CDE25312329458996FEA59483EB47EE60F52A1DC0", [
+        ["CalamityHunt"] = ("54C478016620BBFED38435A61AEF6EDA49E463C7DCA057D1D3C2FE755005B451", [
             ("CalamityHunt.Content.Items.Misc.AuricSouls.GoozmaSoul", "heartbeatSound droneSound"),
             ("CalamityHunt.Content.Items.Misc.AuricSouls.RottenSoul", "heartbeatSound droneSound"),
             ("CalamityHunt.Content.Items.Misc.AuricSouls.YharonSoul", "heartbeatSound droneSound"),

@@ -1,0 +1,5 @@
+[h1]Infernal Eclipse of Ragnarok Pantheon · Core_RU · 1.0.0[/h1]
+76 mods · 73 Workshop + IEoOC, IEoRP, IEoRu
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Launcher and setup[/url]
+Start via Play.cmd for verified dependencies and early compatibility fixes.
+Запускайте через Play.cmd из ZIP соответствующего профиля.

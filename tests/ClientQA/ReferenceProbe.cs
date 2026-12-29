@@ -22,6 +22,10 @@ public sealed partial class WorldProbe
 
     private void ReferenceTick()
     {
+        if (survey != null) {
+            SurveyTick();
+            return;
+        }
         // Replay the actual mod publishers without simulating a connection
         // failure or touching a live network session. Vault also logs a WARN.
         if (ticks == 125) {

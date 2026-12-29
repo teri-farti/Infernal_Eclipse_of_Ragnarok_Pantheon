@@ -1,30 +1,28 @@
 DisplayName: Infernal Eclipse of Ragnarok Pantheon
 Menu: Infernal Eclipse of Ragnarok Pantheon
 Checklist: Pantheon Checklist
-Trial: Trial {0} • wave {1} • DPS {2:F0} • hits {3} • deaths {4}
 ClassStats: "{0} • {1} • damage ×{2:F2}"
 HasTrophy: Trophy collected
 Defeated: Defeated
 OpenRecipe: Show in Recipe Browser
+InfernumRelicName: "{0} (Infernum)"
+InfernumRelicCondition: Defeat the boss in Infernum Mode
+NPCs.PantheonBoss.DisplayName: Keeper of the Eclipse
 
-NPCs: {
-	PantheonBoss.DisplayName: Keeper of the Eclipse
-	CinderAnchor.DisplayName: Cinder Anchor
-	TideAnchor.DisplayName: Tide Anchor
-	AstralAnchor.DisplayName: Astral Anchor
+Projectiles: {
+	EclipseBolt.DisplayName: Eclipse bolt
+	SolarCrescent.DisplayName: Solar Crescent
 }
-
-Projectiles.EclipseBolt.DisplayName: Eclipse bolt
 
 Items: {
 	CalamitasSeal: {
 		DisplayName: Calamitas seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	VassalSeal: {
 		DisplayName: Vassal seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	DeitySeal: {
@@ -34,76 +32,61 @@ Items: {
 
 	ExoSeal: {
 		DisplayName: Exo seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	PrimordialSeal: {
 		DisplayName: Primordial seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	MutantSeal: {
 		DisplayName: Mutant seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	LuxSeal: {
 		DisplayName: Lux seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	NebuleusSeal: {
 		DisplayName: Nebuleus seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	SonSeal: {
 		DisplayName: Son seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	CecitiorSeal: {
 		DisplayName: Cecitior seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	OcramSeal: {
 		DisplayName: Ocram seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	PyrogenSeal: {
 		DisplayName: Pyrogen seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	VoidSeal: {
 		DisplayName: Void seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A collectible seal for the Pantheon Codex
 	}
 
 	PantheonEclipseCore: {
 		DisplayName: Pantheon Eclipse Core
 		Tooltip:
 			'''
-			Summons the Keeper for an optional challenge after Moon Lord has fallen
+			Summons the Keeper after Moon Lord has fallen
 			Reusable
 			'''
-	}
-
-	CinderKey: {
-		DisplayName: Cinder key
-		Tooltip: Starts the first trial after Skeletron
-	}
-
-	TideKey: {
-		DisplayName: Tide key
-		Tooltip: Starts the second trial after Plantera
-	}
-
-	AstralKey: {
-		DisplayName: Astral key
-		Tooltip: Starts the third trial after the Lunatic Cultist
 	}
 
 	PantheonBag: {
@@ -132,18 +115,17 @@ Items: {
 
 	EclipseScepter: {
 		DisplayName: Eclipse Scepter
-		Tooltip: Casts a stream of stellar fire
+		Tooltip: Fires piercing solar crescents that burst into embers
 	}
 
 	PantheonCodex: {
 		DisplayName: Pantheon Codex
-		Tooltip: Opens the checklist, damage converter and anchor trials
+		Tooltip: Opens the checklist and damage converter
 	}
 }
 
 Keybinds.Codex.DisplayName: Toggle Pantheon Codex
 Converter: Class & Damage Converter
-Trials: Anchor Trials
 Collected: Seals collected   {0} / {1}
 Seal: Seal acquired
 Absent: Inactive
@@ -156,28 +138,9 @@ Inherits: Counts as
 CapBonus: Bonus after soft cap
 Multiplier: Final multiplier
 Damage: Base → final damage
-Unlock1: After Skeletron
-Unlock2: After Plantera
-Unlock3: After Lunatic Cultist
-Need: Required • {0}
-Locked: Unavailable
-Begin: Start trial
-History: Trial history   /   {0} of {1}
-NoTrials: No attempts recorded yet.
-Victory: Cleared
-Stopped: Interrupted
 Phase: Phase {0} / {1}
 
 Score: {
-	T1P1: Cinder • Forge Hammer
-	T1P2: Cinder • Ash Corridor
-	T1P3: Cinder • Fire Whorl
-	T2P1: Tide • Opposing Banks
-	T2P2: Tide • Sunken Lattice
-	T2P3: Tide • Undertow
-	T3P1: Astral • Meridian
-	T3P2: Astral • Crossed Axes
-	T3P3: Astral • Counter-cut
 	T0P1: I • Symphony of Awakened Worlds — Twin Rift
 	T0P2: II • Architecture of Creation and Blight — Prism Maze
 	T0P3: III • Engine of Void and Machine — Crossfire

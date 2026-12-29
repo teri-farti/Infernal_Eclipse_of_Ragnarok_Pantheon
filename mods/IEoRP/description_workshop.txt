@@ -1,5 +1,19 @@
-Infernal Eclipse of Ragnarok Pantheon v1.0.0
+[h1]Infernal Eclipse of Ragnarok Pantheon  •  v1.1.0[/h1]
+[list]
+[*]Face the Keeper through five phases, a collapsing arena and a 20-second survival test.
+[*]After Moon Lord, craft the reusable Eclipse Core with 20 Luminite Bars at the Ancient Manipulator.
+[*]Use the Codex to check seals and see how your weapon scales.
+[/list]
+[h2]Requirements[/h2]
+Terraria 1.4.4 and tModLoader 2026.10.3.1. Requires IEoOC on clients and servers. Recipe Browser is optional.
+For the complete 88-mod setup, download the profile and start it via launch_ieooc.py. Subscriptions alone do not install the bootstrap component.
 
-Pantheon progression, class conversion and the base menu. Requires IEoOC.
-For tModLoader 1.4.4. Installation and compatibility notes
-https://github.com/teri-farti/Infernal_Eclipse_of_tf
+[h2]Infernal Eclipse[/h2]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/mods/IEoRu]IEoRu  |  Infernal Eclipse of Russian[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.0/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Downloads and setup[/url]
+
+[h2]По-русски[/h2]
+После победы над Лунным лордом создайте Ядро затмения из 20 люминитовых слитков на древнем манипуляторе. На клиенте и сервере нужен IEoOC. Полную сборку запускайте через launch_ieooc.py из архива профиля.

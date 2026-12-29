@@ -41,6 +41,42 @@ float4 Gate(float2 uv : TEXCOORD0) : COLOR0
     float cover = smoothstep(crown-.004, crown, moon);
     float3 sky = lerp(float3(.009,.005,.021), dusk + light + corona, cover);
     sky = lerp(sky, dusk + .36 * light, well);
+    // Keep detail away from the core. The marks in the sky are broad and
+    // dimmer than the live warning lines drawn in world space.
+    float surround = smoothstep(.19, .40, r);
+    float2 facet = abs(q);
+    if (phase > 1.5 && phase < 2.5) {
+        // Nested arches open as the maze settles.
+        float arch = max(facet.x * .866 + facet.y * .5, facet.y);
+        float steps = frac((arch - .022 * t) * 7.0);
+        float windows = smoothstep(.16, .45, steps) * (1.0 - smoothstep(.56, .98, steps));
+        float pane = stroke(steps - .12, 24) + .42 * stroke(steps - .21, 47);
+        sky += palette * surround * (.086 * pane + .10 * windows * (.22 + plume));
+    }
+    if (phase > 2.5 && phase < 3.5) {
+        // Two counter-rotating clock wheels with interrupted brass teeth.
+        float a = atan2(p.y, p.x + .00001);
+        float teeth = step(.36, frac(9.55 * a + t * .92)) * stroke(r - .324, 58);
+        teeth += step(.58, frac(15.28 * a - t * .68)) * stroke(r - .512, 38);
+        float rails = stroke(r - .342, 370) + stroke(r - .486, 420);
+        sky += float3(.66,.65,.49) * (.146 * teeth + .10 * rails);
+    }
+    if (well > .5) {
+        // Shear the star field into streams. The actual field of view is
+        // refracted separately, in screen space, about the moving combat disk.
+        float2 flow = ray / max(.035, length(ray));
+        float twist = .39 / (.22 + length(ray)) + .29 * t;
+        float2 axis = float2(cos(twist), sin(twist));
+        float2 uvFlow = float2(dot(flow, axis), dot(flow, float2(-axis.y, axis.x)));
+        float3 stream = tex2D(nebula, .5 + uvFlow * (.24 + .12 * length(ray))).rgb;
+        sky += (.22 + .42 * palette) * stream * smoothstep(.13, .32, length(ray));
+    }
+    if (phase > 4.5) {
+        float prominence = max(0, plume + .33 * dust.r - .042);
+        float flare = stroke(rim - prominence * .21, 19.0);
+        sky += float3(1,.21,.048) * (flare * (.13 + prominence) +
+            .18 * stroke(rim - .035 * sin(t * 3 + dir.x * 23), 11)) * cover;
+    }
     float seam = abs(p.x + .028 * abs(frac(p.y * 6.0) - .5) + .008 * abs(frac(p.y * 23.0) - .5));
     float crack = stroke(seam - .021 * nova, 380) * saturate(1.0 - fade + nova);
     sky += (palette + .28) * (.65 * crack + .59 * stroke(r - pulse * .85, 63) * pulse);

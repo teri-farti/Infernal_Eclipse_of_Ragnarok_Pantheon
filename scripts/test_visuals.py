@@ -161,7 +161,7 @@ else:
         raise SystemExit("Missing encounter sprites")
     if args.full_light:
         required.update(["Packs 8", "Graphics 12", "RecipeBrowser True"])
-    for tab in range(3):
+    for tab in range(2):
         for scale in (50, 100, 200):
             if not (save / f"tab{tab}-{scale}.png").is_file():
                 raise SystemExit(f"Missing tab {tab} at {scale}%")

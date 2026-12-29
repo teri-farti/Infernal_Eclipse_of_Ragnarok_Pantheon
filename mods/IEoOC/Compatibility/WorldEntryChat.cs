@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Reflection;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
+using MonoMod.RuntimeDetour;
 using Terraria.UI;
 using Terraria.GameContent.UI.Chat;
 
@@ -19,6 +22,33 @@ public sealed class WorldEntryChat : ModSystem
     {
         On_RemadeChatMonitor.AddNewMessage += Add;
         On_InGameNotificationsTracker.AddNotification += Notify;
+    }
+
+    public override void PostSetupContent()
+    {
+        if (SafeBootGuard.Safe || !ModLoader.TryGetMod("Redemption", out var redemption) ||
+            redemption.Version != new Version(0, 8, 0, 5080)) return;
+
+        // Redemption registers its own full-screen layer after IEoOC. Follow
+        // its native opt-out branch without changing the saved config, any
+        // other HUD layers, or the delivery of real network errors.
+        SafeDetourManager.Add("Compatibility/RedemptionMPNotice", () => {
+            var type = redemption.Code.GetType("Redemption.RedeSystem", true)!;
+            var method = type.GetMethod("ModifyInterfaceLayers", [typeof(List<GameInterfaceLayer>)])!;
+            return new ILHook(method, il => {
+                var c = new ILCursor(il);
+                c.GotoNext(MoveType.After,
+                    i => i.Operand is Mono.Cecil.FieldReference { Name: "DisableMPWarning" },
+                    i => i.OpCode == OpCodes.Brtrue || i.OpCode == OpCodes.Brtrue_S);
+                var after = (ILLabel)c.Prev!.Operand;
+                int start = c.Index;
+                c.GotoNext(i => i.MatchLdstr("Redemption: MP Warning"));
+                if (after.Target == null || c.Index >= il.Body.Instructions.IndexOf(after.Target))
+                    throw new InvalidProgramException("Changed Redemption warning layer");
+                c.Index = start;
+                c.Emit(OpCodes.Br, after);
+            }).Dispose;
+        });
     }
 
     public override void Unload()

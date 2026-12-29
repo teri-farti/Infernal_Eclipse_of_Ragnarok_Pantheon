@@ -32,29 +32,7 @@ public sealed class PantheonEclipseCore : EncounterKey
     protected override byte Tier => 0;
     public override void AddRecipes()
     {
-        if (CrossModRefs.Active.Any(s => s.BossType < 0)) return;
-        var recipe = CreateRecipe().AddIngredient(ItemID.LunarBar, 20);
-        // Nameless Deity closes the log. Its seal remains a collectible.
-        foreach (var source in CrossModRefs.Active)
-            if (source.Mod != "NoxusBoss") recipe.AddIngredient(source.Seal);
-        recipe.AddTile(TileID.LunarCraftingStation).Register();
+        CreateRecipe().AddIngredient(ItemID.LunarBar, 20)
+            .AddTile(TileID.LunarCraftingStation).Register();
     }
-}
-
-public sealed class CinderKey : EncounterKey
-{
-    protected override byte Tier => 1;
-    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.HellstoneBar, 10).AddTile(TileID.Anvils).Register();
-}
-
-public sealed class TideKey : EncounterKey
-{
-    protected override byte Tier => 2;
-    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.ChlorophyteBar, 10).AddTile(TileID.MythrilAnvil).Register();
-}
-
-public sealed class AstralKey : EncounterKey
-{
-    protected override byte Tier => 3;
-    public override void AddRecipes() => CreateRecipe().AddIngredient(ItemID.FragmentStardust, 5).AddTile(TileID.LunarCraftingStation).Register();
 }

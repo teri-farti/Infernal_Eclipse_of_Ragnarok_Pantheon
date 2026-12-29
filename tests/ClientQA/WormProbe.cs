@@ -30,15 +30,23 @@ public sealed partial class WorldProbe
         var final = ModContent.Find<ModNPC>("NoxusBoss/NamelessDeityBoss").Type;
         var core = ModContent.Find<ModItem>("IEoRP/PantheonEclipseCore").Type;
         var recipe = Main.recipe.Take(Recipe.numRecipes).Single(r => !r.Disabled && r.createItem.type == core);
-        var seals = recipe.requiredItem.Where(i => i.ModItem?.Mod.Name == "IEoRP" &&
-            i.ModItem.Name.EndsWith("Seal", StringComparison.Ordinal)).ToArray();
-        Log($"BossChecklist entries={entries.Count} last={last.GetType().GetProperty("Key", members)!.GetValue(last)} npc={final} seals={seals.Length}");
-        return ids.Contains(final) && seals.Length == 12 && seals.All(i => i.ModItem.Name != "DeitySeal");
+        bool vanilla = recipe.requiredItem is [{ type: ItemID.LunarBar, stack: 20 }] &&
+            recipe.requiredTile.Contains(TileID.LunarCraftingStation);
+        var keeper = ModContent.Find<ModNPC>("IEoRP/PantheonBoss").Type;
+        var npcField = last.GetType().GetField("npcIDs", members)!;
+        int moon = -1, pantheon = -1;
+        for (int i = 0; i < entries.Count; i++) {
+            if (npcField.GetValue(entries[i]) is not System.Collections.Generic.List<int> types) continue;
+            if (types.Contains(NPCID.MoonLordCore)) moon = i;
+            if (types.Contains(keeper)) pantheon = i;
+        }
+        Log($"BossChecklist entries={entries.Count} last={last.GetType().GetProperty("Key", members)!.GetValue(last)} npc={final} moon={moon} keeper={pantheon} vanillaRecipe={vanilla}");
+        return ids.Contains(final) && vanilla && moon >= 0 && pantheon > moon;
     }
 
     private void RecordWormFrame()
     {
-        if (ticks is not (>= IdleStart and < IdleEnd or >= WormStart and < WormEnd)) return;
+        if (soulTest ? !measuringSoul : ticks is not (>= IdleStart and < IdleEnd or >= WormStart and < WormEnd)) return;
         if (!Main.hasFocus) unfocused++;
         if ((!Main.hasFocus && !unattended) || Main.gamePaused) {
             timestamp = 0;
@@ -91,6 +99,10 @@ public sealed partial class WorldProbe
                          "BlackTileGPUOptimization", "LightingPhase3Optimization", "SolidTileOptimization" })
                 Log($"{name}={config.GetProperty(name)!.GetValue(null)}");
             Log($"Viewport={Main.screenWidth}x{Main.screenHeight} quality={Main.qaStyle} background={Main.BackgroundEnabled}");
+        }
+        if (soulTest) {
+            SoulTick(player);
+            return;
         }
         if (ticks == 225) pendingFrame = "entry";
         if (ticks is IdleStart or WormStart) {

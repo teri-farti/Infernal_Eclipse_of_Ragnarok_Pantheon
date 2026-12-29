@@ -105,13 +105,59 @@ public sealed class EclipseRibbons : ModSystem
         }
     }
 
+    // The core profile builds the disk from strips in the existing vertex pool.
+    // Draw the far side first, then the shadow, then the approaching gas.
+    private void Accretion(Encounter fight)
+    {
+        float radius = fight.DiskRadius;
+        if (radius < 1) return;
+        var center = fight.Center;
+        float time = fight.Clock / 60f;
+        float tilt = .16f * MathF.Sin(.35f * time);
+        float fade = Math.Min(1, fight.Clock / 60f);
+        int segments = EclipseScene.Reduced ? 36 : 64;
+        Aura(center, radius * 4.8f, Light(fight.Glow, .55f * fade));
+        for (int side = -1; side <= 1; side += 2) {
+            if (side > 0) {
+                var shadow = Color.Black * fade;
+                var previous = new Vector2(-radius, 0);
+                for (int i = 1; i <= segments / 2; i++) {
+                    var v = (MathHelper.Pi - i * MathHelper.TwoPi / segments).ToRotationVector2() * radius;
+                    Line(center + Vector2.UnitX * previous.X, center + Vector2.UnitX * v.X,
+                        2 * previous.Y, shadow, 2 * v.Y, shadow);
+                    previous = v;
+                }
+                Loop(center, radius, segments, 0, 5, Light(Ember, fade));
+                Loop(center, radius, segments, 0, 2, Core * fade);
+            }
+            int layers = EclipseScene.Reduced ? 2 : 4;
+            for (int layer = 0; layer < layers; layer++) {
+                float orbit = 1.32f + layer * .45f;
+                var previous = center + new Vector2(orbit * radius, 0).RotatedBy(tilt);
+                float spin = time * 8 / (orbit * MathF.Sqrt(orbit));
+                for (int i = 1; i <= segments; i++) {
+                    float angle = MathHelper.Pi * i / segments;
+                    var v = angle.ToRotationVector2();
+                    float bend = side < 0 ? .98f * MathF.Pow(v.Y, 5) : .04f;
+                    var point = center + new Vector2(v.X * orbit, side * v.Y * (.135f * orbit + bend))
+                        .RotatedBy(tilt) * radius;
+                    float heat = .65f + .35f * MathF.Sin(11 * angle - side * spin + layer * 2);
+                    var color = Color.Lerp(Ember, Core, heat * (.58f - .35f * v.X));
+                    float opacity = fade * (.92f - layer * .18f);
+                    Line(previous, point, 22, Light(Ember, .43f * opacity), 22, Light(Gold, .43f * opacity), true);
+                    Line(previous, point, 1 + 4 * heat, Light(color, opacity));
+                    previous = point;
+                }
+            }
+        }
+    }
+
     private void Arena(Encounter f)
     {
         var c = f.Center;
         var tint = f.Glow;
         float angle = f.Clock * .007f;
-        int sides = f.Trial switch { 1 => 3, 2 => 8, 3 => 6,
-            _ => f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 } };
+        int sides = f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 };
         var border = f.State.Item2;
         Line(border.TopLeft(), border.TopRight(), 3, tint * .6f);
         Line(border.BottomLeft(), border.BottomRight(), 3, tint * .6f);
@@ -126,24 +172,8 @@ public sealed class EclipseRibbons : ModSystem
             Line(node - 24 * v, node + 24 * v, 2, Light(tint, .6f));
         }
         if (f.Clock < 60) Loop(c, f.Clock * 17, 64, angle, 8, tint * (1 - f.Clock / 60f));
-        if (f.Trial != 0) {
-            for (int i = 0; i < 12; i++) {
-                Vector2 v = (i * MathHelper.TwoPi / 12).ToRotationVector2();
-                if (f.Trial == 1) {
-                    var coal = c + new Vector2((i - 5.5f) * 94, 506);
-                    Line(coal, coal - new Vector2(0, 43 + 22 * MathF.Sin(i + angle * 9)),
-                        15, tint * .74f, 1, Color.Transparent);
-                }
-                else if (f.Trial == 2) {
-                    float wave = 40 * MathF.Sin(angle * 4 + i);
-                    Loop(c + new Vector2(i < 6 ? -760 : 760, (i % 6 - 2.5f) * 140 + wave),
-                        21, 12, 0, 3, tint * .58f);
-                }
-                else Line(c + v * 392, c + v * 464, 2, tint * .72f, 12, Color.Transparent);
-            }
-            return;
-        }
         if (f.Phase == 4) {
+            if (!EclipseScene.DetailedDisk) Accretion(f);
             Loop(c, f.Horizon, 96, 0, 3, tint * .73f);
             if (!EclipseScene.Reduced) {
                 // Inward dust clearly shows which side of the boundary pulls.
@@ -208,15 +238,31 @@ public sealed class EclipseRibbons : ModSystem
                     Loop(Vector2.Lerp(p, tip, i / 6f), 5 + 28 * (1 - t), 10, t, 2, Gold);
             }
             else {
-                if (bolt.Shape == Form.Orbit) {
-                    for (int i = 0; i < 100; i += 10) Forecast(bolt.At(i), bolt.At(i + 10), 1.5f);
-                }
-                else if (bolt.Shape == Form.Portal) {
+                if (bolt.Shape == Form.Portal) {
                     Forecast(p, bolt.At(EclipseBolt.Warp - 1), 2);
                     Forecast(bolt.At(EclipseBolt.Warp), bolt.At(88), 2);
                 }
-                else Forecast(p, bolt.At(75), 1 + t);
-                Loop(p, 9 + (1 - t) * 31, EclipseScene.Reduced ? 6 : 12, t, 2, Gold);
+                else {
+                    // Give beams priority over the many overlapping spiral previews.
+                    // Keep the entire future path, with a bright tip counting down.
+                    int steps = bolt.Shape == Form.Orbit ? 10 : 1;
+                    int stride = steps == 1 ? 75 : 10;
+                    Color tint = Color.Lerp(EclipseScene.Current?.Glow ?? Gold, Core, t * .66f);
+                    float strength = .32f + .56f * t * t;
+                    var a = p;
+                    for (int i = 1; i <= steps; i++) {
+                        var b = bolt.At(i * stride);
+                        float from = strength * (1 - .66f * (i - 1) / steps);
+                        float to = strength * (1 - .66f * i / steps);
+                        Line(a, b, 3.6f, Ink * from, 2.4f, Ink * to);
+                        Line(a, b, 1.5f + t, tint * from, 1.3f, tint * to);
+                        a = b;
+                    }
+                    var mark = bolt.At(4 + (int)(28 * (1 - t)));
+                    Aura(mark, 22, Light(tint, .69f));
+                    Loop(mark, 3, 4, 0, 2, tint);
+                }
+                Loop(p, 9 + (1 - t) * 31, EclipseScene.Reduced ? 6 : 12, t, 1.6f, Gold * .52f);
             }
         }
         else if (bolt.Beam) {
@@ -242,12 +288,9 @@ public sealed class EclipseRibbons : ModSystem
         }
         else {
             int tail = bolt.Shape == Form.Portal && age >= EclipseBolt.Warp ? EclipseBolt.Warp : 0;
-            var color = bolt.Trial switch {
-                1 => new Color(255, 142, 49), 2 => new Color(34, 221, 193),
-                3 => new Color(183, 97, 255), _ => Ember
-            };
+            var color = EclipseScene.Current?.Glow ?? Ember;
             var head = bolt.Projectile.Center;
-            var end = bolt.At(Math.Max(tail, age - 8 - bolt.Trial * 2));
+            var end = bolt.At(Math.Max(tail, age - 8));
             if (!EclipseScene.Reduced) {
                 Aura(head, 66, Light(color, .76f));
                 Line(end, head, 4, Color.Transparent, 43, Light(color, .63f), true);

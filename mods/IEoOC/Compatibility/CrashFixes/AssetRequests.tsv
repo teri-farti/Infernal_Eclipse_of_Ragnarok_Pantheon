@@ -104,7 +104,7 @@ Texture2D	Content/Particles/	PRT_Spark	VoidImpactParticle
 Texture2D	Assets/Extra/MALICIOUSCODE/	t0
 Texture2D	Content/Particles/Runes/	r0
 SoundEffect	Assets/Sounds/	VoidLaserLoop	portal_loop	ElectricLoop	prophetlaserloop	flamethrower loop
-@CalamityHunt/7F30C79AF5792B44939A3C207354E654D818475A
+@CalamityHunt/97D795FAB35405D9E06F67291B18FC9A8B6FD48F
 Effect	Assets/Effects/	BasicTrail	LightningBeam	FlameDissolve	FlameDissolveMetaball	SlimeMonsoonOldCloudLayer	SlimeMonsoonSkyLayer	SlimeMonsoonDistortion	MonsoonLightningEffect
 Effect	Assets/Effects/	PluripotentDistortion	GoozmaCordMap	GooLightningEffect	CosmosEffect	StellarRing	RainbowGel	HolographEffect	SpaceHole
 Effect	Assets/Effects/	EdgeHighlightEffect	CometKunaiTrail	ShakerSludge	CrystalLightningEffect	FusionRayEffect	GoomoireSuckEffect	Debug	GoopDye
@@ -191,7 +191,7 @@ Effect	Effects/Metaballs/	MetaballEdgeShader	AdditiveMetaballEdgeShader
 Effect	Effects/SlashEffects/	NanoblackSlash	GaussianBloom
 Effect	Effects/UI/	SunkenSeaMenuLogoWater
 Texture2D		icon_small
-@CalamityRuTranslate/E410244AEC3A12E737D4CB5A16E6E903EFB907AD
+@CalamityRuTranslate/0C8FAB0D43BBF898C40B67FAAA97E3CA888E4CA2
 DynamicSpriteFont	Assets/Fonts/	Item_Stack	Mouse_Text	Death_Text	Combat_Text	Combat_Crit	FairyMuffinRoundPop
 @CatalystMod/5CD3D02346D37C73B26E62D8B2566A2C3738152F
 Effect	Assets/Effects/	RadialBlurThing
@@ -436,8 +436,8 @@ Effect	Effects/	AphelionSmear	AphelionSun	AphelionNovaCore	AphelionNovaRing
 Texture2D	Content/Items/Omega/	GirusDecrypterBackground	EncryptedOmegaSchematicSlotBackground	OmegaDecryptIcon	GirusDecoderDecryptionBar	GirusDecoderDecryptionBarCharge
 @RecipeBrowser/EF3CAC102D0674FDE1FF81AE8FE2EBA5D87B9AA5
 Texture2D	UIElements/	historyBack	historyForward	closeButton	TickOnOff	ShowOtherPlayersRecipesToggle
-Texture2D	Images/	filterMod_ru-RU	filterModColorable_ru-RU
-@Redemption/1BDF75309758498225BA16B6130777689F181958
+Texture2D	Images/	filterMod	filterModColorable	filterMod_ru-RU	filterModColorable_ru-RU
+@Redemption/B1A46DF0EF2DEE190C23A50E932FA2F7763A0BC4
 Texture2D	UI/	AlignmentButton	AlignmentButton_MouseOver	AngelTravelUI	AngelTravelUI_Dest1	AngelTravelUI_Dest2_Off	AngelTravelUI_Dest3_Off	AngelTravelUI_Dest4_Off	AngelTravelUI_Dest5_Off
 Texture2D	UI/	AngelTravelUI_Dest6_Off	AngelTravelUI_Dest7_Off	AngelTravelUI_Dest8_Off	AngelTravelUI_Hover	YesNoButton_Hover	YesButton	NoButton
 Texture2D	Textures/Abilities/	Spiritwalker	Spiritwalker_Hover	Truesight	Truesight_Hover	Stardash	Stardash_Hover

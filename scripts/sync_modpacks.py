@@ -68,12 +68,17 @@ def manifests(data, overlay):
             # Balanced uses the native optimization fields. Safe Boot and the sync guard
             # are always installed, and the profiler starts only on command.
             configs.update(
-                IEoOC_OptimizationConfig=dict(VisualBudget=True, DensityThreshold=140, OpacityFloor=0.4,
+                IEoOC_OptimizationConfig=dict(VisualBudget=True, DensityThreshold=96, OpacityFloor=0.25,
                     Warmup=True, WarmupMs=2, TextureLimit=96, LowPowerAudio=False, ShowSoftCapTooltips=True),
                 HighFPSSupport_Config=dict(motionInterpolation=True, limitFPS=False,
                     allowTickRateModification=False, tickRate=60, backgroundTileOptimization=True,
                     blackTileOptimization=True,
                     lightingPhase3Optimization=True, solidTileOptimization=True),
+                # Avoid rescanning every accessory effect on every equip update.
+                FargowiltasSouls_ClientConfig=dict(ItemDisabledTooltip=False),
+                Redemption_RedeConfigClient=dict(DisableMPWarning=True),
+                SOTS_SOTSConfig=dict(lowFidelityMode=True),
+                ContinentOfJourney_CoJConfigsClient=dict(WeatherVisualOverlayAlpha=0.0),
                 IEoOC_RebalanceConfig=dict(Balance="PantheonStandard"),
                 IEoOC_CompatibilityConfig=dict(Quarantine=True, PrioritySync=True, Reconnect=True,
                     SplitSummonCooldowns=True, SplitOtherCooldowns=False),

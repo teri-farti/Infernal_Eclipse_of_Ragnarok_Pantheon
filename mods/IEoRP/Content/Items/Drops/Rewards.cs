@@ -67,7 +67,10 @@ public sealed class EclipseScepter : ModItem
     public override string Texture => "IEoRP/Assets/Items/" + Name;
     public override void SetDefaults()
     {
-        Item.DefaultToMagicWeapon(ProjectileID.NebulaBlaze1, 6, 18f, true);
+        Item.DefaultToMagicWeapon(ProjectileType<SolarCrescent>(), 6, 18f, true);
+        Item.staff[Type] = true;
+        Item.width = Item.height = 64;
+        Item.noMelee = true;
         if (!Main.dedServ && Terraria.Audio.SoundEngine.IsAudioSupported) Item.UseSound = PantheonAudio.Pulse;
         Item.damage = 1800;
         Item.knockBack = 5f;

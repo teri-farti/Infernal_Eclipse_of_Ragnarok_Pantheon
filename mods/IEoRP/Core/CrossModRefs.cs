@@ -44,7 +44,7 @@ internal static class CrossModRefs
             Relic = light.Call("RelicReader") as Func<object>;
         Active.Clear();
         foreach (var s in Sources.Where(s => ModLoader.HasMod(s.Mod))) {
-            if (s.BossType < 0) mod.Logger.Warn($"Missing {s.Owner}/{s.Boss}. Summon recipe disabled.");
+            if (s.BossType < 0) mod.Logger.Warn($"Missing {s.Owner}/{s.Boss}. Seal source unavailable.");
             if (s.TrophyType < 0) mod.Logger.Warn($"Missing {s.Owner}/{s.Trophy}. Using the seal.");
             Active.Add(s);
         }

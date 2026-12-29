@@ -175,11 +175,15 @@ def main():
     mode.add_argument("--full", action="store_true", help="FullLight RU on both sides, plus the test probe")
     mode.add_argument("--mini", action="store_true", help="Only IEoRP and IEoOC plus the probe")
     parser.add_argument("--world-only", action="store_true")
+    parser.add_argument("--join-only", action="store_true",
+                        help="Check FullLight RU join, mod parity and the Redemption warning with one client")
     parser.add_argument("--size", type=int, default=1, choices=[1, 2, 3])
     parser.add_argument("--seed", default="12345")
     parser.add_argument("--reuse", type=Path, help="Copy a previously generated NetworkQA world and trace")
     parser.add_argument("--parallel-clients", action="store_true", help="Load both clients together on high-memory hosts")
     args = parser.parse_args()
+    if args.join_only and (not args.full or args.world_only or args.parallel_clients):
+        parser.error("--join-only needs --full and one client")
     tml = Path(os.environ["TMODLOADER_PATH"]).resolve()
     subprocess.run(["dotnet", "build", "tests/EncounterQA/EncounterQA.csproj", "-c", "Release",
                     "-p:RunEncounterTests=true", "-p:BuildMod=true"], cwd=ROOT, check=True)
@@ -259,8 +263,8 @@ def main():
         if args.world_only:
             return
         alpha = stage("Alpha", args.mini, args.full)
-        beta = stage("Beta", args.mini, args.full)
-        for client in (alpha, beta):
+        beta = None if args.join_only else stage("Beta", args.mini, args.full)
+        for client in (alpha,) if beta is None else (alpha, beta):
             active = client / "Mods" if args.mini else Path(read(client / "config.json")["ModPackActive"])
             # Keep the original server build for the duration of a long world generation.
             for name in ("IEoOC", "IEoRP", "EncounterQA"):
@@ -268,6 +272,16 @@ def main():
                 target = client / "Mods" if name == "EncounterQA" else active
                 shutil.copyfile(server / "Mods" / package, target / package)
         start(alpha, "Alpha")
+        if args.join_only:
+            wait(alpha, "diff ", 900)
+            log = (alpha / "mp.txt").read_text(encoding="utf-8")
+            if ("joined Alpha mods=90" not in log.splitlines() or
+                    "Redemption MP notice absent, chat present, saved opt-out=True" not in log.splitlines() or
+                    not re.search(r"(?:Differences:|Число расхождений —) 0$", log, re.M)):
+                raise RuntimeError(log)
+            check_log(alpha / "IEoOC_Diagnostics.log")
+            print("PASS FullLight join and Redemption HUD", flush=True)
+            return
         if args.parallel_clients:
             # tML chooses its next free log filename during startup. Stagger the
             # launch so the second process observes the first client's file lock.
@@ -317,8 +331,9 @@ def main():
                 collect_log()
         if sys.exc_info()[0] is None:
             if not args.world_only:
-                collect_client_log(tml, alpha, reconnect=True)
-                collect_client_log(tml, beta)
+                collect_client_log(tml, alpha, reconnect=not args.join_only)
+                if beta is not None:
+                    collect_client_log(tml, beta)
             check_log(server / "output.txt")
             check_log(server / "IEoOC_Diagnostics.log")
 

@@ -172,22 +172,41 @@ public sealed class EncounterQA : Mod
                 player.dead = false;
                 player.statLife = 500;
                 player.Center = new Vector2(15000, 6000);
+                var core = new Item(rp.Find<ModItem>("PantheonEclipseCore").Type);
+                var recipe = Main.recipe.Take(Recipe.numRecipes).Single(r => !r.Disabled && r.createItem.type == core.type);
+                if (core.consumable || recipe.requiredItem is not [{ type: ItemID.LunarBar, stack: 20 }] ||
+                    recipe.requiredTile is not [TileID.LunarCraftingStation] || recipe.Conditions.Count != 0)
+                    throw new Exception("Unexpected Pantheon summon requirements");
+                bool downed = NPC.downedMoonlord;
+                try {
+                    NPC.downedMoonlord = false;
+                    if (core.ModItem.CanUseItem(player)) throw new Exception("Early Pantheon summon");
+                    NPC.downedMoonlord = true;
+                    if (!core.ModItem.CanUseItem(player)) throw new Exception("Blocked post-Moon Lord summon");
+                }
+                finally { NPC.downedMoonlord = downed; }
+                File.AppendAllText(file, "Reusable vanilla recipe and Moon Lord gate OK\n");
                 CheckProfiles(rp, oc, player, file);
                 int count = 0, peak = 0;
-                foreach (var key in new[] { "PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor" }) {
+                foreach (var retired in new[] { "Cinder", "Tide", "Astral" }) {
+                    if (rp.TryFind<ModNPC>(retired + "Anchor", out _) || rp.TryFind<ModItem>(retired + "Key", out _))
+                        throw new Exception("Retired encounter still registered: " + retired);
+                }
+                {
+                    const string key = "PantheonBoss";
                     var n = Main.npc[0];
                     n.SetDefaults(rp.Find<ModNPC>(key).Type);
                     n.whoAmI = 0;
                     n.active = true;
                     n.target = 0;
                     n.Center = player.Center - new Vector2(0, 320);
-                    if (key == "PantheonBoss") {
+                    {
                         CheckPoolsAndPriority(oc, n);
                         File.AppendAllText(file, "Buffers and priority under load OK\n");
                         CheckImmunity(oc);
                         File.AppendAllText(file, "Owner cooldown, ranged bypass and exception cleanup OK\n");
                     }
-                    float[] gates = key == "PantheonBoss" ? [1f, .75f, .50f, .25f, .05f] : [1f, 2f / 3, 1f / 3];
+                    float[] gates = [1f, .75f, .50f, .25f, .05f];
                     for (int phase = 1; phase <= gates.Length; phase++) {
                         n.life = (int)(n.lifeMax * gates[phase - 1]);
                         int previous = count;
@@ -196,7 +215,7 @@ public sealed class EncounterQA : Mod
                             n.position += n.velocity;
                             if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
                                 throw new Exception("Survival time or shield mismatch " + tick);
-                            if (phase == 1 && key == "PantheonBoss" && tick == 120 && !n.dontTakeDamage)
+                            if (phase == 1 && tick == 120 && !n.dontTakeDamage)
                                 throw new Exception("Missing full introduction");
                             int concurrent = 0;
                             foreach (var bolt in Main.ActiveProjectiles) {
@@ -233,6 +252,8 @@ public sealed class EncounterQA : Mod
                     n.active = false;
                 }
                 var item = new Item(rp.Find<ModItem>("EclipseScepter").Type);
+                if (item.shoot != rp.Find<ModProjectile>("SolarCrescent").Type)
+                    throw new Exception("Missing scepter projectile");
                 var stats = ((string, string, float, int Damage, string[]))rp.Call("ClassStats", player, item);
                 if (stats.Damage <= 0) throw new Exception("Class conversion failed");
                 player.GetDamage(DamageClass.Generic) += .42f;

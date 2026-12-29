@@ -51,9 +51,9 @@ internal static class ExtraAIFormats
         Patch("HypnosMod", "1.0.6", "HypnosNPCs.AergiaNeuron", Floats(6));
         Patch("InfernumMode", "2.0.1.35", "Content.BehaviorOverrides.BossAIs.EmpressOfLight.EmpressSword", Floats());
         Patch("InfernumMode", "2.0.1.35", "Content.BehaviorOverrides.BossAIs.EmpressOfLight.LightOverloadBeam", Floats());
-        Patch("Redemption", "0.8.0.5080", "NPCs.Templar.AnglonTemplar_DHN", Floats());
-        Patch("Redemption", "0.8.0.5080", "NPCs.Bosses.Erhan.Erhan", Floats());
-        Patch("Redemption", "0.8.0.5080", "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
+        Patch("Redemption", "0.8.0.5090", "NPCs.Templar.AnglonTemplar_DHN", Floats());
+        Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Erhan.Erhan", Floats());
+        Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
         Patch("SOTS", "0.25.1.10", "Projectiles.Chaos.ChaosArrowBloom", Floats());
         const string souls = "FargowiltasSouls", build = "2.0.0.15";
         Patch(souls, build, "Content.Projectiles.Weapons.Minions.HallowSword", Floats(1, "Read"));

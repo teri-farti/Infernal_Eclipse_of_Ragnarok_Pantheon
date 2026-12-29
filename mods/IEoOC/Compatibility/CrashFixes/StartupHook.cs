@@ -188,7 +188,7 @@ internal static partial class StartupHook
                     Has("WHummusMultiModBalancing", "1.6.10", "85A3AB89A7BA66FDDCF7A6FA934BC3365B14C9A0"))
                     DeduplicateSheaths(module);
                 break;
-            case "RagnarokOfRedemptionAPI" when Has("Redemption", "0.8.0.5080"):
+            case "RagnarokOfRedemptionAPI" when Has("Redemption", "0.8.0.5090"):
                 AdaptElements(module);
                 Redirect("Redemption", "Items.Usable.Summons.NebSummon", "Items.Usable.Summons.CosmicLocket");
                 Redirect("Redemption", "Items.Weapons.HM.Melee.BlindJustice", "Items.Weapons.PostML.Melee.BlindJustice");

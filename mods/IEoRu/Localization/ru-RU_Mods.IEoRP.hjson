@@ -1,30 +1,28 @@
 DisplayName: Infernal Eclipse of Ragnarok Pantheon
 Menu: Infernal Eclipse of Ragnarok Pantheon
 Checklist: Список трофеев Пантеона
-Trial: Испытание {0} • волна {1} • урон в секунду {2:F0} • попадания {3} • смерти {4}
 ClassStats: "{0} • {1} • урон ×{2:F2}"
 HasTrophy: Трофей получен
 Defeated: Побеждён
 OpenRecipe: Показать в Recipe Browser
+InfernumRelicName: "{0} (Инфернум)"
+InfernumRelicCondition: Победите босса в режиме «Инфернум»
+NPCs.PantheonBoss.DisplayName: Хранитель затмения
 
-NPCs: {
-	PantheonBoss.DisplayName: Хранитель затмения
-	CinderAnchor.DisplayName: Пепельный якорь
-	TideAnchor.DisplayName: Приливный якорь
-	AstralAnchor.DisplayName: Астральный якорь
+Projectiles: {
+	EclipseBolt.DisplayName: Искра затмения
+	SolarCrescent.DisplayName: Солнечный серп
 }
-
-Projectiles.EclipseBolt.DisplayName: Искра затмения
 
 Items: {
 	CalamitasSeal: {
 		DisplayName: Печать Каламитас
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	VassalSeal: {
 		DisplayName: Печать Вассала
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	DeitySeal: {
@@ -34,76 +32,61 @@ Items: {
 
 	ExoSeal: {
 		DisplayName: Печать экзомехов
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	PrimordialSeal: {
 		DisplayName: Печать Первородных
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	MutantSeal: {
 		DisplayName: Печать Мутанта
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	LuxSeal: {
 		DisplayName: Печать Люкса
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	NebuleusSeal: {
 		DisplayName: Печать Небулеус
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	SonSeal: {
 		DisplayName: Печать Сына
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	CecitiorSeal: {
 		DisplayName: Печать Цецитиора
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	OcramSeal: {
 		DisplayName: Печать Окрама
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	PyrogenSeal: {
 		DisplayName: Печать Пирогена
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	VoidSeal: {
 		DisplayName: Печать Бездны
-		Tooltip: Часть ядра затмения Пантеона
+		Tooltip: Коллекционная печать для Кодекса Пантеона
 	}
 
 	PantheonEclipseCore: {
 		DisplayName: Ядро затмения Пантеона
 		Tooltip:
 			'''
-			Призывает Хранителя для дополнительного испытания после победы над Лунным лордом
+			Призывает Хранителя после победы над Лунным лордом
 			Не расходуется
 			'''
-	}
-
-	CinderKey: {
-		DisplayName: Пепельный ключ
-		Tooltip: Начинает первое испытание после победы над Скелетроном
-	}
-
-	TideKey: {
-		DisplayName: Приливный ключ
-		Tooltip: Начинает второе испытание после победы над Плантерой
-	}
-
-	AstralKey: {
-		DisplayName: Астральный ключ
-		Tooltip: Начинает третье испытание после победы над Лунатиком-культистом
 	}
 
 	PantheonBag: {
@@ -132,18 +115,17 @@ Items: {
 
 	EclipseScepter: {
 		DisplayName: Скипетр затмения
-		Tooltip: Выпускает поток звёздного огня
+		Tooltip: Выпускает пронзающие серпы солнца, рассыпающиеся искрами
 	}
 
 	PantheonCodex: {
 		DisplayName: Кодекс Пантеона
-		Tooltip: Открывает трофеи, расчёт урона и испытания якорей
+		Tooltip: Открывает список трофеев и расчёт урона
 	}
 }
 
 Keybinds.Codex.DisplayName: Открыть или закрыть Кодекс Пантеона
 Converter: Классы и урон
-Trials: Испытания якорей
 Collected: Собрано печатей   {0} / {1}
 Seal: Есть печать
 Absent: Мод отключён
@@ -156,28 +138,9 @@ Inherits: Также считается
 CapBonus: Бонус после лимита
 Multiplier: Множитель урона
 Damage: Базовый → итоговый
-Unlock1: После Скелетрона
-Unlock2: После Плантеры
-Unlock3: После культиста-лунатика
-Need: Нужен предмет «{0}»
-Locked: Недоступно
-Begin: Начать испытание
-History: История испытаний   /   {0} из {1}
-NoTrials: Пока нет попыток.
-Victory: Победа
-Stopped: Прервано
 Phase: Фаза {0} / {1}
 
 Score: {
-	T1P1: Пепельный якорь • Удары кузни
-	T1P2: Пепельный якорь • Пепельный коридор
-	T1P3: Пепельный якорь • Огненный вихрь
-	T2P1: Приливный якорь • Встречные волны
-	T2P2: Приливный якорь • Подводная решётка
-	T2P3: Приливный якорь • Обратное течение
-	T3P1: Астральный якорь • Меридиан
-	T3P2: Астральный якорь • Скрещение осей
-	T3P3: Астральный якорь • Ответный разрез
 	T0P1: I • Симфония Пробуждённых Миров — Двойной разрез
 	T0P2: II • Архитектура Созидания и Болезни — Призменный лабиринт
 	T0P3: III • Механизм Пустоты и Машин — Перекрёстный огонь

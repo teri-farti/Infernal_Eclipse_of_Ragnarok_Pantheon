@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import hashlib, os, pathlib, urllib.request, zipfile
+          import hashlib, os, pathlib, sys, urllib.request, zipfile
           root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "tml"
           archive = root.with_suffix(".zip")
           urllib.request.urlretrieve("https://github.com/tModLoader/tModLoader/releases/download/v2026.10.3.1/tModLoader.zip", archive)
@@ -34,6 +34,17 @@ jobs:
               raise SystemExit("Incorrect tML download")
           with zipfile.ZipFile(archive) as payload:
               payload.extractall(root)
+          # tML normally sets these links in LaunchUtils/EnvironmentFix.sh.
+          for platform, folder, ext, sdl, fna in (
+              ("linux", "Linux", "so", "libSDL2-2.0.so.0", "libFNA3D.so.0"),
+              ("darwin", "OSX", "dylib", "libSDL2-2.0.0.dylib", "libFNA3D.0.dylib"),
+          ):
+              if sys.platform == platform:
+                  native = root / "Libraries/Native" / folder
+                  for name, source in (("SDL2", sdl), ("FNA3D", fna)):
+                      alias = native / f"lib{name}.{ext}"
+                      if not alias.exists():
+                          alias.symlink_to(source)
           with open(os.environ["GITHUB_ENV"], "a") as env:
               print(f"TMODLOADER_PATH={root}", file=env)
           PY
@@ -42,7 +53,7 @@ jobs:
       - if: runner.os != 'Windows'
         run: bash scripts/build_release.sh
       - run: python scripts/test_release.py
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: release
@@ -55,13 +66,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: release
+          path: dist/release
       - name: Publish verified archives
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd dist/release
           sha256sum --check SHA256SUMS.txt
           test -f "InfernalEclipse_Core_${GITHUB_REF_NAME}.zip"
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes *.zip SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already created, preserving the uploaded checksums and binaries."
+            exit 0
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Infernal Eclipse of Ragnarok Pantheon $GITHUB_REF_NAME" \
+            --notes-file "../../docs/RELEASE_NOTES_${version//./_}.md" *.zip *.tmod SHA256SUMS.txt

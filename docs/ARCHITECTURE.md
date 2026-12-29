@@ -20,7 +20,7 @@
 
 ## IEoRP и прогрессия
 
-- PantheonProgressionSystem владеет состоянием трёх Anchor Trials и доступом к финальному боссу. Состояние мира хранится на сервере, клиент получает снимок для AnchorTrialHUD. Идентификаторы этапов должны сохраняться между версиями.
+- PantheonProgressionSystem проверяет победу над Лунным лордом, запрос призыва Хранителя и результат резервного копирования на сервере. Призыв использует идентификатор 0. Система сохраняет прежние флаги мира для совместимости со старыми сохранениями.
 - Источники лута для призыва — CalamityMod, InfernumMode, NoxusBoss, WoTM, ThoriumMod, FargowiltasSouls, SOTS, Redemption, ContinentOfJourney, EbonianMod, Consolaria, Clamity и CalamityEntropy. Определения NPC и предметов размещаются в Content. Рецепт и PantheonChecklistUI должны читать один набор требований. Переход к RecipeBrowser доступен при наличии интеграции.
 - ClassDamageConverterSystem отвечает за сопоставление классов и типов урона. ClassStatsTabUI показывает результат. Численные ограничения принадлежат IEoOC. PantheonModMenu остаётся лёгким вариантом без клиентских зависимостей.
 

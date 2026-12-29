@@ -89,6 +89,17 @@ public sealed class DiffCommand : ModCommand
         .SelectMany(m => m.Code.GetTypes().Where(t => !t.IsAbstract && typeof(ModConfig).IsAssignableFrom(t))
             .Select(t => m.GetConfig(t.Name))).OfType<ModConfig>();
 
+    // These legacy IDs predate the Client/ convention. They are registered
+    // only on a graphical client. Keep shared Perf/ hooks (including all
+    // three Soul procs), mod hashes and server configs in the comparison.
+    private static bool ClientPresentation(string name) => name is
+        "Compatibility/RedemptionMPNotice" or "Perf/Bloom" or "Perf/ChestUsers" or
+        "Perf/EmptyParticleBatches" or "Perf/EmptyPolarity" or "Perf/EmptySmoke" or
+        "Perf/EntropyTrails" or "Perf/InactiveDust" or "Perf/LayerOrder" or
+        "Perf/ParticleBuffers" or "Perf/ParticleLayers" or "Perf/RecipeGrid" or
+        "Perf/ShadowLookup" or "Perf/SoulSkillIcons" or "Perf/UseInventoryModule" or
+        "Perf/UseInventoryNoFavoritesModule";
+
     internal static Dictionary<string, string> Manifest()
     {
         var rows = new Dictionary<string, string>();
@@ -100,7 +111,7 @@ public sealed class DiffCommand : ModCommand
                 Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cfg))));
         foreach (string name in SafeDetourManager.Active.Where(n => !n.StartsWith("Visual", StringComparison.Ordinal) && !n.StartsWith("Server/", StringComparison.Ordinal) &&
             !n.StartsWith("Client/", StringComparison.Ordinal) && n is not ("AudioChannels" or "WeaponAudio" or "EnemyAudio" or "AmbienceBiomes") &&
-            !n.EndsWith("/AudioGuard", StringComparison.Ordinal))) rows["patch/" + name] = "on";
+            !n.EndsWith("/AudioGuard", StringComparison.Ordinal) && !ClientPresentation(n))) rows["patch/" + name] = "on";
         var config = CompatibilityConfig.Current;
         rows["patch/PrioritySync"] = config.PrioritySync.ToString();
         rows["patch/Reconnect"] = config.Reconnect.ToString();

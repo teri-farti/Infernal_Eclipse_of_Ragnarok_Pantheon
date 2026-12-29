@@ -1,0 +1,6 @@
+[h1]Infernal Eclipse of Ragnarok Pantheon · FullLight_RU · 1.0.0[/h1]
+88 mods · 84 Workshop + IEoOC, IEoRP, IEoL, IEoRu
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Launcher and setup[/url]
+Start via Play.cmd for verified dependencies and early compatibility fixes.
+Запускайте через Play.cmd из ZIP соответствующего профиля.
+8 separate Terraria resource packs · 2445323408, 3180019678, 2448259079, 2440495380, 2440540853, 2821671904, 2440766780, 2448830849

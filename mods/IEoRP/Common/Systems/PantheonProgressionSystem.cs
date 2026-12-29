@@ -6,14 +6,14 @@ namespace IEoRP.Common.Systems;
 public sealed class PantheonProgressionSystem : ModSystem
 {
     private static int[]? bossTypes, summons;
-    internal static int[] BossTypes => bossTypes ??= [NPCType<PantheonBoss>(), NPCType<CinderAnchor>(), NPCType<TideAnchor>(), NPCType<AstralAnchor>()];
-    internal static int[] Summons => summons ??= [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
+    internal static int[] BossTypes => bossTypes ??= [NPCType<PantheonBoss>()];
+    internal static int[] Summons => summons ??= [ItemType<PantheonEclipseCore>()];
     internal static readonly HashSet<string> Defeated = new();
     private static byte flags;
     private static bool firstSummon;
     private static (Player Player, Task<bool> Backup)? pending;
     private static long next;
-    internal static bool Downed(int tier) => (flags & (1 << tier)) != 0;
+    internal static bool Downed(int tier) => tier == 0 && (flags & 1) != 0;
     internal static void Win(int tier) { flags |= (byte)(1 << tier); Sync(); }
     internal static void Sync()
     {
@@ -23,30 +23,21 @@ public sealed class PantheonProgressionSystem : ModSystem
     internal static void Cancel()
     {
         pending = null;
-        AnchorTelemetry.Stop(silent: true);
     }
 
     internal static bool Available(int tier)
     {
         if (pending.HasValue || !Main.dedServ && Main.gameMenu) return false;
         foreach (var n in Main.ActiveNPCs) if (n.boss) return false;
-        return tier switch {
-            0 => NPC.downedMoonlord && CrossModRefs.Active.All(s => s.BossType > 0),
-            1 => NPC.downedBoss3,
-            2 => NPC.downedPlantBoss,
-            3 => NPC.downedAncientCultist,
-            _ => false
-        };
+        return tier == 0 && NPC.downedMoonlord;
     }
 
     internal static void Request(Player player, int tier)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || (uint)tier > 3 || !player.active || player.dead || player.ghost || Environment.TickCount64 < next) return;
-        // The codex may be held instead of an anchor key. Validate inventory
-        // and progression on the server, just like a direct key use.
-        if (!(tier == 0 ? player.HeldItem.type == Summons[0] : player.HasItem(Summons[tier])) || !Available(tier)) return;
+        if (Main.netMode == NetmodeID.MultiplayerClient || tier != 0 || !player.active || player.dead || player.ghost || Environment.TickCount64 < next) return;
+        if (player.HeldItem.type != Summons[0] || !Available(0)) return;
         next = Environment.TickCount64 + 2000;
-        if (tier == 0 && !firstSummon) {
+        if (!firstSummon) {
             pending = (player, (Task<bool>)CrossModRefs.Engine.Call("Snapshot", "PantheonEclipseCore", player.whoAmI));
             return;
         }
@@ -92,7 +83,6 @@ public sealed class PantheonProgressionSystem : ModSystem
         Defeated.Clear();
         next = 0;
         Cancel();
-        AnchorTelemetry.Clear();
     }
     public override void OnWorldUnload() => ClearWorld();
 

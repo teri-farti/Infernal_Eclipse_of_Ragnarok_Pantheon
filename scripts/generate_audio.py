@@ -191,8 +191,50 @@ PHRASES = [
 
 
 def encounter(song, name):
-    trial = name == "AnchorTrialTheme"
-    movement = 0 if trial else int(name[-1])
+    movement = int(name[-1])
+    if movement == 4:
+        # 60 ticks to open, then a 120-tick tidal pulse. At 180 BPM this is
+        # a three-beat pickup followed by 28 groups of six, wrapped at 56 s.
+        progression = "debgdcha" "degbfhca" "gdhs" "bgehdgsa"
+        calls = [
+            (74, 77, 76, 69), (70, 67, 74, 79), (77, 74, 65, 69), (70, 74, 77, 79),
+            (81, 76, 77, 74), (76, 72, 67, 64), (73, 70, 64, 69), (70, 69, 64, 61),
+        ]
+        for group, symbol in enumerate(progression):
+            at = 3 + group * 6
+            chord = CHORDS[symbol]
+            rest = 16 <= group < 20
+            side = (-1)**group
+            song.harmony(at, chord, 6, .072)
+            song.air(at-2.85, 3, .037 if rest else .068, 110, 3400, True)
+            song.add(at, song.kit["kick"], .74)
+            song.add(at+.03, song.kit["tom"], .58)
+            song.note(at, "bass", chord[0], 2.8, .37)
+            if group % 4 == 0:
+                song.add(at, song.kit["wash"], .32)
+            # A distant answer crosses the stereo field as the outer ring contracts.
+            for i, index in enumerate((4, 3, 2, 1, 2, 1)):
+                song.note(at+i+.5, "glass" if rest else "pluck", chord[index]+12,
+                          2.4, .105, side*(.8-.32*i))
+            if rest:
+                song.note(at+.5, "reed", chord[3], 4.8, .14, .16*side)
+                continue
+            for i, pitch in enumerate(calls[group % 8]):
+                start = at + (0, 2.5, 3, 4.75)[i]
+                span = (2.36, .51, 1.64, 1.18)[i]
+                song.note(start, "horn", pitch, span, .19, -.19)
+                song.note(start+.035, "pad", pitch-12, span+.7, .18, .34)
+            for i in range(12):
+                index = (1, 2, 3, 2, 4, 3)[i % 6]
+                song.note(at+i*.5, "bow", chord[index]-12, .48, .16 if i%3 == 0 else .094, -.46)
+                song.add(at+i*.5, song.kit["hat"], .065 if i%2 else .103, .34)
+            for beat in (3, 4.5, 5.25):
+                song.add(at+beat, song.kit["snare" if beat == 3 else "tom"], .38)
+                song.note(at+beat, "bass", chord[0], 1.4 if beat == 3 else .68, .32)
+            if group >= 8:
+                for beat in (0, 1.5, 2.25, 3, 4.5, 5.25):
+                    song.note(at+beat, "drive", chord[0], .72, .175, .58*side)
+        return song.finish(2.6)
     fury = movement >= 3
     if movement == 5:
         changes = "dehgbcahdd"
@@ -203,12 +245,6 @@ def encounter(song, name):
     elif movement == 2:
         changes = "gcabdfgh" "dbgedhca" "dfbcaegh" "gheacbda"
         phrases = [3, 2, 0, 1, 5, 6, 1, 2, 4, 5, 0, 2, 3, 7, 5, 1]
-    elif fury:
-        changes = "deehdbca" "dbgaehca" "fddgbgca" "dbgafbca" "degaehca"
-        phrases = [4, 5, 0, 3, 2, 1, 5, 7, 6, 4, 2, 1, 0, 1, 6, 3, 4, 1, 5, 7]
-    elif trial:
-        changes = "dfgbcasg" "dbgafbcd" "bgcadgca" "dfgbcasa"
-        phrases = [6, 4, 7, 4, 0, 1, 6, 4, 2, 7, 4, 3, 6, 4, 3, 1]
     else:
         changes = "dbgafbca" "degaehca" "bgfcdgsa" "dbgafbca"
         phrases = [0, 1, 6, 3, 4, 1, 5, 7, 2, 6, 4, 1, 0, 1, 6, 3]
@@ -239,21 +275,20 @@ def encounter(song, name):
             song.air(at-3.5, 4, .052, 360, 6400, True)
         if bar % 2 == 0:
             for beat, note, duration in PHRASES[phrases[bar//2]]:
-                kind = "reed" if trial or thin else "horn"
-                song.note(at+beat, kind, note, duration, .19 if trial else .153, -.1)
-                if not trial:
-                    song.note(at+beat-.06, "pad", note, duration+.42, .09, .56)
-                    song.note(at+beat+.04, "pad", note-12, duration+.32, .102, -.63)
+                kind = "reed" if thin else "horn"
+                song.note(at+beat, kind, note, duration, .153, -.1)
+                song.note(at+beat-.06, "pad", note, duration+.42, .09, .56)
+                song.note(at+beat+.04, "pad", note-12, duration+.32, .102, -.63)
                 if bar >= 24 or fury and bar >= 8:
                     song.note(at+beat+.018, "horn", note-12, duration, .12, .22)
-                if trial or bar % 8 == 0:
+                if bar % 8 == 0:
                     song.note(at+beat, "glass", note+12, 2.7, .093, .39)
         if thin:
             song.note(at, "pad", root, 5, .37)
             for i in range(4):
                 song.note(at+i+.48, "glass", chord[4-i], 3.4, .12, (-1)**i * .53)
         else:
-            bass = (0, .75, 1.5, 2, 2.75, 3.5) if fury else (0, 1.5, 2.5, 3.25) if trial else (0, 1.5, 2, 3)
+            bass = (0, .75, 1.5, 2, 2.75, 3.5) if fury else (0, 1.5, 2, 3)
             for i, beat in enumerate(bass):
                 span = (bass+(4,))[i+1] - beat
                 song.note(at+beat, "bass", root+(12 if i == 2 and bar%2 else 0), span*.94, .36)
@@ -261,15 +296,15 @@ def encounter(song, name):
                 if fury:
                     for side in (-1, 1):
                         song.note(at+beat+side*.014, "drive", root+side*.056, span*.83, .152, side*.8)
-                elif not trial and i in (0, 2):
+                elif i in (0, 2):
                     song.add(at+beat+.027, song.kit["tom"], .37, .33 if i else -.35)
             for i in range(8):
                 idx = (1, 2, 1, 3, 2, 1, 4, 2)[i]
                 song.note(at+i*.5, "bow", chord[idx]-12, .48, .16 if i%3 == 0 else .117, -.49)
-                if fury or trial or bar >= 8:
+                if fury or bar >= 8:
                     song.note(at+i*.5+.24, "pluck", chord[5-idx], .76, .105, .52)
                 song.add(at+i*.5+.008, song.kit["hat"], .14 if i%2 else .074, -.28)
-            for beat in ((1, 3) if fury or trial or bar >= 8 else (2,)):
+            for beat in ((1, 3) if fury or bar >= 8 else (2,)):
                 song.add(at+beat+.013, song.kit["snare"], .34 if not fury else .39)
         if bar % 4 == 3:
             for j, beat in enumerate((2.5, 3, 3.5, 3.75) if bar%8 == 7 else (3.25, 3.5)):
@@ -500,7 +535,8 @@ def inspect(path, name):
 
 def build(name, check):
     path = ASSETS[name]
-    if not check:
+    # These two mastered cues are recorded assets, kept verbatim on regeneration.
+    if not check and name not in ("GravityWell", "PantheonAwaken"):
         music = name in SCORES
         x = master(render(name), music)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -520,9 +556,12 @@ def build(name, check):
 
 # Preserve the seeds of existing unrelated cues when extending the score.
 SEEDS = [*SCORES, *BATTLE, *UI]
-SCORES.update(PantheonBossPhase3=(32, 180), PantheonBossPhase4=(40, 180), PantheonBossPhase5=(10, 120))
+SCORES.update(PantheonBossPhase3=(32, 180), PantheonBossPhase4=(42, 180), PantheonBossPhase5=(10, 120))
 BATTLE.extend(["DimensionSlash", "LaserCharge", "GravityWell", "Supernova"])
 SEEDS.extend(name for name in [*SCORES, *BATTLE] if name not in SEEDS)
+# Retain the old seed positions without shipping the retired encounter.
+del SCORES["AnchorTrialTheme"]
+BATTLE = [name for name in BATTLE if not name.startswith("Trial")]
 ASSETS = {name: ROOT / ("IEoL" if name in UI or name == "BlackHoleMenu" else "IEoRP") /
           "Assets" / ("Music" if name in SCORES else "Sounds") / (name+".ogg")
           for name in [*SCORES, *BATTLE, *UI]}

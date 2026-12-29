@@ -99,17 +99,17 @@ public sealed class PantheonChecklistSystem : ModSystem
     internal static void RegisterBosses(Mod mod)
     {
         if (!ModLoader.TryGetMod("BossChecklist", out var checklist)) return;
-        float[] order = [30f, 6.9f, 12.9f, 17.9f];
-        int[] keys = [ItemType<PantheonEclipseCore>(), ItemType<CinderKey>(), ItemType<TideKey>(), ItemType<AstralKey>()];
-        foreach (int i in Enumerable.Range(0, 4)) {
-            int type = PantheonProgressionSystem.BossTypes[i];
-            var info = new Dictionary<string, object> { ["spawnItems"] = keys[i] };
-            if (i == 0) info["collectibles"] = new List<int> { ItemType<PantheonTrophy>(), ItemType<PantheonRelic>() };
-            try {
-                checklist.Call("LogBoss", mod, NPCLoader.GetNPC(type).Name, order[i],
-                    (Func<bool>)(() => PantheonProgressionSystem.Downed(i)), type, info);
-            }
-            catch (Exception ex) { mod.Logger.Warn("BossChecklist: " + ex.GetBaseException().Message); }
+        int type = NPCType<PantheonBoss>();
+        var rewards = new List<int> { ItemType<PantheonTrophy>(), ItemType<PantheonRelic>() };
+        int infernum = GetInstance<InfernumRelics>().PantheonVariant;
+        if (infernum > 0) rewards.Add(infernum);
+        var info = new Dictionary<string, object> {
+            ["spawnItems"] = ItemType<PantheonEclipseCore>(), ["collectibles"] = rewards
+        };
+        try {
+            checklist.Call("LogBoss", mod, NPCLoader.GetNPC(type).Name, MathF.BitIncrement(18f),
+                (Func<bool>)(() => PantheonProgressionSystem.Downed(0)), type, info);
         }
+        catch (Exception ex) { mod.Logger.Warn("BossChecklist: " + ex.GetBaseException().Message); }
     }
 }

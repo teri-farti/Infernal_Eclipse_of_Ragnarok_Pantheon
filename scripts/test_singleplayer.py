@@ -18,6 +18,7 @@ def main():
     parser.add_argument("world", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--eater", action="store_true", help="Check book order, mod profile and Eater FPS")
+    group.add_argument("--soul", action="store_true", help="Benchmark spawn and Devourer of Gods with Soul of Eternity at 2560x1440, 1x zoom")
     group.add_argument("--references", action="store_true", help="Capture four Workshop boss encounters")
     parser.add_argument("--unattended", action="store_true", help="Keep QA ticking on loss of focus")
     parser.add_argument("--qhd", action="store_true", help="Request a 2560x1440 back buffer at 2x zoom")
@@ -47,13 +48,20 @@ def main():
     if args.eater or os.getenv("IEO_EATER_TEST") == "1":
         # Match the target's Low quality setting and keep the standard HUD.
         config.update(GraphicsQuality=1)
+    if os.getenv("IEO_GALLERY") == "1":
+        config.update(GraphicsQuality=1, Language="en-US", ShowItemText=True)
     if args.qhd:
         config.update(DisplayWidth=2560, DisplayHeight=1440, Zoom=2.0)
+    if args.soul:
+        config.update(DisplayWidth=2560, DisplayHeight=1440, Zoom=1.0, GraphicsQuality=1,
+                      BackgroundParallax=100, LightingMode=3, FrameSkipMode=0)
     (save / "config.json").write_text(json.dumps(config), encoding="utf-8")
     env = environment(save / "IEoOC.Bootstrap.dll")
     env["IEO_SOLO_SAVE"] = str(save)
-    if args.eater:
+    if args.eater or args.soul:
         env["IEO_EATER_TEST"] = "1"
+    if args.soul:
+        env["IEO_SOUL_TEST"] = "1"
     if args.references:
         env["IEO_REFERENCE_FIGHTS"] = "1"
     if args.unattended:

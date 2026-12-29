@@ -91,7 +91,7 @@ internal static class WorkshopSetup
                 }).Dispose;
             });
 
-        if (ModLoader.TryGetMod("CalamityRuTranslate", out var ru) && ru.Version == new Version(3, 2, 1, 164))
+        if (ModLoader.TryGetMod("CalamityRuTranslate", out var ru) && ru.Version == new Version(3, 2, 1, 165))
             SafeDetourManager.Add("Ru/ArmorPreview", () => {
                 var type = ru.Code.GetType("CalamityRuTranslate.Core.ArmorSetBonusPreview.ArmorSetBonusPreviewSystem", true)!;
                 var method = type.GetMethod("AddSetBonusForItem", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -152,7 +152,7 @@ internal static class WorkshopSetup
                     c.Emit(OpCodes.Starg, il.Method.Parameters[2]);
                 }).Dispose;
             });
-        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var arena) && arena.Version == new Version(0, 8, 0, 5080))
+        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var arena) && arena.Version == new Version(0, 8, 0, 5090))
             SafeDetourManager.Add("Server/RedemptionArena", () => {
                 var method = arena.Code.GetType("Redemption.Globals.ArenaSystem", true)!.GetMethod("SendSyncArena",
                     BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
@@ -168,7 +168,7 @@ internal static class WorkshopSetup
                 }).Dispose;
             });
         if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var red) &&
-            red.Version == new Version(0, 8, 0, 5080)) {
+            red.Version == new Version(0, 8, 0, 5090)) {
             SafeDetourManager.Add("Server/RedemptionDialogue", () => {
                 var type = red.Code.GetType("Redemption.UI.ChatUI.ChatUISystem", true)!;
                 return new ILHook(type.GetMethod("PreUpdateEntities", Type.EmptyTypes)!, il => {

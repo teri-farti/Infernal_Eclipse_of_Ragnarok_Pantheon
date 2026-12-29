@@ -282,7 +282,7 @@ public sealed class VisualProbe : ModSystem
             }
         }
         string menu = light && !safe ? "IEoL/Assets/Music/BlackHoleMenu" : "IEoRP/Assets/Music/PantheonMenu";
-        if (music != (light ? 8 : 7) || effects != (light ? 22 : 14) ||
+        if (music != (light ? 7 : 6) || effects != (light ? 19 : 11) ||
             MenuLoader.CurrentMenu.Music != MusicLoader.GetMusicSlot(menu)) throw new Exception("Audio catalog/menu mismatch");
         Log($"Audio {music} tracks, {effects} effects");
         if (safe) return;
@@ -308,13 +308,14 @@ public sealed class VisualProbe : ModSystem
         try {
             // Temporary in-memory slots in this isolated menu only. No NPC AI, world or packets.
             Main.gameMenu = false;
-            foreach (var name in new[] { "PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor" }) {
+            {
+                const string name = "PantheonBoss";
                 var boss = new NPC();
                 boss.SetDefaults(rp.Find<ModNPC>(name).Type);
                 Main.npc[0] = boss;
                 boss.target = Main.myPlayer;
                 boss.active = true;
-                if (visuals != null && name == "CinderAnchor" && ModLoader.HasMod("TerrariaAmbience")) {
+                if (visuals != null && ModLoader.HasMod("TerrariaAmbience")) {
                     var adapter = visuals.GetContent<ModSystem>().Single(s => s.Name == "AmbienceCompatSystem");
                     var field = adapter.GetType().GetField("gain", BindingFlags.NonPublic | BindingFlags.Instance)!;
                     var hooks = adapter.GetType().GetField("hooks", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -330,9 +331,9 @@ public sealed class VisualProbe : ModSystem
                     boss.active = true;
                     Log("Ambience ducking OK");
                 }
-                for (int i = 1; i <= (name == "PantheonBoss" ? 5 : 3); i++) {
+                for (int i = 1; i <= 5; i++) {
                     boss.ai[0] = i;
-                    var title = name == "PantheonBoss" ? "PantheonBossPhase" + i : "AnchorTrialTheme";
+                    var title = "PantheonBossPhase" + i;
                     if (!scene.IsSceneEffectActive(Main.LocalPlayer) || scene.Priority != SceneEffectPriority.BossHigh ||
                         scene.Music != MusicLoader.GetMusicSlot("IEoRP/Assets/Music/" + title))
                         throw new Exception("Wrong music " + name + " " + i);
@@ -489,6 +490,51 @@ public sealed class VisualProbe : ModSystem
                     Log("DimensionSlash applied");
                 }
                 finally { blade.SetValue(null, null); }
+                // Render a calibration grid twice with the actual client filter. A
+                // painted disk alone cannot change the coordinates of the grid.
+                var bending = sceneType.GetField("bending", Static)!;
+                var fx = rp.Assets.Request<Effect>("Assets/Effects/DimensionSlash", AssetRequestMode.ImmediateLoad).Value;
+                var device = Main.instance.GraphicsDevice;
+                int w = Main.screenWidth, h = Main.screenHeight;
+                var targets = device.GetRenderTargets();
+                using var surface = new RenderTarget2D(device, w, h);
+                using var grid = new Texture2D(device, w, h);
+                var pattern = new Color[w * h];
+                for (int i = 0; i < pattern.Length; i++)
+                    pattern[i] = i % w % 16 < 2 || i / w % 16 < 2 ? Color.White : Color.Black;
+                grid.SetData(pattern);
+                Color[] Sample(bool enabled) {
+                    bending.SetValue(null, enabled);
+                    device.SetRenderTarget(surface);
+                    Filters.Scene["IEoRP:DimensionSlash"].GetShader().Apply();
+                    Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.PointClamp,
+                        DepthStencilState.None, RasterizerState.CullNone, fx);
+                    try { Main.spriteBatch.Draw(grid, Vector2.Zero, Color.White); }
+                    finally { Main.spriteBatch.End(); }
+                    var pixels = new Color[w * h];
+                    surface.GetData(pixels);
+                    device.SetRenderTargets(targets);
+                    return pixels;
+                }
+                try {
+                    var flat = Sample(false);
+                    var bent = Sample(true);
+                    if (!flat.SequenceEqual(pattern)) throw new Exception("Filter changed the disabled grid");
+                    int moved = 0;
+                    for (int i = 0; i < flat.Length; ++i) {
+                        if (flat[i] == bent[i]) continue;
+                        if (i % w < 2 || i % w >= w - 2 || i / w < 2 || i / w >= h - 2)
+                            throw new Exception("Lens moved the screen border");
+                        moved++;
+                    }
+                    Log($"Gravity grid changed {moved} pixels, boundary stable");
+                    if (moved < 250) throw new Exception("Missing live scene refraction");
+                }
+                finally {
+                    bending.SetValue(null, false);
+                    device.SetRenderTargets(targets);
+                    Filters.Scene["IEoRP:DimensionSlash"].GetShader().Apply();
+                }
             }
             void Render(string name)
             {
@@ -566,7 +612,7 @@ public sealed class VisualProbe : ModSystem
     // Use real ModNPC draw methods without running AI.
     private void DrawEncounters(Mod rp)
     {
-        string[] names = ["PantheonBoss", "CinderAnchor", "TideAnchor", "AstralAnchor"];
+        const string keeper = "PantheonBoss";
         var device = Main.instance.GraphicsDevice;
         var view = device.Viewport;
         const float scale = .56f;
@@ -578,17 +624,16 @@ public sealed class VisualProbe : ModSystem
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Matrix.CreateScale(scale));
         try {
-            for (int i = 0; i < 8; i++) {
-                int index = Math.Max(0, i - 4);
+            for (int i = 0; i < 5; i++) {
                 var npc = new NPC();
-                npc.SetDefaults(rp.Find<ModNPC>(names[index]).Type);
+                npc.SetDefaults(rp.Find<ModNPC>(keeper).Type);
                 Main.instance.LoadNPC(npc.type);
-                npc.Center = new Vector2((i % 4 + .5f) * w / 4, h * (i < 4 ? .27f : .7f));
-                npc.ai[0] = i < 5 ? i + 1 : 1;
+                npc.Center = new Vector2((i < 3 ? (i + .5f) / 3 : (i - 2) / 3f) * w, h * (i < 3 ? .24f : .67f));
+                npc.ai[0] = i + 1;
                 npc.ai[1] = 225 + i * 36;
                 npc.dontTakeDamage = i == 4;
                 npc.ModNPC.PreDraw(Main.spriteBatch, Vector2.Zero, Color.White);
-                Utils.DrawBorderString(Main.spriteBatch, npc.TypeName, npc.Center + new Vector2(0, i < 5 ? 125 : 83),
+                Utils.DrawBorderString(Main.spriteBatch, npc.TypeName, npc.Center + new Vector2(0, 183),
                     Color.White, .85f / scale, .5f);
             }
             var bolt = new Projectile();
@@ -685,7 +730,7 @@ public sealed class VisualProbe : ModSystem
             foreach (float scale in new[] { 1f, .5f, 2f }) {
                 Main.screenWidth = (int)(surface.BackBufferWidth / scale);
                 Main.screenHeight = (int)(surface.BackBufferHeight / scale);
-                for (int tab = 0; tab < 3; tab++) {
+                for (int tab = 0; tab < 2; tab++) {
                     ui.GetField("open", Static)!.SetValue(null, true);
                     ui.GetField("tab", Static)!.SetValue(null, tab);
                     Main.instance.GraphicsDevice.Clear(new Color(17, 15, 32));
@@ -748,6 +793,6 @@ public sealed class VisualProbe : ModSystem
             finally { toggle.Invoke(null, [false]); }
         }
         if (ModLoader.HasMod("RecipeBrowser"))
-            Log("RecipeBrowser " + rp.Call("OpenRecipe", rp.Find<ModItem>("CinderKey").Type));
+            Log("RecipeBrowser " + rp.Call("OpenRecipe", rp.Find<ModItem>("PantheonEclipseCore").Type));
     }
 }

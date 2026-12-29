@@ -9,8 +9,8 @@ public sealed class PantheonCodexUI : ModSystem
     private string toggleKey = "";
     private static bool open;
     private static int tab;
-    private static readonly string[] Labels = ["Checklist", "Converter", "Trials"];
-    private static readonly string[] Icons = ["IEoRP/Assets/UI/Checklist", "IEoRP/Assets/UI/Converter", "IEoRP/Assets/UI/Trials"];
+    private static readonly string[] Labels = ["Checklist", "Converter"];
+    private static readonly string[] Icons = ["IEoRP/Assets/UI/Checklist", "IEoRP/Assets/UI/Converter"];
     private static readonly LegacyGameInterfaceLayer CodexLayer = new("IEoRP: Codex", Draw, InterfaceScaleType.UI);
     internal static void Toggle(bool itemUse = false)
     {
@@ -50,7 +50,7 @@ public sealed class PantheonCodexUI : ModSystem
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        if (!open && !AnchorTelemetry.Read().Active) return;
+        if (!open) return;
         int index = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
         layers.Insert(index < 0 ? layers.Count : index, CodexLayer);
     }
@@ -58,19 +58,18 @@ public sealed class PantheonCodexUI : ModSystem
     private static bool Draw()
     {
         if (Main.hideUI || Main.mapFullscreen) return true;
-        if (!open) { AnchorTrialHUD.Draw(); return true; }
+        if (!open) return true;
         var ui = new EclipsePanel(736, 514);
         if (ui.Hover(0, 0, 736, 514)) Main.LocalPlayer.mouseInterface = true;
         ui.Frame(736, 514, .99f);
         ui.Icon("IEoRP/Assets/Items/PantheonCodex", 20, 12, 36);
         ui.Label(Text("Items.PantheonCodex.DisplayName"), 68, 16, 580, EclipsePanel.Accent, 1.08f);
         if (ui.Button("×", 678, 12, 38, 34)) { Toggle(); return true; }
-        for (int i = 0; i < 3; i++)
-            if (ui.Button(Text(Labels[i]), 20 + i * 234, 60, 228, 44, tab == i, Icons[i])) tab = i;
+        for (int i = 0; i < Labels.Length; i++)
+            if (ui.Button(Text(Labels[i]), 20 + i * 351, 60, 345, 44, tab == i, Icons[i])) tab = i;
         switch (tab) {
             case 0: PantheonChecklistUI.Draw(ui); break;
             case 1: ClassStatsTabUI.Draw(ui, Main.LocalPlayer); break;
-            case 2: AnchorTrialHUD.Trials(ui); break;
         }
         return true;
     }

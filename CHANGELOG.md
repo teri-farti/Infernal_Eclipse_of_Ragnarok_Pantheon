@@ -1,6 +1,26 @@
 # Changelog
 
-## v1.1.0 release candidate
+## Pack 1.0.0 · custom mods v1.1.0
+
+### Combat and progression
+
+- The optional Pantheon Keeper changes phase at 75%, 50%, 25% and 5% health. Survive the last 1,200 ticks to open the core. The first summon takes 210 ticks and repeat summons take 60.
+- Retired Cinder, Tide and Astral Anchor along with their keys and trial display. The Keeper now has articulated wings, a moving mantle, a new fourth-phase score and distinct arrival and gravity cues.
+- Defeat Moon Lord to unlock the Keeper. Craft the reusable core from 20 Luminite Bars at an Ancient Manipulator. All seals are collectibles. Nameless Deity stays last in Boss Checklist when present. Existing save keys stay valid.
+- The Eclipse Scepter fires piercing solar crescents. Updated the Keeper’s relic and added an animated fiery variant for Infernum.
+
+### Menus, combat effects and UI
+
+- Centered the lensed Black Hole independently of the pointer. The shader draws three star layers and a rotating disk in one pass. The battery profile falls back to SpriteBatch.
+- Added StarGate, DimensionSlash, gravitational lensing and configurable camera movement. The combat scene queues textures and shaders asynchronously during setup.
+- The Codex adapts to active resource packs using panel textures and palette sampling, without machine learning. Vanilla and Dark Eclipse remain available. The Checklist links to recipes, and the converter shows the selected weapon's damage after caps.
+
+### Frame times and early launch fixes
+
+- The adaptive effects budget preserves enemy attack cues. Warmup runs in batches. The profiler ranks update and draw times separately. Empty passes in Ebonian and Calamity and redundant damage calculations in Calamity Entropy now skip unnecessary work.
+- Targets are 165 FPS outside combat and 80+ in combat. Earlier 1280×720 FullLight RU runs averaged 128.2 FPS idle and 86.3 against the Eater of Worlds, with a 52.3 combat 1% low. See [measurements](docs/V1_1_0_PERFORMANCE.md).
+- Reviewed Redemption 0.8.0.5090, CalamityHunt 1.2.4, ThoriumRework 1.6.11 and CalamityRuTranslate 3.2.1.165. Updated archive checks, version-specific fixes and prefetch lists. The RU overlay brings FullLight to 88 mods.
+- Eight downloadable artifacts now share a SHA-256 manifest. The ZIPs contain the same four custom binaries as the standalone downloads across their respective profiles, plus the gallery and instructions.
 
 - Updated the 84 Workshop pins and the four local mods. Every profile includes a version and side inventory.
 - Start the pack with `launch_ieooc.py` on clients and servers. IEoOC now adapts specific incompatible dependencies in memory before mod loading. The four local .tmod files alone cannot handle those early failures.
