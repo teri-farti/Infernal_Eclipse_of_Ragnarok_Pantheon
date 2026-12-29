@@ -34,7 +34,9 @@ public sealed class PantheonEclipseCore : EncounterKey
     {
         if (CrossModRefs.Active.Any(s => s.BossType < 0)) return;
         var recipe = CreateRecipe().AddIngredient(ItemID.LunarBar, 20);
-        foreach (var source in CrossModRefs.Active) recipe.AddIngredient(source.Seal);
+        // Nameless Deity closes the log. Its seal remains a collectible.
+        foreach (var source in CrossModRefs.Active)
+            if (source.Mod != "NoxusBoss") recipe.AddIngredient(source.Seal);
         recipe.AddTile(TileID.LunarCraftingStation).Register();
     }
 }

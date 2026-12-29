@@ -1,0 +1,10 @@
+{
+  "motionInterpolation": true,
+  "limitFPS": false,
+  "allowTickRateModification": false,
+  "tickRate": 60,
+  "backgroundTileOptimization": true,
+  "blackTileOptimization": true,
+  "lightingPhase3Optimization": true,
+  "solidTileOptimization": true
+}

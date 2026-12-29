@@ -29,7 +29,7 @@ Items: {
 
 	DeitySeal: {
 		DisplayName: Deity seal
-		Tooltip: A fragment of the Pantheon Eclipse Core
+		Tooltip: A keepsake from the final battle with Nameless Deity
 	}
 
 	ExoSeal: {
@@ -86,7 +86,7 @@ Items: {
 		DisplayName: Pantheon Eclipse Core
 		Tooltip:
 			'''
-			Summons the Keeper after Moon Lord has fallen
+			Summons the Keeper for an optional challenge after Moon Lord has fallen
 			Reusable
 			'''
 	}

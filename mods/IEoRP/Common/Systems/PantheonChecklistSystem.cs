@@ -59,6 +59,43 @@ public sealed class PantheonChecklistSystem : ModSystem
         catch (Exception ex) { browser.Logger.Warn("Pantheon query: " + ex.GetBaseException().Message); return false; }
     }
 
+    // Boss Checklist 2.2.4 collects LogBoss during PostSetupContent, then
+    // sorts and indexes records in AddRecipes. Only change the sort weight.
+    public override void AddRecipeGroups()
+    {
+        if (!ModLoader.TryGetMod("BossChecklist", out var log) ||
+            !TryFind<ModNPC>("NoxusBoss", "NamelessDeityBoss", out var final)) return;
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic;
+        try {
+            var tracker = log.Code.GetType("BossChecklist.BossChecklist", true)!
+                .GetField("bossTracker", flags | BindingFlags.Static)?.GetValue(null);
+            var entries = tracker?.GetType().GetField("SortedEntries", flags | BindingFlags.Instance)?
+                .GetValue(tracker) as System.Collections.IEnumerable;
+            var info = log.Code.GetType("BossChecklist.EntryInfo", true)!;
+            var ids = info.GetField("npcIDs", flags | BindingFlags.Instance);
+            var weight = info.GetField("progression", flags | BindingFlags.Instance);
+            if (entries == null || ids == null || weight?.FieldType != typeof(float))
+                throw new MissingMemberException("BossChecklist entry layout");
+            object? deity = null;
+            float last = 0;
+            foreach (object entry in entries) {
+                if (ids.GetValue(entry) is List<int> list && list.Contains(final.Type)) {
+                    if (deity != null) throw new InvalidDataException("Multiple Nameless Deity records");
+                    deity = entry;
+                }
+                else if (weight.GetValue(entry) is float score && float.IsFinite(score))
+                    last = Math.Max(last, score);
+            }
+            if (deity == null) throw new MissingMemberException("Nameless Deity record");
+            // Mutant uses 100,000,000f, where adding 1 still yields the same float.
+            var value = Math.Max((float)weight.GetValue(deity)!, MathF.BitIncrement(last));
+            if (!float.IsFinite(value)) throw new InvalidDataException("Invalid final boss sort weight");
+            weight.SetValue(deity, value);
+            Mod.Logger.Info($"BossChecklist final: {final.FullName} progression={value} previousMax={last}");
+        }
+        catch (Exception ex) { Mod.Logger.Warn("BossChecklist order: " + ex.GetBaseException().Message); }
+    }
+
     internal static void RegisterBosses(Mod mod)
     {
         if (!ModLoader.TryGetMod("BossChecklist", out var checklist)) return;

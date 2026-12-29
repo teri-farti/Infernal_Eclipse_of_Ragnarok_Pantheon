@@ -70,6 +70,10 @@ def manifests(data, overlay):
             configs.update(
                 IEoOC_OptimizationConfig=dict(VisualBudget=True, DensityThreshold=140, OpacityFloor=0.4,
                     Warmup=True, WarmupMs=2, TextureLimit=96, LowPowerAudio=False, ShowSoftCapTooltips=True),
+                HighFPSSupport_Config=dict(motionInterpolation=True, limitFPS=False,
+                    allowTickRateModification=False, tickRate=60, backgroundTileOptimization=True,
+                    blackTileOptimization=True,
+                    lightingPhase3Optimization=True, solidTileOptimization=True),
                 IEoOC_RebalanceConfig=dict(Balance="PantheonStandard"),
                 IEoOC_CompatibilityConfig=dict(Quarantine=True, PrioritySync=True, Reconnect=True,
                     SplitSummonCooldowns=True, SplitOtherCooldowns=False),
@@ -82,6 +86,9 @@ def manifests(data, overlay):
         if "IEoRu" in local:
             configs["IEoRu_LocalizationConfig"] = dict(ContributorMode=False, FillGaps=True)
         if full:
+            configs["RealisticSky_RealisticSkyConfig"] = dict(PerformanceMode=True,
+                NightSkyStarCount=4000, DisableEffectsDuringBossFights=True, RealisticClouds=False)
+            configs["Lights_LightsConfig"] = dict(UseBloom=False, BloomCounts=1)
             configs["IEoL_VisualConfig"] = dict(Profile="Automatic", BatteryFallback=True,
                 SelectBlackHole=True, MenuMusic="BlackHole", LensScale=1.0, MenuFps="0", PixelBands=True)
             resources = [dict(FileName=wid, Enabled=True, SortingOrder=i)

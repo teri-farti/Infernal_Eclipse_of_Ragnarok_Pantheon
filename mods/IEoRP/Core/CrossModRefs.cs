@@ -18,7 +18,6 @@ internal static class CrossModRefs
     internal static Source[] Sources => definitions ??= [
             new("CalamityMod", "SupremeCalamitas", "SupremeCalamitasTrophy", ItemType<CalamitasSeal>()),
             new("InfernumMode", "BereftVassal", "BereftVassalTrophy", ItemType<VassalSeal>()),
-            new("NoxusBoss", "NamelessDeityBoss", "NamelessDeityTrophy", ItemType<DeitySeal>()),
             new("WoTM", "AresBody", "AresTrophy", ItemType<ExoSeal>()),
             new("ThoriumMod", "DreamEater", "ThePrimordialsTrophy", ItemType<PrimordialSeal>()),
             new("FargowiltasSouls", "MutantBoss", "MutantTrophy", ItemType<MutantSeal>()),
@@ -28,7 +27,8 @@ internal static class CrossModRefs
             new("EbonianMod", "Cecitior", "CecitiorTrophy", ItemType<CecitiorSeal>()),
             new("Consolaria", "Ocram", "OcramTrophy", ItemType<OcramSeal>()),
             new("Clamity", "PyrogenBoss", "PyrogenTrophy", ItemType<PyrogenSeal>()),
-            new("CalamityEntropy", "VoidDestroyer", "VoidDestroyerTrophy", ItemType<VoidSeal>())
+            new("CalamityEntropy", "VoidDestroyer", "VoidDestroyerTrophy", ItemType<VoidSeal>()),
+            new("NoxusBoss", "NamelessDeityBoss", "NamelessDeityTrophy", ItemType<DeitySeal>())
         ];
     internal static void Clear()
     {

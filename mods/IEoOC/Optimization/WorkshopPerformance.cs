@@ -24,7 +24,13 @@ public sealed class WorkshopPerformance : ModSystem
                 foreach (string module in new[] { "UseInventoryModule", "UseInventoryNoFavoritesModule" })
                     SafeDetourManager.Add("Perf/" + module, () => StorageInventory(storage, module));
         }
+        if (ModLoader.TryGetMod("CalamityEntropy", out var entropy) && entropy.Version == new Version(4, 3))
+            SafeDetourManager.Add("Perf/EmptyDotList", () => EmptyDotList(entropy));
         if (Main.dedServ) return;
+        if (ModLoader.TryGetMod("EbonianMod", out var ebonian) && ebonian.Version == new Version(2, 0, 3))
+            SafeDetourManager.Add("Perf/EmptySmoke", () => EmptySmoke(ebonian));
+        if (ModLoader.TryGetMod("CalamityMod", out var calamity) && calamity.Version == new Version(2, 2, 4))
+            SafeDetourManager.Add("Perf/EmptyPolarity", () => EmptyPolarity(calamity));
         if (ModLoader.TryGetMod("Lights", out var lights) && lights.Version == new Version(1, 5))
             SafeDetourManager.Add("Perf/Bloom", () => Bloom(lights));
         if (ModLoader.TryGetMod("Luminance", out var luminance) && luminance.Version == new Version(1, 0, 14))
@@ -34,6 +40,87 @@ public sealed class WorkshopPerformance : ModSystem
     }
 
     public override void OnWorldUnload() => eatingTicks = 0;
+
+    private static Action EmptyPolarity(Mod mod)
+    {
+        // An empty pulses list would still flush the world SpriteBatch and
+        // change blend state twice for each visible NPC, including worm bodies.
+        var type = mod.Code.GetType("CalamityMod.NPCs.CalamityPolarityNPC", true)!;
+        var pulses = type.GetField("pulses", Methods)!;
+        if (!typeof(System.Collections.ICollection).IsAssignableFrom(pulses.FieldType))
+            throw new InvalidProgramException("Changed Calamity pulse list");
+        return new ILHook(type.GetMethod("PostDraw", Methods)!, il => {
+            var c = new ILCursor(il);
+            c.GotoNext(i => i.MatchLdfld(type, "pulses"),
+                i => i.Operand is MethodReference { Name: "GetEnumerator" });
+            c.Index = 0;
+            var draw = c.Next!;
+            c.Emit(OpCodes.Ldarg_0);
+            c.Emit(OpCodes.Ldfld, pulses);
+            c.EmitDelegate<Func<System.Collections.ICollection?, bool>>(items => items is { Count: > 0 });
+            c.Emit(OpCodes.Brtrue, draw);
+            c.Emit(OpCodes.Ret);
+        }).Dispose;
+    }
+
+    private static Action EmptyDotList(Mod mod)
+    {
+        // Entropy 4.3 builds a new dictionary before walking the NPC buff slots.
+        // Skip just that loop when its buffTime > 0 branch is never reachable.
+        var type = mod.Code.GetType("CalamityEntropy.Common.EDamageOverTimeNPC", true)!;
+        return new ILHook(type.GetMethod("UpdateLifeRegen", Methods)!, il => {
+            var c = new ILCursor(il);
+            c.GotoNext(i => i.Operand is MethodReference {
+                Name: "InstanceByType", DeclaringType.FullName: "CalamityEntropy.Content.Buffs.DotBuff" });
+            var build = c.Next!;
+            c.GotoNext(i => i.MatchLdfld<NPC>("buffTime"));
+            c.GotoNext(i => i.Operand is MethodReference { Name: "TryGetValue" });
+            c.GotoNext(i => i.MatchLdarg(2), i => i.MatchLdarg(2), i => i.OpCode == OpCodes.Ldind_I4);
+            var apply = c.Next!;
+            c.Goto(build, MoveType.AfterLabel);
+            c.Emit(OpCodes.Ldarg_1);
+            c.EmitDelegate<Func<NPC, bool>>(static npc => {
+                for (int i = 0; i < npc.buffTime.Length; i++)
+                    if (npc.buffTime[i] > 0) return true;
+                return false;
+            });
+            c.Emit(OpCodes.Brfalse, apply);
+        }).Dispose;
+    }
+
+    private static Action EmptySmoke(Mod mod)
+    {
+        // DrawNPC runs once per segment. Inspect the smoke layer once per
+        // rendered frame, including interpolated frames between updates.
+        int smoke = mod.Find<ModDust>("SmokeDustAkaFireDustButNoGlow").Type;
+        bool? present = null;
+        void ResetSmoke(GameTime _) => present = null;
+        bool HasSmoke()
+        {
+            if (present.HasValue) return present.Value;
+            foreach (var d in Main.dust)
+                if (d.active && d.type == smoke) {
+                    present = true;
+                    return true;
+                }
+            present = false;
+            return false;
+        }
+        var type = mod.Code.GetType("EbonianMod.Common.Detours.DrawDetours", true)!;
+        var hook = new ILHook(type.GetMethod("DrawNPC", Methods | BindingFlags.Static)!, il => {
+            var c = new ILCursor(il);
+            c.GotoNext(i => i.Operand is MethodReference {
+                Name: "DrawAll", DeclaringType.Name: "SmokeDustAkaFireDustButNoGlow" });
+            c.GotoNext(i => i.MatchLdarg(1), i => i.MatchLdarg(2), i => i.MatchLdarg(3),
+                i => i.MatchLdarg(4), i => i.Operand is MethodReference { Name: "Invoke" });
+            var drawNPC = c.Next!;
+            c.Index = 0;
+            c.EmitDelegate<Func<bool>>(HasSmoke);
+            c.Emit(OpCodes.Brfalse, drawNPC);
+        });
+        Main.OnPreDraw += ResetSmoke;
+        return () => { Main.OnPreDraw -= ResetSmoke; hook.Dispose(); };
+    }
 
     private static Action StorageInventory(Mod mod, string module)
     {

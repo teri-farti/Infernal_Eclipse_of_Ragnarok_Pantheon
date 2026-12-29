@@ -1,0 +1,128 @@
+using System.Diagnostics;
+using System.Reflection;
+using Terraria.UI;
+using Terraria.GameContent.UI.Chat;
+
+namespace IEoOC.Compatibility;
+
+// Match local publishers, never words in a chat line. Servers, commands and
+// player chat can legitimately contain the same text in any language.
+[Autoload(Side = ModSide.Client)]
+public sealed class WorldEntryChat : ModSystem
+{
+    private int remaining;
+    private Action<GameTime>? configTip;
+    private object? ui;
+    private FieldInfo? keyPrompt;
+
+    public override void Load()
+    {
+        On_RemadeChatMonitor.AddNewMessage += Add;
+        On_InGameNotificationsTracker.AddNotification += Notify;
+    }
+
+    public override void Unload()
+    {
+        OnWorldUnload();
+        On_RemadeChatMonitor.AddNewMessage -= Add;
+        On_InGameNotificationsTracker.AddNotification -= Notify;
+    }
+
+    public override void OnWorldLoad()
+    {
+        remaining = 1800;
+        // The WotG help screen bypasses both chat and the notification tracker.
+        // Leave the player's photosensitivity and graphics settings intact.
+        if (configTip == null && ModLoader.TryGetMod("NoxusBoss", out var gods)) {
+            var draw = gods.Code.GetType("NoxusBoss.Core.Graphics.UI.AnnoyingConfigMessageSystem")?
+                .GetMethod("DrawAnimationWrapper", BindingFlags.Static | BindingFlags.NonPublic |
+                    BindingFlags.Public, [typeof(GameTime)]);
+            if (draw?.ReturnType == typeof(void)) {
+                configTip = draw.CreateDelegate<Action<GameTime>>();
+                Main.OnPostDraw -= configTip;
+            }
+        }
+        // ImproveGame checks this once, in its delayed UI setup coroutine.
+        if (keyPrompt == null && ModLoader.TryGetMod("ImproveGame", out var qol)) {
+            var type = qol.Code.GetType("ImproveGame.Common.Configs.UIConfigs");
+            var instance = type?.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static |
+                BindingFlags.NonPublic)?.GetValue(null);
+            var flag = type?.GetField("FckKeybindPopup");
+            if (instance != null && flag?.GetValue(instance) is false) {
+                ui = instance;
+                keyPrompt = flag;
+                flag.SetValue(instance, true);
+            }
+        }
+    }
+
+    private void RestorePrompt()
+    {
+        keyPrompt?.SetValue(ui, false);
+        keyPrompt = null;
+        ui = null;
+    }
+
+    public override void OnWorldUnload()
+    {
+        remaining = 0;
+        RestorePrompt();
+        if (configTip != null) Main.OnPostDraw += configTip;
+        configTip = null;
+    }
+
+    private void Notify(On_InGameNotificationsTracker.orig_AddNotification orig, IInGameNotification notice)
+    {
+        var type = notice.GetType();
+        if (remaining > 0 && (type.Namespace == "InfernalEclipseAPI.Content.UI.Notificatons" ||
+            type.FullName is "FargowiltasCrossmod.Content.Calamity.UI.InfernumNotification" or
+                "ThrowerUnification.Content.UI.BalancingNotification" or
+                "FargowiltasSouls.Content.UI.NoDLCNotification" or
+                "FargowiltasSouls.Content.UI.NoMusicNotification")) {
+            Mod.Logger.Debug($"World entry panel: {type.Name}");
+            return;
+        }
+        orig(notice);
+    }
+
+    public override void PostUpdateEverything()
+    {
+        if (remaining > 0 && --remaining == 1680) RestorePrompt();
+    }
+
+    private void Add(On_RemadeChatMonitor.orig_AddNewMessage orig, RemadeChatMonitor chat,
+        string text, Color color, int widthLimit)
+    {
+        if ((remaining > 0 || Main.netMode == NetmodeID.MultiplayerClient && color == Color.Red) && IsEntryNotice(remaining > 0)) {
+            Mod.Logger.Debug($"World entry notice: {text}");
+            return;
+        }
+        orig(chat, text, color, widthLimit);
+    }
+
+    private static bool IsEntryNotice(bool joining)
+    {
+        // Only inspect messages during login, never scan a stack on a game tick.
+        var trace = new StackTrace(false);
+        for (int i = 1; i < trace.FrameCount; ++i) {
+            var method = trace.GetFrame(i)?.GetMethod();
+            var owner = method?.DeclaringType?.FullName;
+            // Vault may time out after the login window. Its own Warn log and
+            // all network recovery logic still run after the chat callback.
+            if (owner == "InnoVault.GameSystem.VaultLoadingProgress" &&
+                method?.Name is "EmitTimeoutWarning" or "Tick") return true;
+            if (!joining) continue;
+            if (owner == "MagicStorage.StoragePlayer" && method?.Name == "PreUpdate" ||
+                owner == "InfernumMode.Core.GlobalInstances.Players.MultiplayerWarningPlayer" ||
+                method?.Name == "HandleTextChatMessages" && owner is
+                    "CalamityMod.CalPlayer.CalamityPlayer" or "RagnarokMod.Utils.RagnarokModPlayer") return true;
+            if (method?.Name == "OnEnterWorld" && owner is
+                "FixedAchievements.Common.FAMod.FixedAchievementsPlayer" or
+                "InfernalEclipseAPI.Core.Players.InfernalPlayer" or "SOTS.SOTSPlayer" or
+                "FargowiltasSouls.Core.ModPlayers.FargoSoulsPlayer" or "Redemption.Globals.Players.RedePlayer" or
+                "WHummusMultiModBalancing.ScalingWarningMessage" or "TerrariaAmbience.Content.Players.AmbientPlayer" or
+                "ThoriumRework.ThoriumPlayer") return true;
+        }
+        return false;
+    }
+}

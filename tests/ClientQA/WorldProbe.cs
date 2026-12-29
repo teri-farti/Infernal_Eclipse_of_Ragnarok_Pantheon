@@ -4,7 +4,11 @@ using System.Linq;
 using System.Reflection;
 using System.Diagnostics;
 using System.Runtime;
+using Mono.Cecil.Cil;
+using MonoMod.Cil;
+using MonoMod.RuntimeDetour;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
@@ -13,7 +17,7 @@ using Terraria.WorldBuilding;
 
 namespace ClientQA;
 
-public sealed class WorldProbe : ModSystem
+public sealed partial class WorldProbe : ModSystem
 {
     private readonly string folder = Environment.GetEnvironmentVariable("IEO_SOLO_SAVE") ?? "";
     private int frames, ticks;
@@ -32,18 +36,35 @@ public sealed class WorldProbe : ModSystem
     private int renderFrames;
     private void Log(string message) => File.AppendAllText(Path.Combine(folder, "solo.txt"), message + "\n");
 
+    private ILHook? backgroundHook;
+    private readonly bool unattended = Environment.GetEnvironmentVariable("IEO_UNATTENDED") == "1";
+
     public override void PostSetupContent()
     {
         if (Main.dedServ || folder.Length == 0 || Path.GetFullPath(Main.SavePath) != Path.GetFullPath(folder)) return;
         if (typeof(Mod).Assembly.GetType("Terraria.ModLoader.Logging")?
                 .GetProperty("LogPath", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is string log)
             File.WriteAllText(Path.Combine(folder, "client-log.txt"), Path.GetFileName(log));
+        // Only in the isolated QA profile. Skip the single-player focus-pause
+        // branch, leaving hasFocus, input, frame timing and the OS window alone.
+        if (unattended) {
+            var update = typeof(Main).GetMethod("DoUpdate", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            backgroundHook = new ILHook(update, il => {
+                var c = new ILCursor(il);
+                c.GotoNext(MoveType.After, i => i.MatchStsfld<Main>("hasFocus"),
+                    i => i.MatchLdsfld<Main>("hasFocus"));
+                c.Emit(OpCodes.Pop);
+                c.Emit(OpCodes.Ldc_I4_1);
+            });
+        }
         Main.OnPreDraw += BeginFrame;
         Main.OnPostDraw += Frame;
     }
 
     public override void Unload()
     {
+        backgroundHook?.Dispose();
+        backgroundHook = null;
         Main.OnPreDraw -= BeginFrame;
         Main.OnPostDraw -= Frame;
     }
@@ -52,8 +73,46 @@ public sealed class WorldProbe : ModSystem
 
     public override void PreUpdateEntities() => updateStarted = Stopwatch.GetTimestamp();
 
+    private int capturedAt;
+
+    // Opt-in evidence run. Exclude readback intervals from frame timings.
+    private void CaptureEncounter()
+    {
+        if (ticks == capturedAt || ticks is not (240 or 915 or 1140 or 1515 or 1690 or 1935 or
+            CollapseStart or 2335 or 2800 or 3190 or FightEnd) ||
+            Environment.GetEnvironmentVariable("IEO_CAPTURE_FIGHT") != "1") return;
+        capturedAt = ticks;
+        SaveFrame($"encounter-{ticks}");
+        timestamp = 0;
+    }
+
+    private void SaveFrame(string name)
+    {
+        var g = Main.instance.GraphicsDevice;
+        var targets = g.GetRenderTargets();
+        var target = targets.Length > 0 ? targets[0].RenderTarget as RenderTarget2D : null;
+        int w = target?.Width ?? g.PresentationParameters.BackBufferWidth;
+        int h = target?.Height ?? g.PresentationParameters.BackBufferHeight;
+        var pixels = new Color[w * h];
+        if (target != null) target.GetData(pixels);
+        else g.GetBackBufferData(pixels);
+        for (int i = 0; i < pixels.Length; i++) pixels[i].A = 255;
+        using var img = new Texture2D(g, w, h);
+        img.SetData(pixels);
+        using var stream = File.Create(Path.Combine(folder, name + ".png"));
+        img.SaveAsPng(stream, w, h);
+    }
+
     private void Frame(GameTime time)
     {
+        if (started && (references || wormTest)) {
+            if (wormTest && !Main.gameMenu && ticks > 0) RecordWormFrame();
+            if (!Main.gameMenu && pendingFrame != null) {
+                SaveFrame(pendingFrame);
+                pendingFrame = null;
+            }
+            return;
+        }
         if (started && !Main.gameMenu && Main.hasFocus && !Main.gamePaused) {
             long now = Stopwatch.GetTimestamp();
             if (timestamp != 0 && count < timings.Length) {
@@ -64,6 +123,7 @@ public sealed class WorldProbe : ModSystem
             renderedThisTick = true;
             timestamp = now;
             renderFrames++;
+            CaptureEncounter();
         }
         else timestamp = 0;
         if (started && !Main.gameMenu && ticks >= ProfileStart && ticks < End && !profileFinished) {
@@ -129,6 +189,14 @@ public sealed class WorldProbe : ModSystem
             Log($"HighFPS limitEnabled={hf.GetProperty("LimitFPS")!.GetValue(null)} limit={hf.GetProperty("FPSLimit")!.GetValue(null)}");
             Log($"HighFPS interpolation={hf.GetProperty("MotionInterpolation")!.GetValue(null)} tickRate={hf.GetProperty("TickRate")!.GetValue(null)} frameSkip={Main.FrameSkipMode} present={Main.instance.GraphicsDevice.PresentationParameters.PresentationInterval}");
         }
+        if (wormTest) {
+            WormTick();
+            return;
+        }
+        if (references) {
+            ReferenceTick();
+            return;
+        }
         if (ticks is 240 or 780 or FinalPhaseStart) {
             count = partialFrames = updateCount = 0;
             timestamp = drawTime = updateTime = 0;
@@ -136,6 +204,7 @@ public sealed class WorldProbe : ModSystem
         if (ticks >= 590 && ticks < FightEnd + 50) {
             Main.LocalPlayer.immune = true;
             Main.LocalPlayer.immuneTime = 30;
+            Main.LocalPlayer.hurtCooldowns[ImmunityCooldownID.Bosses] = 30;
             Main.LocalPlayer.statLife = Main.LocalPlayer.statLifeMax2;
         }
         if (ticks == 600) {
@@ -173,7 +242,7 @@ public sealed class WorldProbe : ModSystem
             }
             if (ticks == FightEnd) {
                 Report("Pantheon V");
-                if (boss.dontTakeDamage) throw new Exception("Core never opened");
+                if (bossPresent && boss.dontTakeDamage) throw new Exception("Core never opened");
                 Log($"Boss active={boss.active} phase={boss.ai[0]} mode={GCSettings.LatencyMode}");
                 if (bossPresent) boss.active = false;
             }
@@ -224,7 +293,8 @@ public sealed class WorldProbe : ModSystem
             Log("verified 12 background sizes");
             CheckWeaponOutUnload();
             if (!sampled) Log("FAIL profiler did not produce both update and draw samples");
-            if (bossPresent && sawCombatGc && restored && sampled && seals == 13 && ModLoader.Mods.Length == 90) Log("PASS");
+            if (bossPresent && sawCombatGc && restored && sampled && seals == 12 && ModLoader.Mods.Length == 90
+                && CheckFinalEntry()) Log("PASS");
         }
         catch (Exception ex) { Log("FAIL " + ex); }
         Main.instance.Exit();

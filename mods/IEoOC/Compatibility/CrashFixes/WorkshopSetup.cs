@@ -9,6 +9,29 @@ internal static class WorkshopSetup
 {
     internal static void Install()
     {
+
+        // WotG can place a sound source above the map during a boss intro.
+        // Skip that occlusion ray only. The sound itself can still play.
+        if (!Main.dedServ && ModLoader.TryGetMod("TerrariaAmbience", out var audio) &&
+            audio.Version == new Version(0, 3, 7, 1))
+            SafeDetourManager.Add("Client/AmbienceWorldBounds", () => {
+                var ray = audio.Code.GetType("TerrariaAmbience.Sounds.SoundFilters.SoundFilterSystem", true)!
+                    .GetMethod("TileLine", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+                if (ray.ReturnType != typeof(void) || ray.GetParameters() is not
+                    [{ ParameterType: var a }, { ParameterType: var b }, _] || a != typeof(Point) || b != typeof(Point))
+                    throw new InvalidProgramException("Changed TerrariaAmbience occlusion ray");
+                return new ILHook(ray, il => {
+                    var c = new ILCursor(il);
+                    var start = c.Next!;
+                    c.Emit(OpCodes.Ldarg_0);
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.EmitDelegate<Func<Point, Point, bool>>(static (from, to) =>
+                        Terraria.WorldGen.InWorld(from.X, from.Y, 1) && Terraria.WorldGen.InWorld(to.X, to.Y, 1));
+                    c.Emit(OpCodes.Brtrue, start);
+                    c.Emit(OpCodes.Ret);
+                }).Dispose;
+            });
+
         // SyncDisconnectedPlayer invokes mod callbacks before RemoteClient.Reset.
         // tML checks broadcasts, but a direct ModPacket.Send can still reach the
         // closed socket of that slot. Leave login, kicks and all live peers alone.
@@ -215,6 +238,25 @@ internal static class WorkshopSetup
                         i => i.Operand is Mono.Cecil.MethodReference { Name: "Find" }))
                         throw new InvalidProgramException("Lifelight NPC lookup changed");
                     c.Next!.Operand = "Lifelight";
+                }).Dispose;
+            });
+
+        // The Avatar also targets NPCs. Such a target is valid in Terraria
+        // but cannot be used to index Main.player in the relic teleport check.
+        if (ModLoader.TryGetMod("InfernalEclipseAPI", out api) && api.Version == new Version(0, 10, 8, 2)
+            && ModLoader.HasMod("NoxusBoss"))
+            SafeDetourManager.Add("Compatibility/AvatarRelicTarget", () => {
+                var relic = api.Code.GetType("InfernalEclipseAPI.Common.GlobalNPCs.InfernalRelics.WrathInfernalRelics", true)!;
+                var method = relic.GetMethod("PreAI", [typeof(NPC)])!;
+                return new ILHook(method, il => {
+                    var c = new ILCursor(il);
+                    if (!c.TryGotoNext(MoveType.After, i => i.MatchCallvirt<NPC>("get_HasValidTarget")) ||
+                        c.Next?.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) ||
+                        !il.Instrs.Any(i => i.MatchLdfld<NPC>("target")))
+                        throw new InvalidProgramException("Changed Avatar teleport check");
+                    c.Emit(OpCodes.Ldarg_1);
+                    c.EmitDelegate<Func<bool, NPC, bool>>(static (valid, npc) =>
+                        valid && (uint)npc.target < Main.maxPlayers);
                 }).Dispose;
             });
 

@@ -23,7 +23,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 | Mod | Acronym | Status | Side | Role |
 | :--- | :---: | :---: | :---: | :--- |
-| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **Final Pantheon Boss**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
+| **Infernal Eclipse of Ragnarok Pantheon** | `IEoRP` | **Required** | Both | Main content unification core: **optional Pantheon Keeper**, **Pantheon Checklist** (with `RecipeBrowser` click-through), **3 Anchor Boss Trials**, **Unified Class & Damage Converter**, cross-mod crafting bridges, and a lightweight built-in main menu. |
 | **Infernal Eclipse of Optimization & Compatibility** | `IEoOC` | **Required** | Both | Core engine for **multiplayer netcode hardening**, **frame-time optimization & profiling**, **crash recovery & Safe Boot**, **WorldGen reservation & structure repair**, **full balance rework with tooltip soft-cap previews**, and **client-side sync isolation**. |
 | **Infernal Eclipse of Light** | `IEoL` | Optional | Client | Cinematic animated **Black Hole** main menu with HLSL gravitational lensing shaders, **Low-End PC / Steam Deck profile** (render scaling, menu FPS cap, automatic battery `SpriteBatch` fallback), dark UI and client-side graphics bridge. |
 | **Infernal Eclipse of Russian** | `IEoRu` | Optional | Client | Full Russian localization for all ecosystem mods, conflict-free patches for uncovered cross-mods, client-side bridge for RU mods, and a **PR-ready untranslated keys logger** for contributors. |
@@ -43,7 +43,7 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 
 ### Edition 1 — Core Content (Performance / No Graphics)
 - **Total:** **73 mods** (71 Steam Workshop mods + `IEoRP` + `IEoOC`)
-- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the Final Pantheon Boss, Anchor Trials, and `IEoOC`'s full optimization, netcode, WorldGen protection, and rebalance suite.
+- **Includes:** All 23 major content mods, 12 required libraries, 22 cross-mods & stability fixes, 14 QoL mods, the lightweight `IEoRP` main menu, the optional Pantheon Keeper, Anchor Trials, and `IEoOC`'s full optimization, netcode, WorldGen protection, and rebalance suite.
 - **Excludes:** Visual/shader mods, audio ambience, resource packs, `IEoL`, and Russian translation packs. *(Technical dependencies `Luminance`, `Daybreak`, and `FixRetroLighting` remain included as required by content mods.)*
 
 ### Edition 2 — Full Content + Graphics (Complete Experience)
@@ -59,6 +59,10 @@ Can be layered locally on top of **either Edition 1 or Edition 2** for single pl
 ---
 
 ## Installation on Windows, Linux, Steam Deck and macOS
+
+For the 88-mod Windows setup, the optional `scripts/play_full.py` helper accepts `--tml`, `--save` and `--pack`. The pack directory must contain the 88 pinned .tmod files and a matching enabled.json. Close other tModLoader sessions before starting. Keep the launcher open until you exit the game. It uses the existing characters and worlds and restores the ordinary mod list on exit. If the launcher is interrupted, close the game and recover config.json and Mods/enabled.json from the save directory's IE-before-FullLight folder. Move that backup aside after recovery.
+
+The full profile keeps Infernum Multiplayer Patch enabled. Login messages from known mods go to the log, including Infernum’s multiplayer warning. VaultNet timeouts still appear as warnings in the client log. A timeout can indicate missing world data. Reconnect if the world looks incomplete.
 
 Start tModLoader once. Open the Mods folder from the Workshop menu. Its parent is the save directory (`SAVE` below). Use that location for redirected Documents, Proton or a custom `-tmlsavedirectory`. Typical [save locations](https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Usage-Guide) are listed below.
 
@@ -119,7 +123,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 ## Features
 
 ### Gameplay & Content (`IEoRP`)
-- **Final Pantheon Boss:** A 4-phase endgame superboss whose summon item is forged from the drops of every flagship boss across **Calamity (Infernum, Wrath of the Gods & Wrath of the Machines)**, **Thorium**, **Fargo's Souls**, **Secrets of the Shadows**, **Mod of Redemption**, **Homeward Journey**, **Ebonian**, **Consolaria**, **Clamity**, and **Calamity Entropy**.
+- **Final boss** — Nameless Deity is the last Boss Checklist entry when Wrath of the Gods is loaded. The five-phase Pantheon Keeper is optional. Its summon takes twelve seals in the complete pack. The Deity seal is a souvenir.
 - **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
 - **Intermediate Anchor Boss Trials:** 3 optional arena/wave benchmark challenges positioned between key progression tiers (e.g., transitioning from `ThoriumMod` / `SOTS` into late `InfernumMode` and `NoxusBoss`) to test real DPS and survivability against the active rebalance profile.
 - **Unified Class & Damage Converter:** Compact character stats tab showing your final effective damage class, elemental type, and post-soft-cap multipliers across `CalamityBardHealer`, `ThrowerUnification`, and `ModOfRedemptionElementalDamageCrossMod`.
@@ -138,7 +142,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 - **Projectile & Dust Object Pooling:** Reuses high-frequency allocations across prolonged boss phases to reduce .NET GC pauses.
 
 ### Bugfixes, World Protection & Balance (`IEoOC`)
-- **Pre-Event World Snapshots:** Automatically creates lightweight `.wld` & `.twld` backups before structure generation/repair, entering a `SubworldLibrary` subworld, and the first summon of the Final Pantheon Boss.
+- **Pre-Event World Snapshots:** Automatically creates lightweight `.wld` & `.twld` backups before structure generation/repair, entering a `SubworldLibrary` subworld, and the first summon of the optional Pantheon Keeper.
 - **Emergency Stuck-Fight Reset (`/ieooc unstuck`):** Safely aborts stuck boss scripts, clears camera/screen locks, and returns players from a frozen subworld back to spawn.
 - **"Unkillable" Boss Detector:** If a boss's HP freezes while stuck outside its arena beyond a configurable timer, `IEoOC` gently relocates it into the arena and resets its stuck AI state.
 - **Safe Boot Mode:** If loading crashes twice in a row after a mod update, the next startup disables optional visual patches and opens a culprit report modal.

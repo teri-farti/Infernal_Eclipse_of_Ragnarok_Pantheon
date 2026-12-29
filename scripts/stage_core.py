@@ -105,6 +105,9 @@ def main():
         (target / "config.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     config = target / "ModConfigs"
     config.mkdir()
+    if client:
+        for preset in (profile / "ModConfigs").glob("*.json"):
+            shutil.copyfile(preset, config / preset.name)
     (config / "SubworldLibrary_Config.json").write_text(
         json.dumps({"PreloadSubservers": False}), encoding="utf-8")
     (mods / "enabled.json").write_text(json.dumps(enabled, indent=2) + "\n", encoding="utf-8")

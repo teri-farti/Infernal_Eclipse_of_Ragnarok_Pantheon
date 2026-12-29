@@ -16,7 +16,13 @@ from sync_modpacks import ROOT, inventory
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("world", type=Path)
-    world = parser.parse_args().world.resolve()
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--eater", action="store_true", help="Check book order, mod profile and Eater FPS")
+    group.add_argument("--references", action="store_true", help="Capture four Workshop boss encounters")
+    parser.add_argument("--unattended", action="store_true", help="Keep QA ticking on loss of focus")
+    parser.add_argument("--qhd", action="store_true", help="Request a 2560x1440 back buffer at 2x zoom")
+    args = parser.parse_args()
+    world = args.world.resolve()
     if world.suffix != ".wld" or not world.with_suffix(".twld").is_file():
         parser.error("Expected a .wld and matching .twld")
     tml = Path(os.environ["TMODLOADER_PATH"]).resolve()
@@ -38,9 +44,20 @@ def main():
     config.update(LastLaunchedVersion=279, LastLaunchedTModLoaderVersion=inventory()["tmlVersion"],
                   Fullscreen=False, DisplayWidth=1280, DisplayHeight=720, ResourcePacks=[],
                   VolumeMusic=0, VolumeSound=0, VolumeAmbient=0)
+    if args.eater or os.getenv("IEO_EATER_TEST") == "1":
+        # Match the target's Low quality setting and keep the standard HUD.
+        config.update(GraphicsQuality=1)
+    if args.qhd:
+        config.update(DisplayWidth=2560, DisplayHeight=1440, Zoom=2.0)
     (save / "config.json").write_text(json.dumps(config), encoding="utf-8")
     env = environment(save / "IEoOC.Bootstrap.dll")
     env["IEO_SOLO_SAVE"] = str(save)
+    if args.eater:
+        env["IEO_EATER_TEST"] = "1"
+    if args.references:
+        env["IEO_REFERENCE_FIGHTS"] = "1"
+    if args.unattended:
+        env["IEO_UNATTENDED"] = "1"
     with (save / "output.txt").open("wb") as stream:
         subprocess.run(["dotnet", "tModLoader.dll", "-nosteam", "-noworkshop", "-tmlsavedirectory", str(save),
                         "-modpath", str(mods)], cwd=tml, env=env, stdout=stream, stderr=subprocess.STDOUT,
