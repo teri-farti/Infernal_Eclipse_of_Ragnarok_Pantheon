@@ -30,16 +30,30 @@ def test(save):
         with ZipFile(release / name) as archive:
             assert archive.testzip() is None
             archive.extractall(packs)
+    collections = inventory()["collections"]
+    assert len(set(collections.values())) == len(collections) == 4
     for pack in packs.iterdir():
         assert (pack / "Play.cmd").exists() and (pack / "Play.sh").exists()
         assert (pack / "Launcher/Launcher.dll").is_file()
         assert "python" not in (pack / "Play.cmd").read_text().lower()
         assert set(read(pack / "Launcher/packages.json")) == set(read(pack / "Mods/enabled.json"))
         links = (pack / "Workshop.html").read_text(encoding="utf-8")
+        edition = pack.name.removeprefix("InfernalEclipse_")
+        collection = f'https://steamcommunity.com/sharedfiles/filedetails/?id={collections[edition]}'
+        assert f'class="open" href="{collection}"' in links
+        assert ("Подписаться на всё" if edition.endswith("_RU") else "Subscribe to all") in links
+        for doc in ("README.md", "docs/RELEASE_NOTES_1_1_0.md"):
+            archive = f"{pack.name}_v{PACK_VERSION}.zip"
+            assert any(archive in row and collection in row
+                       for row in (pack / doc).read_text(encoding="utf-8").splitlines())
         ids = (pack / "Mods/install.txt").read_text().splitlines()
-        if (pack / "ResourcePacks/enabled.json").exists():
-            ids.extend(entry["FileName"] for entry in read(pack / "ResourcePacks/enabled.json"))
-        assert links.count("filedetails/?id=") == len(ids)
+        if edition.startswith("FullLight"):
+            resources = read(pack / "ResourcePacks/enabled.json")
+            assert len(resources) == 8
+            assert all(f'filedetails/?id={item["FileName"]}"' in links.split("<details>")[0]
+                       for item in resources)
+            ids.extend(entry["FileName"] for entry in resources)
+        assert links.count("filedetails/?id=") == len(ids) + 1
         assert all(f'filedetails/?id={wid}"' in links for wid in ids)
         for mod in (pack / "Mods").glob("*.tmod"):
             assert digest(mod) == digest(release / mod.name)

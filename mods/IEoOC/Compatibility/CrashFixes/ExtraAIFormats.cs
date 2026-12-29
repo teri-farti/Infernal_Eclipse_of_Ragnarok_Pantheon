@@ -56,13 +56,13 @@ internal static class ExtraAIFormats
         Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
         Patch("SOTS", "0.25.1.10", "Projectiles.Chaos.ChaosArrowBloom", Floats());
         const string souls = "FargowiltasSouls";
-        string build = ModLoader.TryGetMod(souls, out var fargo) && fargo.Version.ToString() == "2.0.0.16"
-            ? "2.0.0.16" : "2.0.0.15";
+        string build = ModLoader.TryGetMod(souls, out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 16 or 17 }
+            ? fargo.Version.ToString() : "2.0.0.15";
         Patch(souls, build, "Content.Projectiles.Weapons.Minions.HallowSword", Floats(1, "Read"));
         Patch(souls, build, "Content.Projectiles.Weapons.BossWeapons.Retirang", Integer("Read"));
         Patch(souls, build, "Content.Projectiles.Accessories.Souls.NatureSporeCloud", Integer("ReadInt16"));
         Patch(souls, build, "Content.Bosses.VanillaEternity.Betsy.BetsyKoboldClone", Floats());
-        // 2.0.0.16 already stops at CardinalSwipe on both ends.
+        // 2.0.0.16 and 2.0.0.17 already stop at CardinalSwipe on both ends.
         Patch(souls, "2.0.0.15", "Content.Bosses.VanillaEternity.SkeletronPrime.PrimeLimb", il => {
             // The sender ends at CardinalSwipe. Reading localAI here consumes the next global's data.
             var c = new ILCursor(il);

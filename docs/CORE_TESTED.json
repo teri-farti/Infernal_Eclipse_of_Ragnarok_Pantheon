@@ -145,9 +145,9 @@
     "sha256": "193acfe58ff4af861b37e2c768e824104025e893f0023b6afb9292af2f344af3"
   },
   "FargowiltasSouls": {
-    "version": "2.0.0.16",
+    "version": "2.0.0.17",
     "folder": "2026.10",
-    "sha256": "10cd046a13f6092d191e657851230d6421eacb8202a34a33e2e3fa9b75ccf6b3"
+    "sha256": "952b6da96886f9e72c944766408f1e0637d0698a0548688307396b9aa96d9cae"
   },
   "FixRetroLighting": {
     "version": "0.3",

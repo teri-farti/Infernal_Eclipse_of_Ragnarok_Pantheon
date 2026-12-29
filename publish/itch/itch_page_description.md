@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-[![Download 1.0.1](https://img.shields.io/badge/download-1.0.1-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.1)
+[![Download 1.0.2](https://img.shields.io/badge/download-1.0.2-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.2)
 ![88 Mods](https://img.shields.io/badge/88%20Mods-84%20Workshop%20%2B%204%20Custom-8938aa)
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 
@@ -8,7 +8,7 @@ Bring Calamity, Thorium, Fargo’s Souls and Mod of Redemption into one Terraria
 
 At the end of the optional Pantheon fight, the Keeper’s core goes dark. Stay inside the arena for 20 seconds as the last ring of attacks closes in.
 
-[![Black Hole main menu](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.1/docs/screenshots/menu_black_hole.png)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.1/docs/screenshots)
+[![Black Hole main menu](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.2/docs/screenshots/menu_black_hole.png)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.2/docs/screenshots)
 
 ## Choose your download
 
@@ -29,33 +29,33 @@ FullLight RU runs 88 mods. Core RU runs 76. Download one ZIP for the launcher an
 
 | The Keeper | Collapse |
 | --- | --- |
-| ![Gravity well](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.1/docs/screenshots/boss_pantheon_final.png) | ![Final phase](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.1/docs/screenshots/boss_pantheon_collapse.png) |
-| ![Codex tabs](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.1/docs/screenshots/ui_pantheon_checklist.png) | ![Profiler and audit](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.1/docs/screenshots/ui_ieooc_perf_tools.png) |
+| ![Gravity well](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.2/docs/screenshots/boss_pantheon_final.png) | ![Final phase](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.2/docs/screenshots/boss_pantheon_collapse.png) |
+| ![Codex tabs](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.2/docs/screenshots/ui_pantheon_checklist.png) | ![Profiler and audit](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.2/docs/screenshots/ui_ieooc_perf_tools.png) |
 
-These scenes were captured in a test world. The UI previews combine tabs and display a soft-cap example next to the live profiler. Frame rates vary by hardware and encounter. [Performance tests](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.1/docs/V1_1_0_PERFORMANCE.md)
+These scenes were captured in a test world. The UI previews combine tabs and display a soft-cap example next to the live profiler. Frame rates vary by hardware and encounter. [Performance tests](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.2/docs/V1_1_0_PERFORMANCE.md)
 
 
 
-**Pack 1.0.1** · Pick one ZIP for your language and hardware. Each has a separate `Save` directory. The four Infernal Eclipse mods remain at version 1.1.0.
+**Pack 1.0.2** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
 
-| Archive | Language | Workshop + custom | Resource packs |
-| --- | --- | --- | --- |
-| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.1/InfernalEclipse_Core_v1.0.1.zip) | English | 71 + 2 = 73 | 0 |
-| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.1/InfernalEclipse_Core_RU_v1.0.1.zip) | Русский | 73 + 3 = 76 | 0 |
-| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.1/InfernalEclipse_FullLight_v1.0.1.zip) | English | 82 + 3 = 85 | 8 |
-| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.1/InfernalEclipse_FullLight_RU_v1.0.1.zip) | Русский | 84 + 4 = 88 | 8 |
+| Download ZIP | Steam collection | Language | Mods | Resource packs |
+| --- | --- | --- | ---: | ---: |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_Core_v1.0.2.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_Core_RU_v1.0.2.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Русский | 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_FullLight_v1.0.2.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | 8 |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_FullLight_RU_v1.0.2.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Русский | 88 | 8 |
 
-**What changed in 1.0.1** · Play uses the runtime installed with tModLoader. All four profiles now recognize Fargowiltas 3.4.0.7 and FargowiltasSouls 2.0.0.16. The ZIP contains the selected Infernal Eclipse mods and launcher. All third-party mods and resource packs come from Steam Workshop.
+**Already subscribed?** Keep your subscriptions. Let Steam update FargowiltasSouls to 2.0.0.17 and, for RU profiles, CalamityRuTranslate to 3.2.1.166. Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
 
 1. Install Terraria and tModLoader in Steam. Keep Steam running and close tModLoader. On Linux and macOS, launch tModLoader once through Steam to finish setup.
-2. Extract one profile ZIP into a new writable folder. Open `Workshop.html` and subscribe to the listed mods. FullLight also lists eight Terraria resource packs. Wait for Steam to finish downloading.
+2. Extract the ZIP and open `Workshop.html`. Follow the collection link and click **Subscribe to all** on Steam. For FullLight or FullLight RU, subscribe to the eight Terraria resource packs listed separately on that page. Wait for Steam to finish downloading.
 3. Double-click `Play.cmd` on Windows. On Linux, Steam Deck Desktop Mode or macOS run `bash Play.sh`. Play enables the profile automatically using tModLoader’s own runtime. No separate Python or .NET installation is needed.
 
 Play finds Steam libraries on Windows. For a custom path, run `Play.cmd --tml "D:/SteamLibrary/steamapps/common/tModLoader"`. Launch the pack through Play each time so the compatibility fixes run before mod loading.
 
-**Updating from 1.0.0** · Back up the old `Save` folder. Copy `Save/Players` and `Save/Worlds` to the same paths in the new profile. Leave the old cached mods behind. If the launcher reports a version mismatch, check `versions.json` and Steam downloads before starting a world.
+**Updating from an earlier ZIP** · Back up the old `Save` folder. Copy `Save/Players` and `Save/Worlds` to the same paths in the new profile. Leave the old cached mods behind. If the launcher reports a version mismatch, check `versions.json` and Steam downloads before starting a world.
 
-**По-русски** · Установите Terraria и tModLoader в Steam. Распакуйте ZIP с `_RU`, откройте `Workshop.html` и подпишитесь на зависимости. Дождитесь загрузки, закройте tModLoader и запустите `Play.cmd`. Моды включатся автоматически. Отдельно устанавливать Python и .NET не нужно.
+**По-русски** · Распакуйте ZIP с `_RU`, откройте `Workshop.html` и перейдите в коллекцию Steam. Нажмите «Подписаться на всё». Для FullLight RU отдельно установите восемь ресурс-паков по ссылкам под кнопкой. Дождитесь загрузки, закройте tModLoader и запустите `Play.cmd`.
 
 ## Support my projects
 

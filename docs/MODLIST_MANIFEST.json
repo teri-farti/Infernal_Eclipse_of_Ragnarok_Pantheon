@@ -1,5 +1,11 @@
 {
   "tmlVersion": "2026.10.3.1",
+  "collections": {
+    "Core": "3865763537",
+    "Core_RU": "3865768698",
+    "FullLight": "3865771544",
+    "FullLight_RU": "3865774423"
+  },
   "sections": {
     "Content": {
       "CalamityMod": "2824688072",
@@ -113,7 +119,7 @@
     "CalamityModMusic": "2.1",
     "ThoriumMod": "1.7.3.0",
     "Fargowiltas": "3.4.0.7",
-    "FargowiltasSouls": "2.0.0.16",
+    "FargowiltasSouls": "2.0.0.17",
     "FargowiltasMusic": "0.1.8",
     "FargoSeeds": "1.0.2.1",
     "SOTS": "0.25.1.10",
@@ -191,7 +197,7 @@
     "ColoredCalRelics": "1.0.8",
     "ColoredFargoRelics": "0.22",
     "ColouredModsRelics": "7.2",
-    "CalamityRuTranslate": "3.2.1.165",
+    "CalamityRuTranslate": "3.2.1.166",
     "NoxusBossRu": "1.8.1",
     "IEoOC": "1.1.0",
     "IEoRP": "1.1.0",

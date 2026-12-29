@@ -1,6 +1,11 @@
 # Infernal Eclipse of Ragnarok Pantheon · v1.1.0
 
-Install one base and add RU if needed. [Download the launcher and profiles](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0). Run the launcher from your chosen profile. Subscriptions alone omit the compatibility component. Make a backup before switching packs.
+Choose one collection and click **Subscribe to all**. [Download the matching ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.2) and run Play after Steam finishes downloading. Both RU profiles include the base mods and translations. The eight Terraria resource packs for FullLight are separate.
+
+| English | Русский |
+| --- | --- |
+| [Core · 73](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | [Core RU · 76](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) |
+| [FullLight · 85](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | [FullLight RU · 88](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) |
 
 ## Core · 71 Workshop mods + IEoOC and IEoRP
 
@@ -110,4 +115,4 @@ Use the Terraria Workshop, app 105600, in this priority order. These belong to a
 - [CalamityRuTranslate](https://steamcommunity.com/sharedfiles/filedetails/?id=2831360228) · `2831360228`
 - [NoxusBossRu](https://steamcommunity.com/sharedfiles/filedetails/?id=3259964516) · `3259964516`
 
-Выберите Core или FullLight, затем добавьте RU. Получится 76 или 88 модов. Скачайте архив с загрузчиком и запустите launch_ieooc.py.
+Выберите одну коллекцию и нажмите «Подписаться на всё». Дождитесь загрузки и запустите Play.cmd из ZIP того же профиля. В русские коллекции уже включён перевод. Для FullLight установите отдельно восемь ресурс-паков из Workshop.html.

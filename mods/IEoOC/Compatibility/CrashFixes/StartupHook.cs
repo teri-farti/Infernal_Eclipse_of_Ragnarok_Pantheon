@@ -151,7 +151,8 @@ internal static partial class StartupHook
             t.Namespace = owner + "." + newName[..split];
             t.Name = newName[(split + 1)..];
         }
-        bool supportedSouls = Has("FargowiltasSouls", "2.0.0.15") || Has("FargowiltasSouls", "2.0.0.16");
+        bool supportedSouls = Has("FargowiltasSouls", "2.0.0.15") || Has("FargowiltasSouls", "2.0.0.16") ||
+            Has("FargowiltasSouls", "2.0.0.17");
         switch (name) {
             case "WeaponOutLite":
                 if (Terraria.Main.dedServ || !Has(name, "2.0.2")) return code;

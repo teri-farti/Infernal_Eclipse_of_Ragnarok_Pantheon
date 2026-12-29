@@ -16,32 +16,62 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.0.1"
+PACK_VERSION = "1.0.2"
 VERSION = "1.1.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 
 
 def workshop_page(pack, data, enabled):
     russian = "IEoRu" in enabled
-    title = escape(pack.name.replace("_", " "))
-    instructions = ("Подпишитесь на моды и дождитесь завершения загрузок в Steam. Закройте tModLoader и запустите Play.cmd."
-                    if russian else "Subscribe to the mods and let Steam finish downloading. Close tModLoader and run Play.cmd.")
-    lines = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-             f"<title>{title} · Steam Workshop</title>",
-             "<style>body{background:#17131e;color:#ffeedd;font:17px/1.6 system-ui;max-width:64rem;margin:3rem auto;padding:0 1rem}"
-             "h2{color:#ffb964}ul{columns:18rem;padding:0;list-style:none}li{break-inside:avoid;overflow-wrap:anywhere}"
-             "a{color:#ffd69c}a:visited{color:#b3a5cb}a:hover{color:white}</style>",
-             f"<h1>{title}</h1><p>{instructions}</p>"]
+    edition = pack.name.removeprefix("InfernalEclipse_")
+    title = escape(edition.replace("_", " "))
+    collection = data["collections"][edition]
+    if not collection.isascii() or not collection.isdecimal():
+        raise ValueError(f"Invalid Workshop collection for {edition}")
+    url = "https://steamcommunity.com/sharedfiles/filedetails/?id="
+    lang = "ru" if russian else "en"
+    button = "Открыть коллекцию в Steam" if russian else "Open Steam collection"
+    instructions = ("На странице коллекции нажмите <b>«Подписаться на всё»</b>. Перевод уже включён в коллекцию."
+                    if russian else "On the collection page, click <b>Subscribe to all</b> to get the mods for this profile.")
+    play = ("Дождитесь загрузки в Steam. Закройте tModLoader и запустите <b>Play.cmd</b> из папки сборки."
+            if russian else "Wait for Steam to finish downloading. Close tModLoader and run <b>Play.cmd</b> from this folder.")
+    fallback = "Отдельные ссылки на зависимости" if russian else "Individual dependency links"
+    lines = [f'<!doctype html><html lang="{lang}"><meta charset="utf-8">',
+             '<meta name="viewport" content="width=device-width, initial-scale=1">',
+             f"<title>Infernal Eclipse · {title} · Steam Workshop</title>",
+             """<style>
+body{background:#100f18;color:#eee9e5;font:17px/1.55 system-ui;margin:0 auto;max-width:54rem;padding:3rem 1.4rem}
+header{background:radial-gradient(circle at 90% 50%,#100e17 0 59px,#ffc573 60px,#e94c23 63px,#7b251f 68px,transparent 114px),linear-gradient(120deg,#241a27,#361824);padding:1.6rem;border-radius:16px}
+small{font-weight:700;letter-spacing:.13em;color:#ffbd7d}h1{font-size:clamp(2rem,7vw,3rem);margin:.2em 0;line-height:1.1}
+h2{color:#ffb964;font-size:1.15rem}ul{columns:18rem;padding:0;list-style:none}li{break-inside:avoid;overflow-wrap:anywhere;padding:.15rem 0}
+a,summary{color:#ffd69c}a:visited{color:#b3a5cb}a:hover{color:white}
+a.open,a.open:visited{display:inline-block;background:#ffbc74;color:#24141a;border-radius:8px;font-weight:700;padding:.65rem 1rem;text-decoration:none}
+a.open:hover{background:#ffe0aa}details{margin-top:2rem;padding-top:1rem;border-top:1px solid #494049}summary{cursor:pointer}
+@media(max-width:600px){header{background:#301e29;padding:1.1rem}}
+</style>""",
+             f'<header><small>INFERNAL ECLIPSE · {PACK_VERSION}</small><h1>{title}</h1>',
+             f'{len(enabled)} {"модов" if russian else "mods"} · tModLoader {escape(data["tmlVersion"])}</header>',
+             f'<p>{instructions}</p><a class="open" href="{url}{collection}" target="_blank" rel="noopener">{button} ↗</a>']
+
+    def item_links(items):
+        lines.append("<ul>")
+        lines.extend(f'<li><a href="{url}{wid}" target="_blank" rel="noopener">{escape(name)}</a></li>'
+                     for wid, name in items)
+        lines.append("</ul>")
+
+    if "IEoL" in enabled:
+        lines.append("<h2>Ресурс-паки Terraria · подпишитесь отдельно</h2>" if russian else
+                     "<h2>Terraria resource packs · subscribe separately</h2>")
+        item_links(data["resourcePacks"].items())
+    lines.extend([f"<p>{play}</p>", "<p>Linux · Steam Deck · macOS — <code>bash Play.sh</code></p>",
+                  f"<details><summary>{fallback}</summary>"])
     groups = {section: [(wid, name) for name, wid in mods.items() if name in enabled]
               for section, mods in data["sections"].items()}
-    if "IEoL" in enabled:
-        groups["Terraria · Resource Packs"] = list(data["resourcePacks"].items())
     for section, items in groups.items():
         if items:
-            lines.append(f"<h2>{escape(section)} · {len(items)}</h2><ul>")
-            lines.extend(f'<li><a href="https://steamcommunity.com/sharedfiles/filedetails/?id={wid}" '
-                         f'target="_blank" rel="noopener">{escape(name)}</a></li>' for wid, name in items)
-            lines.append("</ul>")
+            lines.append(f"<h2>{escape(section)} · {len(items)}</h2>")
+            item_links(items)
+    lines.append("</details></html>")
     (pack / "Workshop.html").write_bytes("\n".join(lines).encode())
 
 

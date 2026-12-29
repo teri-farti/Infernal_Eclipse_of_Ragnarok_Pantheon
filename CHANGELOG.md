@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.0.2 · Steam collections
+
+- Each ZIP now opens its own Steam collection from `Workshop.html`. Use **Subscribe to all** once for your chosen profile. The RU collections already include the translation mods.
+- FullLight lists the eight Terraria resource packs separately. The individual mod links remain available for troubleshooting.
+- Updated compatibility fixes and Workshop checksums for FargowiltasSouls 2.0.0.17 and CalamityRuTranslate 3.2.1.166.
+
 ## Pack 1.0.1 · Workshop launcher
 
 - Extract a profile and open `Workshop.html` for direct links to its Steam dependencies. Launch through `Play.cmd` on Windows or `bash Play.sh` on Linux and macOS.
