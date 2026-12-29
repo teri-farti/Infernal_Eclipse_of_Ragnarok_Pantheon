@@ -16,8 +16,6 @@
 
 Terraria 1.4.4 · tModLoader 2026.10.3.1. Start the extracted profile with `Play.cmd` on Windows or `python3 start_pack.py` on Linux and macOS. Subscribe to third-party content separately. The [Steam Workshop](https://steamcommunity.com/app/1281930/workshop/) and [itch.io](https://itch.io/) listings are pending. [Publishing materials](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/publish)
 
-[Original collection comparison · список по профилям](docs/ORIGINAL_COMPARISON.md) · 33 of 54 original items retained, 21 absent and 51 Workshop additions in FullLight RU.
-
 ## Screenshots
 
 [![Infernal Eclipse of Ragnarok Pantheon — Black Hole main menu](docs/screenshots/menu_black_hole.png)](docs/screenshots/menu_black_hole.png)
@@ -86,6 +84,8 @@ Both RU archives include the translation profile. In multiplayer, match the two 
 ## Installation on Windows, Linux, Steam Deck and macOS
 
 **Pack 1.0.0** uses four custom mods at **1.1.0**. Pick one archive. Each includes the launcher and its own save directory.
+
+В **FullLight RU** сохранились 33 из 54 модов [оригинальной сборки Akira](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). Мы убрали 21 мод и добавили 51 сторонний и 4 собственных. [Сравнить состав сборок](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.0/docs/ORIGINAL_COMPARISON.md)
 
 | Archive | Language | Workshop + custom | Resource packs |
 | --- | --- | --- | --- |

@@ -10,6 +10,8 @@ The optional Pantheon Keeper now has five phases. Survive a 20-second collapse t
 
 **Pack 1.0.0** uses four custom mods at **1.1.0**. Pick one archive. Each includes the launcher and its own save directory.
 
+В **FullLight RU** сохранились 33 из 54 модов [оригинальной сборки Akira](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). Мы убрали 21 мод и добавили 51 сторонний и 4 собственных. [Сравнить состав сборок](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.0/docs/ORIGINAL_COMPARISON.md)
+
 | Archive | Language | Workshop + custom | Resource packs |
 | --- | --- | --- | --- |
 | [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.0/InfernalEclipse_Core_v1.0.0.zip) | English | 71 + 2 = 73 | 0 |
