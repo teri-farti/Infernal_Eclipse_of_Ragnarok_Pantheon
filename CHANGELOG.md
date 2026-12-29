@@ -4,6 +4,7 @@
 
 - Fixed camera jitter between the dirt and peanut layers under SOTS bushes. Existing worlds keep their tiles and drops, including Evostone and dirt.
 - Disabled the delayed Ragnarok welcome messages in all four profiles. The chat filter also covers the later messages in existing saves.
+- Restored the multiplayer notice filter for Redemption 0.8.0.5090 when joining with an older client configuration.
 
 ## Pack 1.0.3 · FullLight resource collection
 

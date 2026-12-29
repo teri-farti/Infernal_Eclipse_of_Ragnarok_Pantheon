@@ -30,7 +30,7 @@ public sealed class WorldEntryChat : ModSystem
     public override void PostSetupContent()
     {
         if (SafeBootGuard.Safe || !ModLoader.TryGetMod("Redemption", out var redemption) ||
-            redemption.Version != new Version(0, 8, 0, 5080)) return;
+            redemption.Version is not { Major: 0, Minor: 8, Build: 0, Revision: 5080 or 5090 }) return;
 
         // Redemption registers its own full-screen layer after IEoOC. Follow
         // its native opt-out branch without changing the saved config, any
