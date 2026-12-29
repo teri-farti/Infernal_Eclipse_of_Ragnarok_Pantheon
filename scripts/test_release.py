@@ -47,12 +47,15 @@ def test(save):
             assert any(archive in row and collection in row
                        for row in (pack / doc).read_text(encoding="utf-8").splitlines())
         ids = (pack / "Mods/install.txt").read_text().splitlines()
+        resource_id = inventory()["resourceCollection"]
         if edition.startswith("FullLight"):
             resources = read(pack / "ResourcePacks/enabled.json")
-            assert len(resources) == 8
-            assert all(f'filedetails/?id={item["FileName"]}"' in links.split("<details>")[0]
-                       for item in resources)
+            assert len(resources) == 9
+            assert f'filedetails/?id={resource_id}"' in links.split("<details>")[0]
+            ids.append(resource_id)
             ids.extend(entry["FileName"] for entry in resources)
+        else:
+            assert resource_id not in links and not (pack / "ResourcePacks").exists()
         assert links.count("filedetails/?id=") == len(ids) + 1
         assert all(f'filedetails/?id={wid}"' in links for wid in ids)
         for mod in (pack / "Mods").glob("*.tmod"):
@@ -81,7 +84,7 @@ def test(save):
             if pack == merged:
                 assert config["Language"] == "ru-RU"
             if edition == "FullLight":
-                assert [p["SortingOrder"] for p in config["ResourcePacks"]] == list(range(8))
+                assert [p["SortingOrder"] for p in config["ResourcePacks"]] == list(range(9))
             assert read(save / "ModConfigs/IEoOC_WorldProtectionConfig.json")["Snapshots"] == 5
     assert len(list(save.glob("IE-backup-*/config.json"))) == 4
 
@@ -112,7 +115,7 @@ def test_portable(folder):
         assert Path(settings["ModPackActive"]) == pack / "Mods"
         assert settings["Language"] == ("ru-RU" if edition.endswith("_RU") else "en-US")
         if edition.startswith("FullLight"):
-            assert len(settings["ResourcePacks"]) == 8
+            assert len(settings["ResourcePacks"]) == 9
             for entry in settings["ResourcePacks"]:
                 resource = save / "ResourcePacks" / entry["FileName"]
                 assert (resource / "pack.json").is_file() and (resource / "Content").is_dir()

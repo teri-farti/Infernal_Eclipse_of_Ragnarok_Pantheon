@@ -126,7 +126,7 @@ def check_inventory(files, archive):
                 folder = archive / ids[name] / pin["folder"]
                 require(f"{name}.tmod" in {p.name for p in folder.iterdir()} and
                         digest(folder / f"{name}.tmod") == pin["sha256"], f"Wrong archive package {name}")
-    print(f"JSON OK ({len(data)}), Workshop IDs OK (84 mods, 8 packs)" +
+    print(f"JSON OK ({len(data)}), Workshop IDs OK (84 mods, 9 packs)" +
           (", pinned SHA-256 OK" if archive else ""))
 
 

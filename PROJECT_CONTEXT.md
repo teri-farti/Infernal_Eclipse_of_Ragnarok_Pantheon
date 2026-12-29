@@ -21,8 +21,8 @@ PowerShell из корня. Задай `TMODLOADER_PATH` на каталог с 
 - В `Mods/IEoRP/Assets/` или `Mods/IEoL/Assets/` выбирай подпапку по роли. Имена PascalCase, например `Boss/EclipseBolt.png` и `Music/BlackHoleMenu.ogg`. Эффекты звука — в `Sounds/`.
 
 ## Текущее состояние
-### Сборка 1.0.2
-- Для четырёх профилей в docs/MODLIST_MANIFEST.json указаны коллекции Steam. Workshop.html ведёт в коллекцию выбранного профиля и отдельно показывает восемь ресурс-паков Terraria для FullLight. В README и описании релиза каждая ссылка на ZIP стоит рядом с соответствующей коллекцией. Состав модов не изменился с 1.0.1.
+### Сборка 1.0.3
+- Для четырёх профилей в docs/MODLIST_MANIFEST.json указаны коллекции Steam. Workshop.html ведёт в коллекцию выбранного профиля и для обеих версий FullLight открывает также коллекцию 3866018598 из девяти ресурс-паков Terraria. В README и описании релиза каждая ссылка на ZIP стоит рядом с соответствующей коллекцией. Состав модов не изменился с 1.0.1.
 - Четыре профиля 73/76/85/88 с модами 1.1.0. Play.cmd ищет tModLoader в библиотеках Steam и запускает Launcher.dll на его локальной среде. На Linux и macOS — bash Play.sh. Системные Python и .NET для игры не нужны. Сохранения и настройки изолированы в Save.
 - Для публикации используйте только dist/release. В каждом ZIP есть Workshop.html со ссылками на зависимости. Все четыре профиля прошли Play.cmd --check на Windows без Python и системного dotnet в PATH с файлами из Steam Workshop. В сборке 1.0.2 используются Fargowiltas 3.4.0.7, FargowiltasSouls 2.0.0.17 и для RU — CalamityRuTranslate 3.2.1.166. Исправление PrimeLimb нужно только для 2.0.0.15.
 - Локальные Portable ZIP в dist/portable предназначены только для личного использования. Предыдущая проверка четырёх Portable-профилей на Windows относится к версии 1.0.0 с Fargowiltas 3.4.0.6 и FargowiltasSouls 2.0.0.15.

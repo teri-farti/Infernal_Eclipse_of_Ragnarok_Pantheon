@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon · v1.1.0
 
-Choose one collection and click **Subscribe to all**. [Download the matching ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.2) and run Play after Steam finishes downloading. Both RU profiles include the base mods and translations. The eight Terraria resource packs for FullLight are separate.
+Choose one collection and click **Subscribe to all**. [Download the matching ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.3) and run Play after Steam finishes downloading. Both RU profiles include the base mods and translations. Both FullLight profiles also need the [nine Terraria resource packs](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598).
 
 | English | Русский |
 | --- | --- |
@@ -97,7 +97,7 @@ Use all 71 entries above and these 11 additions.
 - [ColoredFargoRelics](https://steamcommunity.com/sharedfiles/filedetails/?id=3233084552) · `3233084552`
 - [ColouredModsRelics](https://steamcommunity.com/sharedfiles/filedetails/?id=3244873353) · `3244873353`
 
-## Terraria resource packs · 8
+## Terraria resource packs · 9
 
 Use the Terraria Workshop, app 105600, in this priority order. These belong to a different app from the 84 tModLoader mods.
 
@@ -109,10 +109,11 @@ Use the Terraria Workshop, app 105600, in this priority order. These belong to a
 - [Toxi Dark Minimap](https://steamcommunity.com/sharedfiles/filedetails/?id=2821671904) · `2821671904`
 - [Boss Colored Relics](https://steamcommunity.com/sharedfiles/filedetails/?id=2440766780) · `2440766780`
 - [Calamity Music (Updated)](https://steamcommunity.com/sharedfiles/filedetails/?id=2448830849) · `2448830849`
+- [Calamity Infernum Music Pack V3](https://steamcommunity.com/sharedfiles/filedetails/?id=2984690452) · `2984690452`
 
 ## RU · 2 Workshop mods + IEoRu
 
 - [CalamityRuTranslate](https://steamcommunity.com/sharedfiles/filedetails/?id=2831360228) · `2831360228`
 - [NoxusBossRu](https://steamcommunity.com/sharedfiles/filedetails/?id=3259964516) · `3259964516`
 
-Выберите одну коллекцию и нажмите «Подписаться на всё». Дождитесь загрузки и запустите Play.cmd из ZIP того же профиля. В русские коллекции уже включён перевод. Для FullLight установите отдельно восемь ресурс-паков из Workshop.html.
+Выберите одну коллекцию и нажмите «Подписаться на всё». Дождитесь загрузки и запустите Play.cmd из ZIP того же профиля. В русские коллекции уже включён перевод. Для обеих версий FullLight также подпишитесь на [девять ресурс-паков](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598).

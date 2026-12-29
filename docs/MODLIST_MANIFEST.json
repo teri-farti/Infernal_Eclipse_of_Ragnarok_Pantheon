@@ -104,6 +104,7 @@
       "NoxusBossRu": "3259964516"
     }
   },
+  "resourceCollection": "3866018598",
   "resourcePacks": {
     "2445323408": "Calamity Texture Pack",
     "3180019678": "Vanilla+ Textures",
@@ -112,7 +113,8 @@
     "2440540853": "Toxi Dark Inventory Slots",
     "2821671904": "Toxi Dark Minimap",
     "2440766780": "Boss Colored Relics",
-    "2448830849": "Calamity Music (Updated)"
+    "2448830849": "Calamity Music (Updated)",
+    "2984690452": "Calamity Infernum Music Pack V3"
   },
   "versions": {
     "CalamityMod": "2.2.4",

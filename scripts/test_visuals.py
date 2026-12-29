@@ -128,7 +128,7 @@ if args.full_light or args.core:
     if ru:
         required.add("Translations True")
 if args.packs or args.full_light:
-    required.update(["Packs 8", "Theme Auto dark=True"])
+    required.update(["Packs 9", "Theme Auto dark=True"])
 elif not args.base and not args.core:
     required.add("Theme Auto dark=False")
 if args.safe:
@@ -160,7 +160,7 @@ else:
     if not args.full_light and not (save / "encounters.png").is_file():
         raise SystemExit("Missing encounter sprites")
     if args.full_light:
-        required.update(["Packs 8", "Graphics 12", "RecipeBrowser True"])
+        required.update(["Packs 9", "Graphics 12", "RecipeBrowser True"])
     for tab in range(2):
         for scale in (50, 100, 200):
             if not (save / f"tab{tab}-{scale}.png").is_file():

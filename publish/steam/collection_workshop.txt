@@ -1,6 +1,6 @@
 [h2]Infernal Eclipse of Ragnarok Pantheon · v1.1.0[/h2]
 
-Install one base and add RU if needed. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Download the launcher and profiles[/url]. Run the launcher from your chosen profile. Subscriptions alone omit the compatibility component. Make a backup before switching packs.
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download one profile ZIP[/url] and open Workshop.html. Click Subscribe to all in the mod collection. Both FullLight editions also use [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]nine Terraria resource packs[/url]. Wait for Steam and run Play.cmd.
 
 [h2]Core · 71 Workshop mods + IEoOC and IEoRP[/h2]
 
@@ -92,7 +92,7 @@ ColoredCalRelics  ·  2836588773
 ColoredFargoRelics  ·  3233084552
 ColouredModsRelics  ·  3244873353
 
-[h2]Terraria resource packs · 8[/h2]
+[h2]Terraria resource packs · 9[/h2]
 
 Use the Terraria Workshop, app 105600, in this priority order. These belong to a different app from the 84 tModLoader mods.
 
@@ -104,10 +104,11 @@ Toxi Dark Inventory Slots  ·  2440540853
 Toxi Dark Minimap  ·  2821671904
 Boss Colored Relics  ·  2440766780
 Calamity Music (Updated)  ·  2448830849
+Calamity Infernum Music Pack V3  ·  2984690452
 
 [h2]RU · 2 Workshop mods + IEoRu[/h2]
 
 CalamityRuTranslate  ·  2831360228
 NoxusBossRu  ·  3259964516
 
-Выберите Core или FullLight, затем добавьте RU. Получится 76 или 88 модов. Скачайте архив с загрузчиком и запустите launch_ieooc.py.
+Выберите один профиль. В версиях RU уже есть перевод. Для FullLight и FullLight RU также подпишитесь на [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]девять ресурс-паков[/url]. Затем запустите Play.cmd из распакованного архива.

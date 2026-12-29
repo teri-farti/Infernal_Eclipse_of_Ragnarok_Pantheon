@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.0.2"
+PACK_VERSION = "1.0.3"
 VERSION = "1.1.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 
@@ -60,9 +60,13 @@ a.open:hover{background:#ffe0aa}details{margin-top:2rem;padding-top:1rem;border-
         lines.append("</ul>")
 
     if "IEoL" in enabled:
-        lines.append("<h2>Ресурс-паки Terraria · подпишитесь отдельно</h2>" if russian else
-                     "<h2>Terraria resource packs · subscribe separately</h2>")
-        item_links(data["resourcePacks"].items())
+        resources = data["resourceCollection"]
+        if not resources.isascii() or not resources.isdecimal():
+            raise ValueError("Invalid Terraria resource collection")
+        label = "9 ресурс-паков Terraria" if russian else "9 Terraria resource packs"
+        lines.append("<p>Во второй коллекции тоже нажмите <b>«Подписаться на всё»</b>.</p>" if russian else
+                     "<p>Click <b>Subscribe to all</b> in the second collection too.</p>")
+        lines.append(f'<a class="open" href="{url}{resources}" target="_blank" rel="noopener">{label} ↗</a>')
     lines.extend([f"<p>{play}</p>", "<p>Linux · Steam Deck · macOS — <code>bash Play.sh</code></p>",
                   f"<details><summary>{fallback}</summary>"])
     groups = {section: [(wid, name) for name, wid in mods.items() if name in enabled]
@@ -71,6 +75,9 @@ a.open:hover{background:#ffe0aa}details{margin-top:2rem;padding-top:1rem;border-
         if items:
             lines.append(f"<h2>{escape(section)} · {len(items)}</h2>")
             item_links(items)
+    if "IEoL" in enabled:
+        lines.append("<h2>Terraria</h2>")
+        item_links(data["resourcePacks"].items())
     lines.append("</details></html>")
     (pack / "Workshop.html").write_bytes("\n".join(lines).encode())
 

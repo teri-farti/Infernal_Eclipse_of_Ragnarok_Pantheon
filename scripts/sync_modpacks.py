@@ -26,8 +26,8 @@ def inventory():
     mods = {name: wid for group in sections.values() for name, wid in group.items()}
     resources = data["resourcePacks"]
     ids = [*mods.values(), *resources]
-    if len(set(map(str.casefold, mods))) != 84 or len(resources) != 8 or len(set(ids)) != 92:
-        raise ValueError("Expected 84 distinct mods and 8 distinct resource packs")
+    if len(set(map(str.casefold, mods))) != 84 or len(resources) != 9 or len(set(ids)) != 93:
+        raise ValueError("Expected 84 distinct mods and 9 distinct resource packs")
     if not all(re.fullmatch(r"[1-9][0-9]*", wid) for wid in ids):
         raise ValueError("Invalid Workshop ID")
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", data["tmlVersion"]):

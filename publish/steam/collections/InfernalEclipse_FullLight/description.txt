@@ -1,6 +1,19 @@
-[h1]Infernal Eclipse of Ragnarok Pantheon · FullLight · 1.0.0[/h1]
-85 mods · 82 Workshop + IEoOC, IEoRP, IEoL
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0]Launcher and setup[/url]
-Start via Play.cmd for verified dependencies and early compatibility fixes.
-Запускайте через Play.cmd из ZIP соответствующего профиля.
-8 separate Terraria resource packs · 2445323408, 3180019678, 2448259079, 2440495380, 2440540853, 2821671904, 2440766780, 2448830849
+[h1]Infernal Eclipse of Ragnarok Pantheon — FullLight[/h1]
+[b]85 mods · English · Terraria 1.4.4[/b]
+
+Play Calamity, Thorium, Fargo’s Souls and Mod of Redemption in one world. After Moon Lord, challenge the optional Pantheon Keeper and survive 20 seconds inside a shrinking arena to expose its core.
+
+FullLight adds lighting, skies, visual effects and a black hole main menu to Core. Nine Terraria resource packs change the textures, interface and music.
+
+[h2]How to play[/h2]
+1. Install Terraria and tModLoader through Steam.
+2. Click Subscribe to all on this page.
+3. Open the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]collection of 9 Terraria resource packs[/url] and click Subscribe to all there too.
+4. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download InfernalEclipse_FullLight_v1.0.3.zip from GitHub[/url] and extract the entire archive.
+5. Wait for Steam to finish downloading, close tModLoader and run [b]Play.cmd[/b]. On Linux or macOS run bash Play.sh.
+
+Use Play each time to enable the profile and load its compatibility fixes. No separate Python or .NET installation is needed.
+
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423]Русская версия — FullLight RU[/url]
+
+Thanks to the original mod authors!

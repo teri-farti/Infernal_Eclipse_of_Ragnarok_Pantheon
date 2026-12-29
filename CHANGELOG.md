@@ -1,5 +1,9 @@
 # Changelog
 
+## Pack 1.0.3 · FullLight resource collection
+
+- Both FullLight editions enable nine Terraria resource packs, including Calamity Infernum Music Pack V3. Open the [resource collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) and choose **Subscribe to all**. Core editions need only the mod collection.
+
 ## Pack 1.0.2 · Steam collections
 
 - Each ZIP now opens its own Steam collection from `Workshop.html`. Use **Subscribe to all** once for your chosen profile. The RU collections already include the translation mods.

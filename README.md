@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-[![Download 1.0.2](https://img.shields.io/badge/download-1.0.2-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.2)
+[![Download 1.0.3](https://img.shields.io/badge/download-1.0.3-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.3)
 ![88 Mods](https://img.shields.io/badge/88%20Mods-84%20Workshop%20%2B%204%20Custom-8938aa)
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -12,7 +12,7 @@
 
 **88 Mods (84 Workshop + 4 Custom)** in FullLight with Russian enabled. Bring Calamity, Thorium, Fargo’s Souls, Secrets of the Shadows and Mod of Redemption into one progression. Track seals in the adaptive Codex and face the five-phase Pantheon Keeper after Moon Lord.
 
-**Start here** · [Download 1.0.2](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.2) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_FullLight_RU_v1.0.2.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_1_0.md)
+**Start here** · [Download 1.0.3](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.3) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.3/InfernalEclipse_FullLight_RU_v1.0.3.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_1_0.md)
 
 **Windows** · [Choose a ZIP and its Steam collection](#installation-on-windows-linux-steam-deck-and-macos). Click **Subscribe to all** in Steam, extract the ZIP and run `Play.cmd`. Terraria and tModLoader are required. No separate Python or .NET installation is needed.
 
@@ -70,8 +70,8 @@ The ecosystem is built around **4 modular custom mods** with strict separation o
 - **Excludes:** Visual/shader mods, audio ambience, resource packs, `IEoL`, and Russian translation packs. *(Technical dependencies `Luminance`, `Daybreak`, and `FixRetroLighting` remain included as required by content mods.)*
 
 ### Edition 2 — Full Content + Graphics (Complete Experience)
-- **Total:** **85 mods + 8 Resource Packs** (82 Steam Workshop mods + `IEoRP` + `IEoOC` + `IEoL`)
-- **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 8 curated dark-UI/texture resource packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene with Steam Deck power scaling).
+- **Total:** **85 mods + 9 Resource Packs** (82 Steam Workshop mods + `IEoRP` + `IEoOC` + `IEoL`)
+- **Includes:** Everything from **Edition 1** plus 11 graphics, lighting, ambience, and UI mods, 9 texture, interface and music packs, and **`Infernal Eclipse of Light`** (upgrading the main menu to the animated Black Hole scene with Steam Deck power scaling).
 
 ### Russian profiles (RU)
 Both RU archives include the translation profile. In multiplayer, match the two Workshop translation mods with the server.
@@ -83,30 +83,30 @@ Both RU archives include the translation profile. In multiplayer, match the two 
 
 ## Installation on Windows, Linux, Steam Deck and macOS
 
-**Pack 1.0.2** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
+**Pack 1.0.3** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
 
-**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.2/docs/ORIGINAL_COMPARISON.md)
+**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.3/docs/ORIGINAL_COMPARISON.md)
 
 Boss Checklist lists **133 bosses, 37 minibosses and 21 events** in FullLight RU. Each phase with its own entry counts separately.
 
 | Download ZIP | Steam collection | Language | Mods | Resource packs |
 | --- | --- | --- | ---: | ---: |
-| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_Core_v1.0.2.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
-| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_Core_RU_v1.0.2.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
-| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_FullLight_v1.0.2.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | 8 |
-| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.2/InfernalEclipse_FullLight_RU_v1.0.2.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | 8 |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.3/InfernalEclipse_Core_v1.0.3.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.3/InfernalEclipse_Core_RU_v1.0.3.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.3/InfernalEclipse_FullLight_v1.0.3.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.3/InfernalEclipse_FullLight_RU_v1.0.3.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
 
 **Already subscribed?** Keep your subscriptions. Let Steam update FargowiltasSouls to 2.0.0.17 and, for RU profiles, CalamityRuTranslate to 3.2.1.166. Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
 
 1. Install Terraria and tModLoader in Steam. Keep Steam running and close tModLoader. On Linux and macOS, launch tModLoader once through Steam to finish setup.
-2. Extract the ZIP and open `Workshop.html`. Follow the collection link and click **Subscribe to all** on Steam. For FullLight or FullLight RU, subscribe to the eight Terraria resource packs listed separately on that page. Wait for Steam to finish downloading.
+2. Extract the ZIP and open `Workshop.html`. Follow the collection link and click **Subscribe to all** on Steam. For FullLight or FullLight RU, also click **Subscribe to all** in the [collection of nine Terraria resource packs](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598). Wait for Steam to finish downloading.
 3. Double-click `Play.cmd` on Windows. On Linux, Steam Deck Desktop Mode or macOS run `bash Play.sh`. Play enables the profile automatically using tModLoader’s own runtime. No separate Python or .NET installation is needed.
 
 Play finds Steam libraries on Windows. For a custom path, run `Play.cmd --tml "D:/SteamLibrary/steamapps/common/tModLoader"`. Launch the pack through Play each time so the compatibility fixes run before mod loading.
 
 **Updating from an earlier ZIP** · Back up the old `Save` folder. Copy `Save/Players` and `Save/Worlds` to the same paths in the new profile. Leave the old cached mods behind. If the launcher reports a version mismatch, check `versions.json` and Steam downloads before starting a world.
 
-**По-русски** · Распакуйте ZIP с `_RU`, откройте `Workshop.html` и перейдите в коллекцию Steam. Нажмите «Подписаться на всё». Для FullLight RU отдельно установите восемь ресурс-паков по ссылкам под кнопкой. Дождитесь загрузки, закройте tModLoader и запустите `Play.cmd`.
+**По-русски** · Распакуйте ZIP с `_RU`, откройте `Workshop.html` и перейдите в коллекцию Steam. Нажмите «Подписаться на всё». Для FullLight RU повторите это в [коллекции из девяти ресурс-паков](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598). Дождитесь загрузки, закройте tModLoader и запустите `Play.cmd`.
 
 ## Dedicated server and mixed multiplayer
 
@@ -197,7 +197,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 
 ---
 
-## Full Modlist (84 Workshop Mods + 8 Resource Packs)
+## Full Modlist (84 Workshop Mods + 9 Resource Packs)
 
 <details>
 <summary><strong>A. Core Content Mods (23)</strong></summary>
@@ -261,7 +261,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 </details>
 
 <details>
-<summary><strong>E. Graphics, UI & Ambience — Edition 2 Only, Client-Isolated (11 Mods + 8 Resource Packs)</strong></summary>
+<summary><strong>E. Graphics, UI & Ambience — Edition 2 Only, Client-Isolated (11 Mods + 9 Resource Packs)</strong></summary>
 
 **Mods (11):**
 - `Lights` (`2670628346`), `RealisticSky` (`3172916251`)
@@ -269,7 +269,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 - `BetterBossBarPlus` (`3018447913`), `PrettyRarities` (`3201195744`), `FixHotbarRarity` (`3478873966`), `WeaponOutLite` (`3455924006`)
 - `ColoredCalRelics` (`2836588773`), `ColoredFargoRelics` (`3233084552`), `ColouredModsRelics` (`3244873353`)
 
-**Resource Packs (8):**
+**Resource Packs (9):**
 - `2445323408` — Calamity Texture Pack
 - `3180019678` — Vanilla+ Textures
 - `2448259079` — Stormdark UI
@@ -278,6 +278,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 - `2821671904` — Toxi Dark Minimap
 - `2440766780` — Boss Colored Relics
 - `2448830849` — Calamity Music (Updated)
+- `2984690452` — Calamity Infernum Music Pack V3
 
 </details>
 
@@ -296,7 +297,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 
 Use a Git checkout without spaces in its path, Python 3.9+, .NET 8 SDK/runtime and the target loader above. Set `TMODLOADER_PATH` to the directory containing tMLMod.targets. Run `./scripts/build_release.ps1` or `bash scripts/build_release.sh`. This replaces generated `dist/ModPacks` and `dist/release`. Run `python scripts/audit_repo.py` independently or add `--archive <Workshop-ID directory>` for pinned hashes.
 
-CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.2/publish) for Steam and itch.io.
+CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.3/publish) for Steam and itch.io.
 
 See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 
