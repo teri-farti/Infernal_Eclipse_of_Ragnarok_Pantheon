@@ -1,10 +1,10 @@
 # Changelog
 
-## Pack 1.0.5 · Faster Keeper encounter
+## Pack 1.0.5 · Keeper of the Eclipse
 
-- Shortened the first entrance to 2.4 seconds and repeat entrances and phase breaks to 0.6 seconds. The Keeper sweeps the arena during the finale and attacks more frequently in every phase. Hit damage, warnings and the 20-second survival timer are unchanged.
-- Rearranged phase I at 160 BPM and replaced the other four tracks. The finale reaches 192 BPM.
-- Added distinct sounds for projectile volleys, cuts, lasers and portal jumps. Projectiles in the same volley share a cue.
+- Eight attacks include a two-tone spear fan with escape lanes, sweeping beams with moving filaments and a cross-arena charge. Each three-hit phrase ends with a second of recovery.
+- Added a live 180 BPM score in D Phrygian dominant, synchronized impacts, mechanical charge sounds and a linked stereo limiter.
+- Added spring-driven wings and armor, blade trails, directional camera impulses and a three-tick impact hold.
 
 ## Pack 1.0.4 · Peanut tiles and chat
 

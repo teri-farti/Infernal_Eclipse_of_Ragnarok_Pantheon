@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="EncounterQA/**/*.cs;ClientQA/**/*.cs;SubworldQA/**/*.cs" />
+    <Compile Remove="EncounterQA/**/*.cs;ClientQA/**/*.cs;SubworldQA/**/*.cs;BattleAudio/**/*.cs" />
     <Compile Include="../mods/IEoOC/Protection/BootHistory.cs" />
     <Compile Include="../mods/IEoOC/Optimization/FrameMetrics.cs" />
     <Compile Include="../mods/IEoOC/Optimization/FrameBudget.cs" />

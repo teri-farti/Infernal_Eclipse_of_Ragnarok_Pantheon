@@ -57,13 +57,13 @@ internal static class PantheonAudio
     }
 }
 
-// Let tML handle crossfades, resource packs, music boxes and equal-priority
-// NPC music. This scene owns only nearby Pantheon encounters.
+// Slot zero is tML's explicit silence while the PCM mix owns this scene.
+// Keep a native OGG mix for platforms where streaming voices are unavailable.
 [Autoload(Side = ModSide.Client)]
 public sealed class PantheonMusicScene : ModSceneEffect
 {
     private int track = -1;
-    public override int Music => track;
+    public override int Music => BattleStream.Playing ? 0 : track;
     public override SceneEffectPriority Priority => SceneEffectPriority.BossHigh;
     public override float GetWeight(Player player) => .95f;
 

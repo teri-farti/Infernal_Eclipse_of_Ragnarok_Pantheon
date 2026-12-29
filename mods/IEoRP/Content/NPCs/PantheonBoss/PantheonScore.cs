@@ -2,123 +2,147 @@ namespace IEoRP.Content.NPCs;
 
 public abstract partial class Encounter
 {
-    private void Fire(Vector2 from, float angle, float speed, Form form = Form.Bolt, int delay = 0)
+    internal Movement Cue => new(Phase, Time, Warning);
+    private Vector2 mark, source;
+    private int lockClock = -1;
+    internal Vector2 Mark => mark;
+    private bool Locked => lockClock == Clock - Cue.Delta - Warning;
+    internal Vector2 Axis => (mark - source).SafeNormalize(Vector2.UnitY);
+    private static Vector2 Normal(Vector2 v) => new(-v.Y, v.X);
+
+    private void Fire(Vector2 from, Vector2 to, Form form)
     {
+        Vector2 ray = to - from;
         int damage = Math.Max(10, (int)(NPC.defDamage * (Gentle ? .28f : Fierce ? .42f : .36f)));
         int slot = Projectile.NewProjectile(NPC.GetSource_FromAI(), from, Vector2.Zero, ProjectileType<EclipseBolt>(),
-            damage, 0, Main.myPlayer, angle, speed, NPC.whoAmI + 1);
+            damage, 0, Main.myPlayer, ray.ToRotation(), ray.Length(), NPC.whoAmI + 1);
         if ((uint)slot >= Main.maxProjectiles) return;
         var p = Main.projectile[slot];
-        ((EclipseBolt)p.ModProjectile).Arm(form, Warning + delay, Tier, Phase);
+        ((EclipseBolt)p.ModProjectile).Arm(form, Warning, Tier, Phase);
         p.netUpdate = true;
     }
 
-    private Vector2 Lead(Player p) => p.Center + Vector2.Clamp(p.velocity * 14, new(-180), new(180));
+    private Vector2 Station(Movement m) => Center + (m.Attack switch {
+        Strike.Lance => new Vector2(510 * m.Side, -335),
+        Strike.Corona => new Vector2(108 * m.Side, -278),
+        Strike.Shears => new Vector2(-380 * m.Side, -275),
+        Strike.Siege => new Vector2(0, -365),
+        Strike.Cage => new Vector2(0, -220),
+        Strike.Detonate => new Vector2(535 * m.Side, -214),
+        Strike.Ram => new Vector2(0, -288),
+        _ => new Vector2(0, -372)
+    });
 
-    private void Fan(Vector2 from, Vector2 to, int half, float step, float speed, Form form = Form.Bolt)
-    {
-        float aim = (to - from).ToRotation();
-        if (Gentle && half > 1) half--;
-        for (int i = -half; i <= half; i++)
-            Fire(from, aim + i * step, speed * (Gentle ? .85f : 1), form);
-    }
-
-    private void Ring(Vector2 from, int count, float turn, float speed, Form form = Form.Bolt)
-    {
-        if (Gentle) count = Math.Max(4, count * 3 / 4);
-        for (int i = 0; i < count; i++)
-            Fire(from, turn + MathHelper.TwoPi * i / count, speed * (Gentle ? .85f : 1), form);
-    }
-
-    private void Beam(Vector2 point, float angle, Form kind = Form.Laser, int delay = 0)
-    {
-        Fire(point - angle.ToRotationVector2() * 1340, angle, 2680, kind, delay);
-    }
-
-    private void DashPair(Player player, int sign)
-    {
-        var aim = (Lead(player) - NPC.Center).SafeNormalize(Vector2.UnitY);
-        dash = aim * (Gentle ? 36 : 45);
-        dashAt = Clock + Warning;
-        NPC.velocity = Vector2.Zero;
-        NPC.netUpdate = true;
-        Fire(NPC.Center, aim.ToRotation(), 1290, Form.Slash);
-        Beam(player.Center, aim.ToRotation() + sign * .83f, Form.Slash, 18);
-    }
-
-    internal Vector2 Satellite(int index)
-    {
-        float angle = Time * (Phase == 2 ? -.014f : .021f) + index * MathHelper.TwoPi / 3;
-        return Center + angle.ToRotationVector2() * new Vector2(692, 410);
-    }
-
-    // Every wall has an explicit two-cell gate. Its position advances one cell per measure.
-    private void Lattice(int bar, bool vertical, int count, float gap)
-    {
-        int step = bar % (2 * (count - 2));
-        int gate = Math.Min(step, 2 * (count - 2) - step);
-        for (int i = 0; i < count; i++) {
-            if (i == gate || i == gate + 1) continue;
-            float offset = (i - (count - 1) * .5f) * gap;
-            Beam(Center + (vertical ? new Vector2(offset, 0) : new Vector2(0, offset)),
-                vertical ? MathHelper.PiOver2 : 0, Form.Wall);
-        }
-    }
-
+    // Commit the aim once. A late join receives this exact pose plus the
+    // individual projectile origins. No peer retargets a live warning.
     private void PantheonScore(Player target)
     {
-        int t = Time;
-        switch (Phase) {
-            case 1: // Two beats per attack at 160 BPM, with a delayed counter-cut.
-                int beat = t % 225;
-                if (beat is 0 or 45 or 180) Fan(NPC.Center, Lead(target), 4, .14f, 16);
-                if (beat == 90) DashPair(target, t / 225 % 2 == 0 ? 1 : -1);
-                if (beat == 135) Ring(Center, 14, t * .007f, 11, Form.Orbit);
-                if (Fierce && beat == 30) Fan(Center, target.Center, 2, .38f, 13);
-                break;
-            case 2: // Alternate 21 and 22 ticks for the traveling gate and shard replies.
-                int bar = t / 86;
-                int offset = t % 86;
-                if (offset == 0) Lattice(bar, bar % 2 == 0, 9, 144);
-                if (offset is 21 or 43 || offset == 64 && (Fierce || bar % 2 == 1)) {
-                    var shard = Satellite((bar + offset / 21) % 3);
-                    Fan(shard, target.Center, 2, .21f, 15);
+        var m = Cue;
+        if (!m.Lock) return;
+        lockClock = Clock;
+        mark = target.Center + Vector2.Clamp(target.velocity * 7, new(-90), new(90));
+        source = Station(m);
+        if (m.Attack == Strike.Ram) {
+            var axis = new Vector2(m.Side, Phase > 2 ? .18f : -.09f).SafeNormalize(Vector2.UnitX);
+            source = mark - axis * 1520;
+        }
+        NPC.netUpdate = true;
+        var d = Axis;
+        switch (m.Attack) {
+            case Strike.Corona:
+                // Two intentional missing spokes on either side leave escape lanes.
+                int count = Gentle ? 6 : Fierce ? 11 : 9;
+                for (int i = -count; i <= count; ++i) {
+                    if (Math.Abs(i) is 2 or 3) continue;
+                    var ray = d.RotatedBy(i * (1.36f / count));
+                    Fire(source, source + ray * 1370, i < 0 ? Form.Dawn : Form.Dusk);
                 }
-                if (offset == 64 && bar % 2 == 0) Ring(NPC.Center, 12, bar * .29f, 12);
                 break;
-            case 3: // 180 BPM. Orthogonal locks are staggered by half a beat.
-                if (t % 80 == 0) {
-                    float axis = (t / 80 % 4) * MathHelper.PiOver4;
-                    Beam(target.Center, axis);
-                    Beam(target.Center, axis + MathHelper.PiOver2, Form.Laser, 10);
-                    if (Fierce) Beam(Lead(target), axis + .42f, Form.Laser, 25);
+            case Strike.Lance:
+                Fire(source, source + d * 3100, Form.Laser);
+                if (Fierce) {
+                    var fork = d.RotatedBy(.53f * m.Side);
+                    Fire(source, source + fork * 3100, Form.Slash);
                 }
-                if (t % 80 == 20) Fan(Satellite(t / 80 % 3), Lead(target), 3, .18f, 18, Form.Portal);
-                if (t % 80 == 40) Ring(NPC.Center, 7, t * .009f, 12, Form.Orbit);
-                if (t % 80 == 60) Fan(Satellite((t / 80 + 1) % 3), target.Center, 3, .26f, 15);
                 break;
-            case 4: // 180 BPM. The two arms interleave and reverse every four measures.
-                // Queue the cut first so it has priority over simultaneous ring cues.
-                if (t % 120 == 60) Beam(Lead(target), t * .005f, Form.Slash);
-                if (t % 20 == 0) {
-                    float turn = (16 - Math.Abs(16 - t / 20 % 32)) * .24f;
-                    Ring(Center, 8, turn, 13);
-                    if (t % 40 == 0) Ring(NPC.Center, 7, -turn, 14, Form.Orbit);
+            case Strike.Ram:
+                Fire(source, mark * 2 - source, Form.Ram);
+                break;
+            case Strike.Shears:
+                // Two counter-rotating cutting planes close on the locked cross.
+                for (int i = -1; i <= 1; i += 2) {
+                    var v = d.RotatedBy(.58f * i) * 1560;
+                    Fire(mark - v, mark + v, i == 1 ? Form.LeftBlade : Form.RightBlade);
                 }
-                if (Fierce && t % 80 == 40) Fan(Satellite(0), target.Center, 2, .17f, 15);
                 break;
-            case 5:
-                // Increase the cadence with smaller rings and stop spawning before the nova.
-                t--; // No prelude here. The first AI update already has Clock == 1.
-                if (t > Survival - 120) break;
-                if (t < 360 && t % 120 == 0) Lattice(t / 120, t % 240 == 0, 8, 151);
-                if (t >= 360 && t % 90 == 0) Beam(target.Center, t * .006f, Form.Slash);
-                if (t >= 720 && t % 60 == 30)
-                    Fan(NPC.Center, Lead(target), Fierce ? 4 : 2, .32f, 16, Form.Portal);
-                int interval = t < 360 ? 30 : t < 720 ? 24 : 20;
-                if (t == 1080) Ring(Center, 24, .12f, 18);
-                else if (t % interval == 0) Ring(Center, 9, t * .006f, 12 + t / 300);
+            case Strike.Siege:
+                // Stagger the three foundry hammers across the runway.
+                for (int i = -1; i <= 1; ++i) {
+                    var p = mark + new Vector2(i * m.Side * 252, 0);
+                    Fire(p - Vector2.UnitY * 1320, p + Vector2.UnitY * 1320,
+                        i < 0 ? Form.Hammer : i == 0 ? Form.HammerTwo : Form.HammerThree);
+                }
+                break;
+            case Strike.Cage:
+                var pivot = Vector2.Lerp(Center, mark, .82f);
+                for (int i = 0; i < 4; ++i) {
+                    var n = (i * MathHelper.PiOver2 + (Phase >= 4 ? .35f : 0)).ToRotationVector2();
+                    var mid = pivot - n * 442;
+                    Fire(mid - Normal(n) * 442, mid + Normal(n) * 442, Form.Cage);
+                }
+                break;
+            case Strike.Detonate:
+                Fire(mark, mark + Vector2.UnitX * (Gentle ? 136 : Fierce ? 212 : 178), Form.Blast);
+                if (!Gentle) {
+                    var second = mark + Normal(d) * (486 * m.Side);
+                    Fire(second, second + Vector2.UnitX * 138, Form.Blast);
+                }
+                break;
+            case Strike.Zenith:
+                Fire(source, source + d * 3200, Form.Sun);
+                if (!Gentle) {
+                    var v = Normal(d) * 1460;
+                    Fire(mark - v, mark + v, Form.Slash);
+                }
                 break;
         }
+    }
+
+    private void Stage()
+    {
+        var m = Cue;
+        var home = Center + new Vector2(0, -187);
+        var destination = Station(m);
+        bool jump = false;
+        switch (m.State) {
+            case Act.Intro:
+            case Act.PhaseTransition:
+                float t = Math.Clamp(Clock / (float)Prelude, 0, 1);
+                destination = home - Vector2.UnitY * (280 * (1 - MathHelper.SmoothStep(0, 1, t)));
+                break;
+            case Act.Telegraph:
+            case Act.Execute:
+                if (Locked) {
+                    destination = source;
+                    if (m.Attack == Strike.Ram) {
+                        destination = Vector2.Lerp(source, mark * 2 - source, EclipseBolt.Travel(m.Delta));
+                        jump = true;
+                    }
+                    else if (m.State == Act.Execute)
+                        destination -= Axis * (46 * m.Recoil * m.Recoil);
+                }
+                break;
+            case Act.Exposed:
+            case Act.Recovery:
+                destination = home + new Vector2(0, 16 * MathF.Sin(Time * .061f));
+                break;
+        }
+        // A rift swallows the ram at the far edge. Never fly back through the
+        // player outside the damage interval.
+        if (jump || NPC.Distance(destination) > 1230) {
+            NPC.Center = destination;
+            NPC.velocity = Vector2.Zero;
+        }
+        else NPC.velocity = Vector2.Clamp((destination - NPC.Center) * .19f, new(-52), new(52));
     }
 }

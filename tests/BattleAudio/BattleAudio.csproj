@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <BuildMod>false</BuildMod>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../mods/IEoRP/Common/Systems/BattleSynth.cs" />
+    <Compile Include="../../mods/IEoRP/Content/NPCs/PantheonBoss/Conductor.cs" />
+  </ItemGroup>
+</Project>

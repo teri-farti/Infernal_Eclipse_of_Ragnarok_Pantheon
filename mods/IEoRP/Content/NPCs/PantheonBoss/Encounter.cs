@@ -9,25 +9,20 @@ public abstract partial class Encounter : ModNPC
     internal Vector2 Center => new(NPC.ai[2], NPC.ai[3]);
     internal bool Encore;
     internal int Phases => 5;
-    internal int Prelude => Phase == 1 && !Encore ? 144 : Phase == 5 ? 0 : 36;
+    internal int Prelude => Concert.Prelude(Phase, Encore);
     internal int Time => Clock - Prelude;
-    internal const int Survival = 1200;
+    internal const int Survival = Concert.Survival;
     internal bool Finale => Phase == 5;
     private bool Shield => Phase == 0 || Time < 0 || Finale && Clock < Survival;
     internal (int, Rectangle, int, bool) State => (Phase,
         new Rectangle((int)Center.X - 1100, (int)Center.Y - 660, 2200, 1320), Clock, Shield);
-    internal float Boundary(int phase) => phase switch {
-        1 => .75f, 2 => .5f, 3 => .25f, 4 => .05f, _ => 0
-    };
+    internal float Boundary(int phase) => Concert.Gate(phase);
     private int Floor => (int)(NPC.lifeMax * Boundary(Phase));
     private sbyte difficulty;
     private bool Fierce => difficulty > 0;
     private bool Gentle => difficulty < 0;
-    private int Warning => 42 + (Gentle ? 12 : 0);
-    private Vector2 dash;
-    private int dashAt;
+    internal int Warning => Gentle ? Concert.RelaxedNotice : Concert.Notice;
     private int announcedPhase, previousClock;
-    private uint? lastVolley, lastRelease, lastWarp;
     private bool collapsed;
 
     public override string Texture => "IEoRP/Assets/Boss/" + Name;
@@ -60,17 +55,20 @@ public abstract partial class Encounter : ModNPC
     {
         writer.Write(Encore);
         writer.Write(difficulty);
-        writer.Write(dashAt);
-        writer.Write(dash.X);
-        writer.Write(dash.Y);
+        writer.Write(lockClock);
+        writer.Write(mark.X);
+        writer.Write(mark.Y);
+        writer.Write(source.X);
+        writer.Write(source.Y);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
         Encore = reader.ReadBoolean();
         difficulty = reader.ReadSByte();
-        dashAt = reader.ReadInt32();
-        dash = new(reader.ReadSingle(), reader.ReadSingle());
+        lockClock = reader.ReadInt32();
+        mark = new(reader.ReadSingle(), reader.ReadSingle());
+        source = new(reader.ReadSingle(), reader.ReadSingle());
         NPC.dontTakeDamage = Shield;
     }
 
@@ -103,7 +101,8 @@ public abstract partial class Encounter : ModNPC
     internal void Recover()
     {
         ClearShots();
-        NPC.ai[1] = dashAt = 0;
+        NPC.ai[1] = 0;
+        lockClock = -1;
         NPC.velocity = Vector2.Zero;
         NPC.dontTakeDamage = true;
         if (NPC.HasValidTarget) {
@@ -151,7 +150,8 @@ public abstract partial class Encounter : ModNPC
         if (server && Phase < Phases && Time >= 0 && NPC.life <= Floor) {
             ClearShots();
             NPC.ai[0]++;
-            NPC.ai[1] = dashAt = 0;
+            NPC.ai[1] = 0;
+            lockClock = -1;
             NPC.velocity = Vector2.Zero;
             NPC.netUpdate = true;
         }
@@ -165,36 +165,14 @@ public abstract partial class Encounter : ModNPC
             return;
         }
         if (server && Clock % 60 == 0) NPC.netUpdate = true;
-        if (!Main.dedServ) UpdateCues();
+        if (!Main.dedServ) { UpdateCues(); Animate(); }
         if (Finale && Clock == Survival && server) {
             ClearShots();
             NPC.netUpdate = true;
         }
-        var point = Vector2.Clamp(target.Center - Center, new(-650, -220), new(650, 220));
-        // The eye changes direction between phases. All motion follows the
-        // synced clock, including the lateral sweep during the survival phase.
-        float angle = Time * MathHelper.TwoPi / (Phase switch { 2 => -200, 3 => 160, _ => 240 });
-        var goal = Center - new Vector2(0, 198);
-        if (Time >= 0 && !Finale)
-            goal = Center + point * .65f + new Vector2(420 * MathF.Sin(angle), 115 * MathF.Sin(2 * angle) - 154);
-        if (Finale && Clock < Survival) {
-            float sweep = MathF.Sin(angle) * Math.Clamp((Survival - Clock) / 120f, 0, 1);
-            goal = Center + new Vector2(340 * sweep, -198 + 126 * sweep * sweep);
-        }
-        if (Phase == 4 && Time >= 0) {
-            // Pass above the horizon instead of hiding the eye behind the disk.
-            float arc = MathF.Sin(Time * MathHelper.TwoPi / 180);
-            goal = Center + new Vector2(421 * arc, -202 + 168 * arc * arc);
-        }
-        if (dashAt > 0 && Clock < dashAt + 18)
-            NPC.velocity = Clock < dashAt ? Vector2.Zero : dash;
-        else NPC.velocity = Vector2.Lerp(NPC.velocity, (goal - NPC.Center) * .092f, .24f);
-        if (Time < 0 || Finale && Clock >= Survival) return;
-        Gravity();
-        if (!server) return;
-        PantheonScore(target);
-        if (Time % 90 == 0 && !State.Item2.Contains(target.Center.ToPoint()))
-            Fan(target.Center - new Vector2(0, 490), target.Center, 2, .27f, 15);
+        if (server && Cue.Lock) PantheonScore(target);
+        Stage();
+        if (Time >= 0 && (!Finale || Clock < Survival)) Gravity();
     }
 
     private void Gravity()
@@ -207,7 +185,7 @@ public abstract partial class Encounter : ModNPC
         float range = delta.Length();
         if (range > 2800 || range < 28) return;
         float pull = State.Item2.Contains(player.Center.ToPoint()) ? 0 : .38f;
-        if (Phase == 4 && range < Horizon)
+        if (Phase == 4 && range < Horizon && Cue.State != Act.Recovery)
             pull += (.09f + .23f * GravityPulse) * (1.45f - .8f * range / Horizon);
         var inward = delta / range;
         if (pull > 0 && Vector2.Dot(player.velocity, inward) < 7)
@@ -216,7 +194,7 @@ public abstract partial class Encounter : ModNPC
 
     // The disk breathes on a six-beat cycle. Its size, inward impulse, sound
     // and screen-space deflection all derive from the synced encounter clock.
-    internal float GravityPulse => MathF.Pow(.5f + .5f * MathF.Cos(MathHelper.TwoPi * Math.Max(0, Time) / 120), 4);
+    internal float GravityPulse => MathF.Pow(.5f + .5f * MathF.Cos(MathHelper.TwoPi * Math.Max(0, Time) / Concert.Beat(6)), 4);
     internal float DiskRadius => (96 + .06f * (820 - Horizon) + 17 * GravityPulse) *
         MathHelper.SmoothStep(0, 1, Math.Min(1, Clock / 60f));
     internal float Horizon => 820 - Math.Min(540, Math.Max(0, Time) * .55f);
@@ -227,66 +205,34 @@ public abstract partial class Encounter : ModNPC
         if (announcedPhase != Phase) {
             if (nearby && (announcedPhase != 0 || Clock <= 8)) {
                 EclipseScene.Impact(Phase == 1 ? 1.8f : 2.6f);
-                PantheonAudio.Play(Phase == 1 ? PantheonAudio.Awaken : PantheonAudio.Fracture);
                 Main.NewText(Language.GetTextValue($"Mods.IEoRP.Score.T{Tier}P{Phase}"), Glow);
             }
             announcedPhase = Phase;
             previousClock = Clock;
         }
         if (nearby) {
-            if (Phase == 1 && previousClock < Prelude - 30 && Clock >= Prelude - 30)
-                PantheonAudio.Play(PantheonAudio.Roar, NPC.Center);
-            if (Phase == 4 && Time >= 0 && (previousClock < Prelude || (previousClock - Prelude) / 120 < Time / 120))
-                PantheonAudio.Play(PantheonAudio.Gravity with { Volume = Time < 120 ? .56f : .28f, Pitch = .25f });
+            if (Cue.Impact) EclipseScene.Impact(1.2f);
+            if (BattleStream.Fallback) {
+                if (Cue.Lock) PantheonAudio.Play(Cue.Attack == Strike.Ram ? PantheonAudio.Slash : PantheonAudio.Charge);
+                if (Cue.Impact) PantheonAudio.Play(Cue.Attack switch {
+                    Strike.Ram => PantheonAudio.Warp, Strike.Shears => PantheonAudio.Cut,
+                    Strike.Zenith => PantheonAudio.Supernova, Strike.Cage => PantheonAudio.Gravity,
+                    Strike.Lance => PantheonAudio.Lance, _ => PantheonAudio.Burst
+                });
+                if (Time == 0) PantheonAudio.Play(Phase == 1 ? PantheonAudio.Roar : PantheonAudio.Fracture);
+                if (Clock == 2 && Phase == 1) PantheonAudio.Play(PantheonAudio.Awaken);
+            }
             if (Finale && previousClock < Survival && Clock >= Survival) {
                 EclipseScene.Impact(4f);
-                PantheonAudio.Play(PantheonAudio.Supernova);
                 Main.NewText(Language.GetTextValue("Mods.IEoRP.Score.Exposed"), Color.White);
             }
         }
         previousClock = Clock;
     }
 
-    internal void WarnVolley(Form shape)
-    {
-        if (Main.dedServ) return;
-        uint now = Main.GameUpdateCount;
-        if (lastVolley is uint last && unchecked(now - last) < 6 || !PantheonAudio.Nearby(NPC, Main.LocalPlayer)) return;
-        lastVolley = now;
-        PantheonAudio.Play(shape switch {
-            Form.Laser => PantheonAudio.Charge,
-            Form.Slash => PantheonAudio.Slash with { Pitch = .18f, Volume = .48f },
-            Form.Portal => PantheonAudio.Warning with { Pitch = .36f, Volume = .52f },
-            Form.Wall => PantheonAudio.Warning with { Pitch = -.28f },
-            Form.Orbit => PantheonAudio.Pulse with { Pitch = -.24f },
-            _ => PantheonAudio.Warning with { Pitch = .06f * Phase, Volume = .40f }
-        });
-    }
-
-    // A fan or wall can contain dozens of projectiles. Give each release
-    // one transient, independently of any warning for the next attack.
-    internal void ReleaseVolley(Form shape, bool warp)
-    {
-        uint now = Main.GameUpdateCount;
-        ref uint? last = ref (warp ? ref lastWarp : ref lastRelease);
-        if (last is uint tick && unchecked(now - tick) < 6 || !PantheonAudio.Nearby(NPC, Main.LocalPlayer)) return;
-        last = now;
-        if (warp) {
-            PantheonAudio.Play(PantheonAudio.Warp);
-            return;
-        }
-        float rise = Finale ? Math.Min(1, Clock / (float)Survival) : 0;
-        PantheonAudio.Play(shape switch {
-            Form.Slash => PantheonAudio.Cut,
-            Form.Laser => PantheonAudio.Lance,
-            Form.Wall => PantheonAudio.Lance with { Pitch = -.36f },
-            Form.Orbit => PantheonAudio.Burst with { Pitch = -.22f },
-            _ => PantheonAudio.Burst with { Pitch = .045f * (Phase - 1) + .28f * rise }
-        });
-    }
-
     public override void HitEffect(NPC.HitInfo hit)
     {
+        if (!Main.dedServ && NPC.life > 0) { glitch = 5; return; }
         if (Main.dedServ || NPC.life > 0 || Phase != Phases || Shield || collapsed) return;
         collapsed = true;
         if (PantheonAudio.Nearby(NPC, Main.LocalPlayer)) {
@@ -308,8 +254,8 @@ public abstract partial class Encounter : ModNPC
     }
 
     internal Color Glow => Phase switch {
-            2 => new(111, 240, 197), 3 => new(108, 189, 255), 4 => new(236, 120, 255),
-            5 => new(255, 80, 78), _ => new(255, 197, 83)
+            2 => new(255, 54, 118), 3 => new(51, 205, 255), 4 => new(189, 82, 255),
+            5 => new(203, 249, 255), _ => new(255, 207, 123)
     };
 
     private static void Shine(SpriteBatch batch, Vector2 at, Vector2 size, float angle, Color tint, float strength)
@@ -326,13 +272,13 @@ public abstract partial class Encounter : ModNPC
         var wing = EclipseScene.Feather.Value;
         var crown = EclipseScene.Diadem.Value;
         int pairs = Phase switch { 2 => 3, 3 => 4, 4 => 5, 5 => 6, _ => 4 };
-        float pulse = MathF.Sin(Clock * .035f);
+        float pulse = MathF.Sin(poseTime * .035f);
         float tilt = Phase switch { 2 => .42f, 3 => -.16f, 4 => -.38f, 5 => -.61f, _ => -.24f };
         for (int side = -1; side <= 1; side += 2) {
             var flip = side > 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             for (int j = pairs - 1; j >= 0; --j) {
                 float f = j / (pairs - 1f);
-                float ripple = MathF.Sin(Clock * .042f - f * 2.4f);
+                float ripple = MathF.Sin(poseTime * .042f - f * 2.4f);
                 float a = MathHelper.Lerp(1.34f, tilt + f * (Finale ? 1.77f : 1.14f) + .11f * ripple, spread);
                 var pivot = center + new Vector2(side * (56 + 24 * spread + 23 * MathF.Sin(f * 3.14f)),
                     -22 + 60 * f + 8 * ripple);
@@ -347,14 +293,14 @@ public abstract partial class Encounter : ModNPC
                 }
             }
             for (int joint = 2; joint >= 0; joint--) {
-                float lift = MathF.Sin(Clock * .043f - joint * .58f);
+                float lift = MathF.Sin(poseTime * .043f - joint * .58f);
                 float angle = .76f - spread * (1.21f - joint * .47f) + .09f * lift;
                 Vector2 pivot = center + new Vector2(side * (42 + joint * 4), joint * 16 - 16);
                 batch.Draw(wing, pivot, null, Color.White, angle * side,
                     new Vector2(side > 0 ? 20 : wing.Width - 20, 32), 1.08f - joint * .08f, flip, 0);
             }
         }
-        var crest = center - new Vector2(0, 77 + 6 * pulse);
+        var crest = center - new Vector2(0, 77 + 6 * pulse + lift * 27);
         Shine(batch, crest, new(185, 157), 0, Glow, .66f);
         batch.Draw(crown, crest, null, Color.White, 0, crown.Size() / 2, 1f, SpriteEffects.None, 0);
         Shine(batch, crest, new(185, 7), 0, Glow, .92f);
@@ -365,14 +311,15 @@ public abstract partial class Encounter : ModNPC
         if (Main.dedServ) return false;
         Vector2 center = NPC.Center - screenPos;
         var ring = EclipseScene.Ring.Value;
-        float spin = Clock * .012f;
+        float spin = rotation;
         float spread = Time < 0 && Prelude > 0 ? MathHelper.SmoothStep(0, 1, (float)Clock / Prelude) : 1;
-        float beat = .5f + .5f * MathF.Cos(spin * 8);
+        float beat = Cue.BeatPulse;
         bool exposed = Finale && Clock >= Survival;
         if (exposed) spread *= 1f - MathHelper.SmoothStep(0, .87f, (Clock - Survival) / 38f);
-        if (dashAt > Clock && dashAt - Clock < Warning)
-            spread *= .55f + .45f * (dashAt - Clock) / Warning;
-        float size = exposed ? 1.32f : 1f;
+        spread *= Math.Clamp(.88f + lift * .39f, .52f, 1.39f);
+        float size = exposed ? 1.32f : 1f + .28f * lift + Cue.Recoil * .39f;
+        DrawKinetics(batch, screenPos, center);
+        if (Cue.State == Act.Intro && Clock < Prelude / 4) return false;
         Shine(batch, center, new Vector2(504, 396) * size, 0, Glow, EclipseScene.Reduced ? .33f : .52f);
         for (int i = 0; i < 2; i++) {
             float turn = i == 0 ? spin : -spin * .67f;
@@ -383,13 +330,18 @@ public abstract partial class Encounter : ModNPC
         Procession(batch, center, spread, beat);
         Mantle(batch, center, spread);
         var body = TextureAssets.Npc[NPC.type].Value;
-        batch.Draw(body, center, null, Color.White, 0, body.Size() / 2, 1f, SpriteEffects.None, 0);
+        var armor = Color.Lerp(Color.White, Glow, Phase is 2 or 4 ? .37f : .16f);
+        if (glitch > 0 && !EclipseScene.Reduced)
+            batch.Draw(body, center + Vector2.UnitX * (glitch % 2 == 0 ? 9 : -9), null,
+                Glow * .6f, torsion, body.Size() / 2, 1f, SpriteEffects.None, 0);
+        batch.Draw(body, center, null, armor, torsion, body.Size() / 2,
+            new Vector2(1 + .11f * Cue.Recoil, 1 - .09f * Cue.Recoil), SpriteEffects.None, 0);
         var core = EclipseScene.Eye.Value;
         Shine(batch, center, new Vector2(135, 125) * size, 0, Glow, .48f + .21f * beat);
         Shine(batch, center, new Vector2(230, 9) * size, 0, Glow, .76f);
         var gaze = (uint)NPC.target < Main.maxPlayers && Main.player[NPC.target] is { active: true } target
             ? (target.Center - NPC.Center).SafeNormalize(Vector2.Zero) * 8 : Vector2.Zero;
-        float blink = Math.Clamp(Math.Abs(Clock % 217 - 194) / 7f, .09f, 1f);
+        float blink = Math.Clamp(Math.Abs(poseTime % 217 - 194) / 7f, .09f, 1f);
         batch.Draw(core, center + gaze, null, NPC.dontTakeDamage ? Glow : Color.White, 0f, core.Size() / 2,
             new Vector2(1.14f, blink) * size * (1 + .14f * beat), SpriteEffects.None, 0);
         return false;

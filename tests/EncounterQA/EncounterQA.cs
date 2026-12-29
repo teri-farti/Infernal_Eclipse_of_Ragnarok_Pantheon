@@ -210,30 +210,29 @@ public sealed class EncounterQA : Mod
                     for (int phase = 1; phase <= gates.Length; phase++) {
                         n.life = (int)(n.lifeMax * gates[phase - 1]);
                         int previous = count;
-                        int first = phase switch { 1 => 144, 5 => 1, _ => 36 };
-                        int maxGap = phase switch { 1 => 45, 2 => 22, 5 => 30, _ => 20 };
-                        int lastVolley = first - maxGap;
-                        for (int tick = 1; tick <= (phase == 5 ? 1200 : 540); tick++) {
+                        int first = phase switch { 1 => 144, 5 => 0, _ => 60 };
+                        int sets = 0;
+                        for (int tick = 1; tick <= (phase == 5 ? 1200 : first + 639); tick++) {
                             n.ModNPC.AI();
                             n.position += n.velocity;
                             if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
                                 throw new Exception("Survival time or shield mismatch " + tick);
                             if (phase != 5 && n.dontTakeDamage != (tick < first))
                                 throw new Exception($"Shield mismatch in phase {phase} at {tick}");
-                            int concurrent = 0;
+                            int concurrent = 0, spawned = 0;
+                            int beat = (tick - first) % (phase == 5 ? 300 : 320);
+                            bool expect = phase == 5 ? beat is 12 or 92 or 172 : beat is 32 or 112 or 192;
                             foreach (var bolt in Main.ActiveProjectiles) {
                                 if (bolt.ModProjectile?.Mod != rp) continue;
                                 concurrent++;
                                 if (bolt.timeLeft == 260) {
-                                    if (tick < first || phase == 5 && tick > 1081)
-                                        throw new Exception($"Unexpected volley in phase {phase} at {tick}");
-                                    lastVolley = tick;
+                                    spawned++;
                                     if (bolt.ModProjectile.CanDamage() != false) throw new Exception("Unsafe telegraph");
                                     using var packet = new MemoryStream();
                                     using var writer = new BinaryWriter(packet);
                                     bolt.ModProjectile.SendExtraAI(writer);
                                     int warning = packet.GetBuffer()[3];
-                                    if (warning < 42) throw new Exception("Insufficient notice");
+                                    if (warning is < 36 or > 66) throw new Exception("Incorrect notice");
                                     bolt.timeLeft -= warning;
                                     if (bolt.ModProjectile.CanDamage() == false) throw new Exception("Inactive attack");
                                     packet.Position = 0;
@@ -245,11 +244,15 @@ public sealed class EncounterQA : Mod
                                 bolt.ModProjectile.AI();
                                 bolt.timeLeft--;
                             }
-                            if ((phase != 5 || tick <= 1081) && tick - lastVolley >= maxGap)
-                                throw new Exception($"Missed volley in phase {phase} at {tick}");
+                            if ((spawned > 0) != expect || concurrent > 15)
+                                throw new Exception($"Set timing or density in phase {phase} at {tick}: {spawned}/{concurrent}");
+                            if (beat >= (phase == 5 ? 240 : 260) && concurrent > 0)
+                                throw new Exception("No safe recovery");
+                            if (spawned > 0) sets++;
                             peak = Math.Max(peak, concurrent);
                         }
-                        if (count == previous) throw new Exception("No attacks in " + key + phase);
+                        if (count == previous || sets != (phase == 5 ? 12 : 6))
+                            throw new Exception("Missing attacks in " + key + phase);
                         var state = ((int Phase, Rectangle Arena, int Timer, bool Transition))oc.Call("GetPhase", n);
                         if (n.ai[0] != phase || !float.IsFinite(n.velocity.LengthSquared()) || n.dontTakeDamage ||
                             state.Phase != phase || state.Arena.IsEmpty || state.Transition || state.Timer <= 0)
@@ -269,7 +272,7 @@ public sealed class EncounterQA : Mod
                 if (Math.Abs(preview.Raw - .42f) > .00001f || Math.Abs(preview.Applied - .28f) > .00001f)
                     throw new Exception($"Damage preview {preview}");
                 File.AppendAllText(file, $"Damage preview {preview.Raw:P0} -> {preview.Applied:P0}\n");
-                if (peak >= 300 || Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
+                if (peak != 15 || Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
                     throw new Exception("Excessive concurrency or stale projectiles " + peak);
                 File.AppendAllText(file, $"Peak projectiles {peak}\n");
                 player.active = false;
@@ -299,7 +302,6 @@ public sealed class EncounterQA : Mod
             second.dead = second.ghost = false;
             second.Center = player.Center + new Vector2(180, 0);
             try {
-                int previous = 0;
                 foreach (string profile in new[] { "RelaxedCrossmod", "PantheonStandard", "TrueInfernal" }) {
                     field.SetValue(config, Enum.Parse(field.FieldType, profile));
                     if ((string)oc.Call("Profile") != profile) throw new Exception("Profile mismatch");
@@ -314,8 +316,11 @@ public sealed class EncounterQA : Mod
                     }
                     if (npc.target != 1) throw new Exception("Alive players did not rotate");
                     int size = Main.projectile.Count(p => p.active && p.ModProjectile?.Mod == rp);
-                    if (size <= previous) throw new Exception("Incorrect opening volley " + profile);
-                    previous = size;
+                    // This probe does not tick projectiles. Relaxed previews the third
+                    // attack (the two blades) ten ticks earlier than Standard.
+                    int expected = profile switch { "RelaxedCrossmod" => 4, "TrueInfernal" => 3, _ => 2 };
+                    if (size != expected)
+                        throw new Exception($"Incorrect opening volley {profile}: {size} vs {expected}");
                     using var bytes = new MemoryStream();
                     npc.ModNPC.SendExtraAI(new BinaryWriter(bytes));
                     var clone = new NPC();

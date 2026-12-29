@@ -86,9 +86,18 @@ public sealed class EclipseScene : ModSystem
     private static Asset<Effect> Shader(string name) =>
         Request<Effect>("IEoL/Assets/Effects/" + name);
 
+    private float pullBack;
+
+    public override void ModifyTransformMatrix(ref SpriteViewMatrix transform)
+    {
+        if (Current != null && !Main.gameMenu && GetInstance<EncounterConfig>().CameraMotion)
+            transform.Zoom *= 1f - pullBack;
+    }
+
     public override void PostUpdateEverything()
     {
-        if (Main.dedServ || Main.gameMenu) return;
+        if (Main.dedServ) return;
+        if (Main.gameMenu) { if (Current != null) ResetScene(); return; }
         Encounter? next = null;
         foreach (NPC n in Main.ActiveNPCs) {
             if (n.ModNPC is Encounter f && f.Phase > 0 && PantheonAudio.Nearby(n, Main.LocalPlayer)) {
@@ -106,6 +115,12 @@ public sealed class EclipseScene : ModSystem
                 camera = new EclipseCamera(next);
                 Main.instance.CameraModifiers.Add(camera);
             }
+        }
+        if (next != null) {
+            var cue = next.Cue;
+            float target = cue.State is Act.Telegraph or Act.Execute ? Concert.ZoomOut : 0;
+            pullBack = MathHelper.Lerp(pullBack, target, .075f);
+            BattleStream.Update(next);
         }
         blade = null;
         if (!filterLoaded) return;
@@ -129,6 +144,8 @@ public sealed class EclipseScene : ModSystem
     private void ResetScene()
     {
         if (Main.dedServ) return;
+        BattleStream.Reset();
+        pullBack = 0;
         if (camera != null) camera.Finished = true;
         camera = null;
         if (Current is { Trial: 0 }) SkyManager.Instance.Deactivate(Sky);
@@ -212,6 +229,11 @@ public sealed class EclipseScene : ModSystem
         {
             if (Finished || fight != Current || !fight.NPC.active || Main.LocalPlayer.dead ||
                 !GetInstance<EncounterConfig>().CameraMotion) return;
+            var cue = fight.Cue;
+            if (cue.Recoil > 0) {
+                float jolt = Concert.Shake * cue.Recoil * MathF.Cos(cue.Delta * 1.65f);
+                camera.CameraPosition += fight.Axis * jolt;
+            }
             if (fight.Time < 0) {
                 float t = (float)fight.Clock / fight.Prelude;
                 var offset = Vector2.Clamp(fight.NPC.Center - Main.LocalPlayer.Center, new(-220), new(220));
@@ -270,6 +292,7 @@ public sealed class EclipseScene : ModSystem
             if (Main.dedServ || !active || Current is not { Trial: 0 } fight || maxDepth < 6 || minDepth >= 6) return;
             int w = Main.screenWidth, h = Main.screenHeight;
             float t = fight.Clock / 60f;
+            float pulse = fight.Cue.BeatPulse;
             float fade = fight.Phase == 1 ? MathHelper.SmoothStep(0, 1, Math.Min(1, fight.Clock / (float)fight.Prelude)) : 1;
             var rect = new Rectangle(0, 0, w, h);
             var field = Firmament.Value;
@@ -279,7 +302,7 @@ public sealed class EclipseScene : ModSystem
             if (skyEffect == null || Reduced) {
                 var size = new Vector2(w, h);
                 float scale = 1.12f * Math.Max(w / (float)field.Width, h / (float)field.Height);
-                batch.Draw(field, size * .5f - drift * h, null, Color.Lerp(Color.White, fight.Glow, .39f) * fade,
+                batch.Draw(field, size * .5f - drift * h, null, Color.Lerp(Color.White, fight.Glow, .39f) * (fade * (.86f + .14f * pulse)),
                     0, field.Size() / 2, scale, SpriteEffects.None, 0);
                 if (fight.Phase == 4) return;
                 var ring = Ring.Value;
@@ -290,7 +313,7 @@ public sealed class EclipseScene : ModSystem
             }
             var fx = skyEffect.Value;
             fx.Parameters["timeAspect"].SetValue(new Vector4(t, w / (float)h, fade, fight.Phase));
-            fx.Parameters["palette"].SetValue(fight.Glow.ToVector3());
+            fx.Parameters["palette"].SetValue(fight.Glow.ToVector3() * (.88f + pulse * .32f));
             fx.Parameters["parallax"].SetValue(drift);
             batch.End();
             batch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,

@@ -111,6 +111,13 @@ public sealed partial class WorldProbe
         }
         if (ticks < 720) return;
         var npc = Main.npc[bossSlot];
+        if (checkKeeper && ticks is 945 or 1190 or 1430 or 1680 or 2630) {
+            var stream = pack.Code.GetType("IEoRP.Common.Systems.BattleStream", true)!;
+            bool playing = stream.GetProperty("Playing", Hidden)!.GetValue(null) is true;
+            Log($"PCM phase={npc.ai[0]} playing={playing}");
+            if (Terraria.Audio.SoundEngine.IsAudioSupported && !playing)
+                throw new InvalidDataException("Battle PCM voice unavailable");
+        }
         if (ticks == 1090) npc.life = npc.lifeMax * 3 / 4;
         if (ticks == 1320) npc.life = npc.lifeMax / 2;
         if (ticks == 1560) npc.life = npc.lifeMax / 4;
@@ -126,8 +133,8 @@ public sealed partial class WorldProbe
             if (ticks == 3110 ? active || bending : loaded && !reduced && (!active || !bending))
                 throw new InvalidDataException("Gravity filter lifecycle");
         }
-        if (ticks is 765 or 860 or 945 or 1015 or 1115 or 1190 or 1260 or 1350 or 1430 or 1500 or 1590 or
-            1680 or 1760 or 1840 or 1910 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060) {
+        if (ticks is 765 or 860 or 945 or 955 or 1015 or 1115 or 1190 or 1239 or 1260 or 1350 or 1430 or 1500 or 1590 or
+            1680 or 1760 or 1840 or 1910 or 2048 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060) {
             if (!npc.active) throw new InvalidDataException("Missing gallery boss");
             capturedPhases |= 1 << (int)npc.ai[0];
             pendingFrame = $"{npc.ModNPC.Name}-{ticks}";

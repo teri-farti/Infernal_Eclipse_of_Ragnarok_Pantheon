@@ -2,9 +2,9 @@
 
 Terraria 1.4.4 · tModLoader 2026.10.3.1 · Play uses the runtime installed with tModLoader.
 
-**Changes in 1.0.5** · The Keeper moves faster in all five phases. The opening lasts 2.4 seconds, and repeat summons and phase transitions take 0.6 seconds. Expect quicker volleys, a faster dash and an accelerating 20-second finale. Damage per hit and warning times stay the same.
+**Changes in 1.0.5** · The Keeper commands the arena from fixed positions. Dodge three heavy strikes and use a full second to retaliate. Eight attacks include a cross-arena ram, closing blades, a contracting cage and a two-tone fan of spears. Accelerating beams carry moving filaments and a bright halo beyond the damage boundary. The final collapse lasts 20 seconds.
 
-Phase I gets a new arrangement with galloping drums and guitar replies. Phases II–V have new tracks, building to 192 BPM. Bursts, slashes, lasers and portal jumps have distinct sounds. Update the server and all clients together.
+A live 180 BPM sequencer drives five phase motifs, industrial drums, distorted bass and impact sounds. The armor opens on charge, the wings recoil on impact and the camera pulls back. Camera motion and distortion can be disabled in IEoRP. Update the server and all clients together.
 
 [![Black Hole main menu](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.5/docs/screenshots/menu_black_hole.png)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.5/docs/screenshots)
 

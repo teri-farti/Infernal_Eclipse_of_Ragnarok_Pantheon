@@ -44,8 +44,9 @@ public sealed class EclipseRibbons : ModSystem
     private void Line(Vector2 a, Vector2 b, float width, Color color, float endWidth, Color end,
         bool feather = false, bool radial = false)
     {
-        if (Math.Max(a.X, b.X) < boundsMin.X || Math.Min(a.X, b.X) > boundsMax.X ||
-            Math.Max(a.Y, b.Y) < boundsMin.Y || Math.Min(a.Y, b.Y) > boundsMax.Y) return;
+        float margin = .5f * Math.Max(width, endWidth);
+        if (Math.Max(a.X, b.X) < boundsMin.X - margin || Math.Min(a.X, b.X) > boundsMax.X + margin ||
+            Math.Max(a.Y, b.Y) < boundsMin.Y - margin || Math.Min(a.Y, b.Y) > boundsMax.Y + margin) return;
         if (used + 6 > vertices.Length) Flush();
         Vector2 v = b - a;
         float length = v.Length();
@@ -156,7 +157,7 @@ public sealed class EclipseRibbons : ModSystem
     {
         var c = f.Center;
         var tint = f.Glow;
-        float angle = f.Clock * .007f;
+        float angle = f.Clock * .015f;
         int sides = f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 };
         var border = f.State.Item2;
         Line(border.TopLeft(), border.TopRight(), 3, tint * .6f);
@@ -199,11 +200,28 @@ public sealed class EclipseRibbons : ModSystem
                 Line(f.NPC.Center + v * 118, f.NPC.Center + v * 133, 5, Core);
             }
         }
-        if (f.Phase is 2 or 3) {
-            for (int i = 0; i < 3; i++) {
-                var p = f.Satellite(i);
-                Line(c, p, 2, tint * .15f);
-                Emitter(p, tint, angle + i, .5f + .5f * MathF.Sin(angle * 5 + i * 2));
+        var cue = f.Cue;
+        if (cue.State == Act.Telegraph) {
+            var cross = f.Mark;
+            float size = 55 + (1 - cue.Charge) * 116;
+            Loop(cross, size, sides, angle + cue.Charge * 3, 3, tint);
+            Loop(cross, size * .72f, 4, -angle, 2, Core);
+            for (int i = 0; i < 4; i++) {
+                var n = (i * MathHelper.PiOver2).ToRotationVector2();
+                Line(cross + n * (size - 20), cross + n * (size + 36), 4, Core);
+            }
+        }
+        // Fractures propagate through the arena behind the live warnings.
+        if (!EclipseScene.Reduced && cue.Recoil > 0 && cue.Attack is Strike.Zenith or Strike.Shears or Strike.Ram) {
+            for (int i = 0; i < 9; i++) {
+                var v = (i * 2.4f + f.Phase).ToRotationVector2();
+                var a = f.Mark;
+                for (int j = 1; j <= 9; ++j) {
+                    var b = a + v * (65 + 14 * j) + new Vector2(-v.Y, v.X) * (51 * MathF.Sin(i * 19 + j * 7));
+                    Line(a, b, 13 - j, Ink * cue.Recoil);
+                    Line(a, b, 6 - .5f * j, tint * cue.Recoil);
+                    a = b;
+                }
             }
         }
     }
@@ -215,10 +233,147 @@ public sealed class EclipseRibbons : ModSystem
         Line(a, b, width, Gold * .93f);
     }
 
-    private void Shot(EclipseBolt bolt)
+    private void Plume(EclipseBolt bolt)
     {
         int age = bolt.Age;
+        Color hue = bolt.Shape == Form.Dawn ? new Color(124, 149, 255) : new Color(255, 115, 59);
+        if (age < 0) {
+            float charge = 1 + age / (float)bolt.Warning;
+            Vector2 a = bolt.Origin;
+            for (int i = 1; i <= 21; ++i) {
+                var b = bolt.At(Concert.Stop + i);
+                Line(a, b, 5, Ink * .74f);
+                Line(a, b, 1 + charge * 2, Color.Lerp(hue, Core, charge * .66f));
+                a = b;
+            }
+            var rune = bolt.At(Concert.Stop + 2 + (int)(4 * (1 - charge)));
+            Aura(rune, 64, Light(hue, .9f));
+            Loop(rune, 14 - 5 * charge, 4, bolt.Projectile.ai[0], 3, Core);
+            return;
+        }
+        bolt.Segment(age, out var tail, out var tip);
+        var d = (tip - tail).SafeNormalize(bolt.Direction);
+        var n = new Vector2(-d.Y, d.X);
+        for (int i = 1; i <= 6 && i + Concert.Stop <= age; ++i) {
+            float fade = 1 - i / 7f;
+            var a = bolt.At(age - i);
+            var b = bolt.At(age - i + 1);
+            Line(a, b, 50 * fade, Light(hue, fade * .56f), 67 * fade, Light(hue, fade * .85f), true);
+            Line(a, b, 10 * fade, hue * fade, 15 * fade, Core * fade);
+            for (int side = -1; side <= 1; side += 2)
+                Line(a + n * (side * i * 5), b + n * (side * (i - 1) * 5), 2, hue * fade);
+        }
+        Aura(tip, 93, Light(hue, .86f));
+        Line(tail - d * 18, tip + d * 9, 36, Ink, 1, Ink);
+        Line(tail - d * 14, tip + d * 8, 29, hue, 1, Core);
+        Line(tail - d * 18, tip + d * 6, 14, Core, 1, Core);
+        for (int side = -1; side <= 1; side += 2)
+            Line(tip - d * 56 + n * (side * 26), tip, 2, hue, 7, Core);
+    }
+
+    private void Torrent(EclipseBolt bolt, Vector2 p, Vector2 tip, float w)
+    {
+        bool stellar = bolt.Shape == Form.Sun;
+        bool blade = bolt.Shape is Form.Slash or Form.LeftBlade or Form.RightBlade;
+        bool economy = EclipseScene.Reduced;
+        int age = bolt.Age;
+        float ageF = Math.Max(0, age - Concert.Stop);
+        float speed = stellar ? 59 + 3.2f * ageF : 67 + 2.8f * ageF;
+        var d = (tip - p).SafeNormalize(Vector2.UnitY);
+        var n = new Vector2(-d.Y, d.X);
+        var hue = stellar ? new Color(120, 71, 255) : blade ? new Color(255, 31, 98)
+            : bolt.Shape == Form.Laser ? new Color(255, 64, 18) : new Color(25, 137, 255);
+        var rim = stellar ? new Color(56, 235, 255) : blade ? new Color(255, 126, 201)
+            : bolt.Shape == Form.Laser ? new Color(255, 192, 41) : new Color(87, 255, 234);
+        float len = Vector2.Distance(tip, p);
+        float pulse = .9f + .1f * MathF.Cos(age * 1.7f);
+        if (stellar) {
+            float y = (boundsMin.Y + boundsMax.Y) * .5f;
+            Line(new(boundsMin.X, y), new(boundsMax.X, y), boundsMax.Y - boundsMin.Y,
+                new Color(6, 2, 20) * .36f);
+        }
+        // Three concentric, additive falloffs. Keep the opaque boundary on top.
+        float extent = (stellar ? 7.8f : 5.9f) * w;
+        if (!economy) Line(p, tip, extent, Light(hue, .45f * pulse), extent * 1.08f, Light(hue, .36f), true);
+        Line(p, tip, w * 3.8f, Light(hue, .92f), w * 3.8f, Light(hue, .94f), true);
+        for (int side = -1; side <= 1; side += 2) {
+            var edge = n * (side * w * .5f);
+            Line(p + edge, tip + edge, w, Light(rim, .63f), w, Light(hue, .85f), true);
+        }
+        Line(p, tip, w + 6, Ink);
+        Line(p, tip, w, hue);
+        Line(p, tip, w * .81f, rim);
+        Line(p, tip, w * .53f, Core);
+        if (len < 100) return;
+        // Render in world space. Only the texture flow accelerates here. The
+        // physical sweep uses the two endpoints shared with Colliding.
+        float shift = ageF * speed;
+        int strands = economy ? 1 : stellar ? 4 : 2;
+        for (int side = -1; side <= 1; side += 2) {
+            var edge = n * (side * w);
+            for (int j = 0; j < strands; j++) {
+                float offset = .27f + j * .059f;
+                float amp = stellar ? .095f : .024f;
+                float step = stellar ? 26 : 42;
+                Vector2 a = p + edge * offset;
+                for (float x = step; x < len; x += step) {
+                    float wave = MathF.Sin((x - shift * (.54f + .13f * j)) * .021f + side * j + j * 2.5f);
+                    var b = p + d * x + edge * (offset + wave * amp);
+                    Line(a, b, w * (.035f + .021f * wave) + 1, j % 2 == 0 ? Core : hue);
+                    a = b;
+                }
+            }
+            float stride = stellar ? 168 : 128;
+            for (float x = (shift + (side < 0 ? 37 : 0)) % stride; x < len; x += stride) {
+                var point = p + d * x;
+                var head = point + edge * .47f;
+                Line(head - 90 * d, head, 0, Color.Transparent, w * .064f, Core);
+                Line(head, point - d * 32 + edge * .22f, 4, Core, 8, rim);
+                if (economy) continue;
+                var spark = point + edge * (.75f + .22f * MathF.Sin(x * .013f + ageF));
+                Line(spark - 113 * d, spark, 1, Color.Transparent, 4, Light(rim, .95f));
+                Aura(spark, 44, Light(hue, .66f));
+            }
+        }
+        if (!economy) {
+            for (int i = 0; i < 36; ++i) {
+                float s = (i * 193.17f + ageF * (83 + 7 * (i % 5))) % len;
+                float side = i % 2 == 0 ? 1 : -1;
+                float u = (i * .618f + ageF * .069f) % 1;
+                var spark = p + d * s + n * (side * w * (.53f + u * u * 1.17f));
+                Line(spark - d * (30 + i % 7 * 12) - n * (side * u * 18), spark,
+                    0, Color.Transparent, 4, Light(Core, 1 - u * .72f));
+                if (i % 4 == 0) {
+                    Line(spark - n * 19, spark + n * 19, 3, Light(rim, .8f), 1, Color.Transparent);
+                    Aura(spark, 65, Light(rim, .55f));
+                }
+            }
+        }
+        Aura(p, w * 5, Light(hue, .87f));
+        Aura(p, w * 2.8f, Light(Core, .89f));
+        Emitter(p, rim, ageF * .41f, 1);
+    }
+
+    private void Shot(EclipseBolt bolt)
+    {
+        if (bolt.Shape is Form.Dawn or Form.Dusk) { Plume(bolt); return; }
+        int age = bolt.Age;
         var p = bolt.Origin;
+        if (bolt.Shape == Form.Blast) {
+            float charge = Math.Clamp(1 + age / (float)bolt.Warning, 0, 1);
+            float r = age < 0 ? bolt.Span : bolt.Radius;
+            var edge = EclipseScene.Current?.Glow ?? Ember;
+            Aura(p, 2 * r, Light(edge, age < 0 ? .25f : .91f));
+            Loop(p, r, 48, 0, 9, Ink);
+            Loop(p, r, 48, 0, 5, age < 0 ? Gold : Core);
+            Loop(p, r * (1 - charge), 12, charge * 3, 3, Gold);
+            for (int i = 0; i < 22; i++) {
+                var v = (i * MathHelper.TwoPi / 22).ToRotationVector2();
+                Line(p + v * 3, p + v * r, 3, edge * .3f, age < 0 ? 9 : r * .3f,
+                    age < 0 ? Ember * .58f : Core);
+            }
+            return;
+        }
         if (age >= 0 && !bolt.Beam && (bolt.Shape != Form.Portal || age > EclipseBolt.Warp + 6)) {
             var head = bolt.Projectile.Center;
             // Keep a conservative margin for curved tails. Never cull forecasts or beams.
@@ -230,12 +385,36 @@ public sealed class EclipseRibbons : ModSystem
             float t = 1 + age / (float)bolt.Warning;
             if (bolt.Beam) {
                 var tip = bolt.Tip;
+                if (bolt.Shape is Form.Laser or Form.Sun) bolt.Segment(0, out p, out tip);
+                if (bolt.Shape is Form.Cage or Form.LeftBlade or Form.RightBlade or Form.Sun or Form.Laser) {
+                    Vector2 previous = p, end = tip;
+                    for (int i = 1; i <= 8; ++i) {
+                        bolt.Segment(Concert.Stop + 2 * i, out var u, out var v);
+                        Line(previous, u, 3, Gold);
+                        Line(end, v, 3, Gold);
+                        Line(u, v, i == 8 ? 4 : 2, Gold * (i == 8 ? .83f : .22f));
+                        previous = u;
+                        end = v;
+                    }
+                }
                 Line(p, tip, bolt.Width, Ember * (.09f + t * .22f));
                 Forecast(p, tip, 1 + t * 2);
-                Emitter(p, Gold, t * 2, t);
+                Emitter(p, Gold, t * 9, t);
+                var travel = (tip - p).SafeNormalize(Vector2.UnitY);
+                var across = new Vector2(-travel.Y, travel.X);
+                int bars = Math.Max(1, (int)((tip - p).Length() / 173));
+                for (int i = 0; i < bars; ++i) {
+                    float u = (i + (t * (5 + 9 * t)) % 1) / bars;
+                    var head = Vector2.Lerp(p, tip, u);
+                    for (int side = -1; side <= 1; side += 2) {
+                        var wing = across * (side * bolt.Width * .45f);
+                        Line(head + wing - travel * 39, head + wing, 1, Color.Transparent, 3, Gold);
+                        Line(head + wing, head + wing * .56f - travel * 16, 3, Core, 1, Ember);
+                    }
+                }
                 // Place countdowns along long cuts, including when both ends are off screen.
                 for (int i = 1; i < 6; i++)
-                    Loop(Vector2.Lerp(p, tip, i / 6f), 5 + 28 * (1 - t), 10, t, 2, Gold);
+                    Loop(Vector2.Lerp(p, tip, i / 6f), 5 + 28 * (1 - t), 10, t * 6, 2, Gold);
             }
             else {
                 if (bolt.Shape == Form.Portal) {
@@ -266,25 +445,14 @@ public sealed class EclipseRibbons : ModSystem
             }
         }
         else if (bolt.Beam) {
-            var tip = bolt.Tip;
+            bolt.Segment(age, out p, out var tip);
             float w = bolt.Width;
-            var edge = bolt.Shape == Form.Slash ? new Color(255, 31, 98) : Ember;
-            var halo = Light(edge, .57f);
-            Line(p, tip, w * 3.8f, halo, w * 3.8f, halo, true);
-            Line(p, tip, w + 5, Ink);
-            Line(p, tip, w, edge);
-            Line(p, tip, w * .79f, Gold);
-            Line(p, tip, w * .58f, Core);
-            if (!EclipseScene.Reduced && bolt.Shape != Form.Wall) {
-                var dir = bolt.Direction;
-                var normal = new Vector2(-dir.Y, dir.X);
-                for (int i = 0; i < 24; ++i) {
-                    var spark = p + (tip - p) * ((i * .618034f + age * .023f) % 1)
-                        + normal * ((i % 2 == 0 ? 1 : -1) * w * (.57f + .11f * (i % 4)));
-                    Line(spark - dir * (20 + 13 * (i % 6)), spark, 0, Color.Transparent, 3, Light(Gold, .92f));
-                }
+            if (bolt.Shape == Form.Ram) {
+                Line(bolt.Origin, p, 2, Color.Transparent, w * .84f, Light(Ember, .43f), true);
+                Aura(tip, w * 1.6f, Light(Core, .94f));
+                Loop(tip, w / 2, 20, age * .06f, 4, Core);
             }
-            Emitter(p, edge, age * .08f, 1);
+            Torrent(bolt, p, tip, w);
         }
         else {
             int tail = bolt.Shape == Form.Portal && age >= EclipseBolt.Warp ? EclipseBolt.Warp : 0;
@@ -336,6 +504,17 @@ public sealed class EclipseRibbons : ModSystem
             Arena(f);
             foreach (var shot in Main.ActiveProjectiles)
                 if (shot.ModProjectile is EclipseBolt bolt) Shot(bolt);
+            if (!EclipseScene.Reduced && GetInstance<EncounterConfig>().Distortion) {
+                var cue = f.Cue;
+                float flash = cue.State == Act.PhaseTransition || f.Finale && f.Clock <= 6
+                    ? Math.Max(0, 1 - f.Clock / 7f)
+                    : cue.State == Act.Execute && cue.Index == 2 ? Math.Max(0, 1 - cue.Delta / 5f) : 0;
+                if (flash > 0) {
+                    var y = (boundsMin.Y + boundsMax.Y) * .5f;
+                    Line(new Vector2(boundsMin.X, y), new Vector2(boundsMax.X, y),
+                        boundsMax.Y - boundsMin.Y, Light(Core, Concert.Flash * flash));
+                }
+            }
             Flush();
         }
         finally {
