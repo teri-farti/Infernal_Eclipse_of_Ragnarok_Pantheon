@@ -14,7 +14,7 @@
 
 **Start here** · [Download 1.0.0](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.0) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_1_0.md)
 
-Terraria 1.4.4 · tModLoader 2026.10.3.1. Use the included `launch_ieooc.py` and bootstrap for the full pack. Subscribe to third-party content separately. The [Steam Workshop](https://steamcommunity.com/app/1281930/workshop/) and [itch.io](https://itch.io/) listings are pending. [Publishing materials](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/publish)
+Terraria 1.4.4 · tModLoader 2026.10.3.1. Start the extracted profile with `Play.cmd` on Windows or `python3 start_pack.py` on Linux and macOS. Subscribe to third-party content separately. The [Steam Workshop](https://steamcommunity.com/app/1281930/workshop/) and [itch.io](https://itch.io/) listings are pending. [Publishing materials](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.0/publish)
 
 [Original collection comparison · список по профилям](docs/ORIGINAL_COMPARISON.md) · 33 of 54 original items retained, 21 absent and 51 Workshop additions in FullLight RU.
 
@@ -31,6 +31,10 @@ The **Black Hole** stays centered as the pointer moves. Starlight bends around t
 | [![Both tabs of the adaptive Codex](docs/screenshots/ui_pantheon_checklist.png)](docs/screenshots/ui_pantheon_checklist.png) | [![Live profiler beside a weapon preview and audit excerpt](docs/screenshots/ui_ieooc_perf_tools.png)](docs/screenshots/ui_ieooc_perf_tools.png) |
 
 Captured in tModLoader with ClientQA. The Codex image pairs two tabs. The diagnostics view puts a sample tooltip and two world audit rows beside the live profiler. In Auto mode, the UI reads panels and colors from the active resources without machine learning.
+
+**Test PC / Тестовый ПК** · Windows, AMD Ryzen 7 7800X3D, GeForce RTX 3070, 64 GB RAM. This is a reference configuration. Minimum hardware requirements have not been measured. The FullLight RU stress test against Devourer of Gods with Eternity Soul averaged 31.1 FPS (1% low 10.8 FPS). For lighter hardware, start with Core or Core RU.
+
+**Перед запуском** закройте другие окна tModLoader. Для проверки без запуска игры выполните `Play.cmd --check` из папки профиля в cmd.exe. Если проверка не прошла, сверьте версии и SHA-256 зависимостей. При переходе между профилями сделайте резервную копию сохранений и создайте новый мир.
 
 **Performance targets** are 165 FPS outside combat and 80+ FPS in combat. Earlier 1280×720 FullLight RU tests averaged 128.2 FPS at rest and 86.3 FPS against the Eater of Worlds, with a 52.3 FPS combat 1% low. [Test conditions and results](docs/V1_1_0_PERFORMANCE.md)
 
