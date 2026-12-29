@@ -55,8 +55,11 @@ public sealed class RenderCoordinator : ModSystem
         nextCheck = Environment.TickCount64 + 1500;
         Packs.Clear();
         if (Main.AssetSourceController?.ActiveResourcePackList is { } list)
-            foreach (var pack in list.EnabledPacks)
-                if (PackNames.Contains(pack.Name, StringComparer.OrdinalIgnoreCase)) Packs.Add(pack.Name);
+            foreach (var pack in list.EnabledPacks) {
+                // Infernum's display name has a different color tag on every letter.
+                if (pack.FileName == "2984690452") Packs.Add("Calamity Infernum Music Pack V3");
+                else if (PackNames.Contains(pack.Name, StringComparer.OrdinalIgnoreCase)) Packs.Add(pack.Name);
+            }
         colored = coloredMod || Packs.Contains("Boss Colored Relics");
     }
 
