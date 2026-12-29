@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.0.3"
+PACK_VERSION = "1.0.4"
 VERSION = "1.1.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 

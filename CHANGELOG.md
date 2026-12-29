@@ -1,5 +1,10 @@
 # Changelog
 
+## Pack 1.0.4 · Peanut tiles and chat
+
+- Fixed camera jitter between the dirt and peanut layers under SOTS bushes. Existing worlds keep their tiles and drops, including Evostone and dirt.
+- Disabled the delayed Ragnarok welcome messages in all four profiles. The chat filter also covers the later messages in existing saves.
+
 ## Pack 1.0.3 · FullLight resource collection
 
 - Both FullLight editions enable nine Terraria resource packs, including Calamity Infernum Music Pack V3. Open the [resource collection](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) and choose **Subscribe to all**. Core editions need only the mod collection.

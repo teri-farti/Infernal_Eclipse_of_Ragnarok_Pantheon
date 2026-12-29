@@ -86,6 +86,7 @@ def test(save):
             if edition == "FullLight":
                 assert [p["SortingOrder"] for p in config["ResourcePacks"]] == list(range(9))
             assert read(save / "ModConfigs/IEoOC_WorldProtectionConfig.json")["Snapshots"] == 5
+            assert read(pack / "ModConfigs/RagnarokMod_ClientConfig.json")["StartText"] is False
     assert len(list(save.glob("IE-backup-*/config.json"))) == 4
 
 

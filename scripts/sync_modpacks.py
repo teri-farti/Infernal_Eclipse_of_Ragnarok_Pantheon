@@ -77,6 +77,7 @@ def manifests(data, overlay):
                 # Avoid rescanning every accessory effect on every equip update.
                 FargowiltasSouls_ClientConfig=dict(ItemDisabledTooltip=False),
                 Redemption_RedeConfigClient=dict(DisableMPWarning=True),
+                RagnarokMod_ClientConfig=dict(StartText=False),
                 SOTS_SOTSConfig=dict(lowFidelityMode=True),
                 ContinentOfJourney_CoJConfigsClient=dict(WeatherVisualOverlayAlpha=0.0),
                 IEoOC_RebalanceConfig=dict(Balance="PantheonStandard"),

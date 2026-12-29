@@ -9,6 +9,24 @@ internal static class WorkshopSetup
 {
     internal static void Install()
     {
+        // SOTS draws the dirt separately at a fractional camera position. Match
+        // TileDrawing.DrawSingleTile's pixel origin for the peanut overlay.
+        if (!Main.dedServ && ModLoader.TryGetMod("SOTS", out var sots) &&
+            sots.Version == new Version(0, 25, 1, 10))
+            SafeDetourManager.Add("Client/SotsPeanutGround", () => {
+                var draw = sots.Code.GetType("SOTS.Items.PeanutOreTile", true)!
+                    .GetMethod(nameof(ModTile.PreDraw), [typeof(int), typeof(int), typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch)])!;
+                return new ILHook(draw, il => {
+                    var c = new ILCursor(il);
+                    c.GotoNext(i => i.MatchCall<Vector2>("get_Zero"), i => i.MatchLdcI4(0),
+                        i => i.MatchCall("SOTS.SOTSTile", "DrawSlopedGlowMask"));
+                    c.Remove();
+                    c.EmitDelegate<Func<Vector2>>(() => {
+                        Vector2 camera = Main.Camera.UnscaledPosition;
+                        return Main.screenPosition - new Vector2((int)camera.X, (int)camera.Y);
+                    });
+                }).Dispose;
+            });
 
         // WotG can place a sound source above the map during a boss intro.
         // Skip that occlusion ray only. The sound itself can still play.

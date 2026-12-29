@@ -13,6 +13,9 @@ namespace IEoOC.Compatibility;
 [Autoload(Side = ModSide.Client)]
 public sealed class WorldEntryChat : ModSystem
 {
+    // Ragnarok schedules StartText up to 3600 ticks after player entry.
+    // Existing saves keep their own config when the launcher installs an update.
+    private const int EntryWindow = 1800, RagnarokWindow = 3900;
     private int remaining;
     private Action<GameTime>? configTip;
     private object? ui;
@@ -60,7 +63,7 @@ public sealed class WorldEntryChat : ModSystem
 
     public override void OnWorldLoad()
     {
-        remaining = 1800;
+        remaining = RagnarokWindow;
         // The WotG help screen bypasses both chat and the notification tracker.
         // Leave the player's photosensitivity and graphics settings intact.
         if (configTip == null && ModLoader.TryGetMod("NoxusBoss", out var gods)) {
@@ -104,7 +107,7 @@ public sealed class WorldEntryChat : ModSystem
     private void Notify(On_InGameNotificationsTracker.orig_AddNotification orig, IInGameNotification notice)
     {
         var type = notice.GetType();
-        if (remaining > 0 && (type.Namespace == "InfernalEclipseAPI.Content.UI.Notificatons" ||
+        if (remaining > RagnarokWindow - EntryWindow && (type.Namespace == "InfernalEclipseAPI.Content.UI.Notificatons" ||
             type.FullName is "FargowiltasCrossmod.Content.Calamity.UI.InfernumNotification" or
                 "ThrowerUnification.Content.UI.BalancingNotification" or
                 "FargowiltasSouls.Content.UI.NoDLCNotification" or
@@ -117,13 +120,14 @@ public sealed class WorldEntryChat : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (remaining > 0 && --remaining == 1680) RestorePrompt();
+        if (remaining > 0 && --remaining == RagnarokWindow - 120) RestorePrompt();
     }
 
     private void Add(On_RemadeChatMonitor.orig_AddNewMessage orig, RemadeChatMonitor chat,
         string text, Color color, int widthLimit)
     {
-        if ((remaining > 0 || Main.netMode == NetmodeID.MultiplayerClient && color == Color.Red) && IsEntryNotice(remaining > 0)) {
+        if ((remaining > 0 || Main.netMode == NetmodeID.MultiplayerClient && color == Color.Red) &&
+            IsEntryNotice(remaining > RagnarokWindow - EntryWindow)) {
             Mod.Logger.Debug($"World entry notice: {text}");
             return;
         }
@@ -141,11 +145,11 @@ public sealed class WorldEntryChat : ModSystem
             // all network recovery logic still run after the chat callback.
             if (owner == "InnoVault.GameSystem.VaultLoadingProgress" &&
                 method?.Name is "EmitTimeoutWarning" or "Tick") return true;
+            if (owner == "RagnarokMod.Utils.RagnarokModPlayer" && method?.Name == "HandleTextChatMessages") return true;
             if (!joining) continue;
             if (owner == "MagicStorage.StoragePlayer" && method?.Name == "PreUpdate" ||
                 owner == "InfernumMode.Core.GlobalInstances.Players.MultiplayerWarningPlayer" ||
-                method?.Name == "HandleTextChatMessages" && owner is
-                    "CalamityMod.CalPlayer.CalamityPlayer" or "RagnarokMod.Utils.RagnarokModPlayer") return true;
+                method?.Name == "HandleTextChatMessages" && owner == "CalamityMod.CalPlayer.CalamityPlayer") return true;
             if (method?.Name == "OnEnterWorld" && owner is
                 "FixedAchievements.Common.FAMod.FixedAchievementsPlayer" or
                 "InfernalEclipseAPI.Core.Players.InfernalPlayer" or "SOTS.SOTSPlayer" or

@@ -9,7 +9,7 @@ FullLight adds lighting, skies, visual effects and a black hole main menu to Cor
 1. Install Terraria and tModLoader through Steam.
 2. Click Subscribe to all on this page.
 3. Open the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]collection of 9 Terraria resource packs[/url] and click Subscribe to all there too.
-4. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download InfernalEclipse_FullLight_v1.0.3.zip from GitHub[/url] and extract the entire archive.
+4. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download InfernalEclipse_FullLight_v1.0.4.zip from GitHub[/url] and extract the entire archive.
 5. Wait for Steam to finish downloading, close tModLoader and run [b]Play.cmd[/b]. On Linux or macOS run bash Play.sh.
 
 Use Play each time to enable the profile and load its compatibility fixes. No separate Python or .NET installation is needed.
