@@ -38,7 +38,7 @@ public abstract partial class Encounter
     private void DashPair(Player player, int sign)
     {
         var aim = (Lead(player) - NPC.Center).SafeNormalize(Vector2.UnitY);
-        dash = aim * 36;
+        dash = aim * (Gentle ? 36 : 45);
         dashAt = Clock + Warning;
         NPC.velocity = Vector2.Zero;
         NPC.netUpdate = true;
@@ -48,7 +48,7 @@ public abstract partial class Encounter
 
     internal Vector2 Satellite(int index)
     {
-        float angle = Time * (Phase == 2 ? -.009f : .015f) + index * MathHelper.TwoPi / 3;
+        float angle = Time * (Phase == 2 ? -.014f : .021f) + index * MathHelper.TwoPi / 3;
         return Center + angle.ToRotationVector2() * new Vector2(692, 410);
     }
 
@@ -69,21 +69,22 @@ public abstract partial class Encounter
     {
         int t = Time;
         switch (Phase) {
-            case 1: // 120 BPM. Two locks, then a dash and its delayed counter-cut.
-                int beat = t % 300;
-                if (beat is 0 or 60 or 240) Fan(NPC.Center, Lead(target), 4, .14f, 14);
-                if (beat == 120) DashPair(target, t / 300 % 2 == 0 ? 1 : -1);
-                if (beat == 180) Ring(Center, 14, t * .007f, 9, Form.Orbit);
-                if (Fierce && beat == 30) Fan(Center, target.Center, 2, .38f, 11);
+            case 1: // Two beats per attack at 160 BPM, with a delayed counter-cut.
+                int beat = t % 225;
+                if (beat is 0 or 45 or 180) Fan(NPC.Center, Lead(target), 4, .14f, 16);
+                if (beat == 90) DashPair(target, t / 225 % 2 == 0 ? 1 : -1);
+                if (beat == 135) Ring(Center, 14, t * .007f, 11, Form.Orbit);
+                if (Fierce && beat == 30) Fan(Center, target.Center, 2, .38f, 13);
                 break;
-            case 2: // 144 BPM. A traveling gate and three shards firing in canon.
-                int bar = t / 100;
-                if (t % 100 == 0) Lattice(bar, bar % 2 == 0, 9, 144);
-                if (t % 100 is 25 or 50 || Fierce && t % 100 == 75) {
-                    var shard = Satellite(t / 25 % 3);
-                    Fan(shard, target.Center, 2, .21f, 13);
+            case 2: // Alternate 21 and 22 ticks for the traveling gate and shard replies.
+                int bar = t / 86;
+                int offset = t % 86;
+                if (offset == 0) Lattice(bar, bar % 2 == 0, 9, 144);
+                if (offset is 21 or 43 || offset == 64 && (Fierce || bar % 2 == 1)) {
+                    var shard = Satellite((bar + offset / 21) % 3);
+                    Fan(shard, target.Center, 2, .21f, 15);
                 }
-                if (t % 200 == 75) Ring(NPC.Center, 12, bar * .29f, 10);
+                if (offset == 64 && bar % 2 == 0) Ring(NPC.Center, 12, bar * .29f, 12);
                 break;
             case 3: // 180 BPM. Orthogonal locks are staggered by half a beat.
                 if (t % 80 == 0) {
@@ -92,27 +93,31 @@ public abstract partial class Encounter
                     Beam(target.Center, axis + MathHelper.PiOver2, Form.Laser, 10);
                     if (Fierce) Beam(Lead(target), axis + .42f, Form.Laser, 25);
                 }
-                if (t % 80 == 20) Fan(Satellite(t / 80 % 3), Lead(target), 3, .18f, 16, Form.Portal);
-                if (t % 80 == 60) Fan(Satellite((t / 80 + 1) % 3), target.Center, 3, .26f, 13);
+                if (t % 80 == 20) Fan(Satellite(t / 80 % 3), Lead(target), 3, .18f, 18, Form.Portal);
+                if (t % 80 == 40) Ring(NPC.Center, 7, t * .009f, 12, Form.Orbit);
+                if (t % 80 == 60) Fan(Satellite((t / 80 + 1) % 3), target.Center, 3, .26f, 15);
                 break;
             case 4: // 180 BPM. The two arms interleave and reverse every four measures.
-                if (t % 20 == 0) {
-                    float turn = t / 20 * .177f * (t / 320 % 2 == 0 ? 1 : -1);
-                    Ring(Center, 8, turn, 11);
-                    if (t % 40 == 0) Ring(NPC.Center, 7, -turn, 12, Form.Orbit);
-                }
+                // Queue the cut first so it has priority over simultaneous ring cues.
                 if (t % 120 == 60) Beam(Lead(target), t * .005f, Form.Slash);
+                if (t % 20 == 0) {
+                    float turn = (16 - Math.Abs(16 - t / 20 % 32)) * .24f;
+                    Ring(Center, 8, turn, 13);
+                    if (t % 40 == 0) Ring(NPC.Center, 7, -turn, 14, Form.Orbit);
+                }
                 if (Fierce && t % 80 == 40) Fan(Satellite(0), target.Center, 2, .17f, 15);
                 break;
             case 5:
-                // 10 bars at 120 BPM. Leave the last two beats clear for the nova.
-                if (t >= Survival - 90) break;
-                if (t % 30 == 0) Ring(Center, 9 + t / 300, t * .0052f, 10 + t / 300);
+                // Increase the cadence with smaller rings and stop spawning before the nova.
+                t--; // No prelude here. The first AI update already has Clock == 1.
+                if (t > Survival - 120) break;
                 if (t < 360 && t % 120 == 0) Lattice(t / 120, t % 240 == 0, 8, 151);
                 if (t >= 360 && t % 90 == 0) Beam(target.Center, t * .006f, Form.Slash);
                 if (t >= 720 && t % 60 == 30)
-                    Fan(NPC.Center, Lead(target), Fierce ? 4 : 2, .32f, 14, Form.Portal);
+                    Fan(NPC.Center, Lead(target), Fierce ? 4 : 2, .32f, 16, Form.Portal);
+                int interval = t < 360 ? 30 : t < 720 ? 24 : 20;
                 if (t == 1080) Ring(Center, 24, .12f, 18);
+                else if (t % interval == 0) Ring(Center, 9, t * .006f, 12 + t / 300);
                 break;
         }
     }

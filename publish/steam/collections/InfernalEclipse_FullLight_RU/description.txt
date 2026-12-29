@@ -9,7 +9,7 @@ FullLight RU добавляет к Core RU освещение, ночное не
 1. Установите Terraria и tModLoader в Steam.
 2. Нажмите «Подписаться на всё» на этой странице.
 3. Откройте [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]коллекцию из 9 ресурс-паков Terraria[/url] и снова нажмите «Подписаться на всё».
-4. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Скачайте InfernalEclipse_FullLight_RU_v1.0.4.zip с GitHub[/url] и распакуйте архив целиком.
+4. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Скачайте InfernalEclipse_FullLight_RU_v1.0.5.zip с GitHub[/url] и распакуйте архив целиком.
 5. Дождитесь загрузки в Steam, закройте tModLoader и запустите [b]Play.cmd[/b]. На Linux и macOS выполните bash Play.sh.
 
 Запускайте сборку через Play каждый раз. Он включает профиль и исправления совместимости. Устанавливать Python и .NET отдельно не нужно.

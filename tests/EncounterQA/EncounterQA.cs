@@ -210,24 +210,30 @@ public sealed class EncounterQA : Mod
                     for (int phase = 1; phase <= gates.Length; phase++) {
                         n.life = (int)(n.lifeMax * gates[phase - 1]);
                         int previous = count;
+                        int first = phase switch { 1 => 144, 5 => 1, _ => 36 };
+                        int maxGap = phase switch { 1 => 45, 2 => 22, 5 => 30, _ => 20 };
+                        int lastVolley = first - maxGap;
                         for (int tick = 1; tick <= (phase == 5 ? 1200 : 540); tick++) {
                             n.ModNPC.AI();
                             n.position += n.velocity;
                             if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
                                 throw new Exception("Survival time or shield mismatch " + tick);
-                            if (phase == 1 && tick == 120 && !n.dontTakeDamage)
-                                throw new Exception("Missing full introduction");
+                            if (phase != 5 && n.dontTakeDamage != (tick < first))
+                                throw new Exception($"Shield mismatch in phase {phase} at {tick}");
                             int concurrent = 0;
                             foreach (var bolt in Main.ActiveProjectiles) {
                                 if (bolt.ModProjectile?.Mod != rp) continue;
                                 concurrent++;
                                 if (bolt.timeLeft == 260) {
+                                    if (tick < first || phase == 5 && tick > 1081)
+                                        throw new Exception($"Unexpected volley in phase {phase} at {tick}");
+                                    lastVolley = tick;
                                     if (bolt.ModProjectile.CanDamage() != false) throw new Exception("Unsafe telegraph");
                                     using var packet = new MemoryStream();
                                     using var writer = new BinaryWriter(packet);
                                     bolt.ModProjectile.SendExtraAI(writer);
                                     int warning = packet.GetBuffer()[3];
-                                    if (warning < 40) throw new Exception("Insufficient notice");
+                                    if (warning < 42) throw new Exception("Insufficient notice");
                                     bolt.timeLeft -= warning;
                                     if (bolt.ModProjectile.CanDamage() == false) throw new Exception("Inactive attack");
                                     packet.Position = 0;
@@ -239,6 +245,8 @@ public sealed class EncounterQA : Mod
                                 bolt.ModProjectile.AI();
                                 bolt.timeLeft--;
                             }
+                            if ((phase != 5 || tick <= 1081) && tick - lastVolley >= maxGap)
+                                throw new Exception($"Missed volley in phase {phase} at {tick}");
                             peak = Math.Max(peak, concurrent);
                         }
                         if (count == previous) throw new Exception("No attacks in " + key + phase);
@@ -302,7 +310,7 @@ public sealed class EncounterQA : Mod
                     npc.Center = player.Center - new Vector2(0, 320);
                     for (int tick = 1; tick <= 330; tick++) {
                         npc.ModNPC.AI();
-                        if (tick == 210 && npc.dontTakeDamage) throw new Exception("Intro never ended");
+                        if (tick == 144 && npc.dontTakeDamage) throw new Exception("Intro never ended");
                     }
                     if (npc.target != 1) throw new Exception("Alive players did not rotate");
                     int size = Main.projectile.Count(p => p.active && p.ModProjectile?.Mod == rp);

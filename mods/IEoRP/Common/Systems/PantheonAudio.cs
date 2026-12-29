@@ -16,6 +16,10 @@ internal static class PantheonAudio
     internal static readonly SoundStyle Charge = new("IEoRP/Assets/Sounds/LaserCharge") { Volume = .56f };
     internal static readonly SoundStyle Gravity = new("IEoRP/Assets/Sounds/GravityWell") { Volume = .61f };
     internal static readonly SoundStyle Supernova = new("IEoRP/Assets/Sounds/Supernova") { Volume = .78f };
+    internal static readonly SoundStyle Burst = new("IEoRP/Assets/Sounds/SolarBurst") { Volume = .37f, PitchVariance = .10f, MaxInstances = 2 };
+    internal static readonly SoundStyle Cut = new("IEoRP/Assets/Sounds/RiftCut") { Volume = .63f, PitchVariance = .14f, MaxInstances = 2 };
+    internal static readonly SoundStyle Lance = new("IEoRP/Assets/Sounds/PhotonLance") { Volume = .54f, PitchVariance = .08f, MaxInstances = 2 };
+    internal static readonly SoundStyle Warp = new("IEoRP/Assets/Sounds/PortalSnap") { Volume = .43f, PitchVariance = .12f, MaxInstances = 2 };
 
     internal static readonly SoundStyle Roar = new("IEoRP/Assets/Sounds/PantheonBossRoar") { Volume = .74f };
     internal static readonly SoundStyle Warning = new("IEoRP/Assets/Sounds/EclipseTelegraph") { Volume = .74f, MaxInstances = 2 };

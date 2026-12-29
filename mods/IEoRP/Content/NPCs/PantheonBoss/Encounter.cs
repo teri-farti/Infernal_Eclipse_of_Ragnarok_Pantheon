@@ -9,7 +9,7 @@ public abstract partial class Encounter : ModNPC
     internal Vector2 Center => new(NPC.ai[2], NPC.ai[3]);
     internal bool Encore;
     internal int Phases => 5;
-    internal int Prelude => Phase == 1 && !Encore ? 210 : Phase == 5 ? 0 : 60;
+    internal int Prelude => Phase == 1 && !Encore ? 144 : Phase == 5 ? 0 : 36;
     internal int Time => Clock - Prelude;
     internal const int Survival = 1200;
     internal bool Finale => Phase == 5;
@@ -27,7 +27,7 @@ public abstract partial class Encounter : ModNPC
     private Vector2 dash;
     private int dashAt;
     private int announcedPhase, previousClock;
-    private uint? lastVolley;
+    private uint? lastVolley, lastRelease, lastWarp;
     private bool collapsed;
 
     public override string Texture => "IEoRP/Assets/Boss/" + Name;
@@ -171,17 +171,24 @@ public abstract partial class Encounter : ModNPC
             NPC.netUpdate = true;
         }
         var point = Vector2.Clamp(target.Center - Center, new(-650, -220), new(650, 220));
-        var orbit = (Clock * .016f).ToRotationVector2();
-        var goal = Time < 0 || Finale ? Center - new Vector2(0, Finale ? 192 : 198) :
-            Center + point * .65f + orbit * new Vector2(397, 81) - new Vector2(0, 136);
+        // The eye changes direction between phases. All motion follows the
+        // synced clock, including the lateral sweep during the survival phase.
+        float angle = Time * MathHelper.TwoPi / (Phase switch { 2 => -200, 3 => 160, _ => 240 });
+        var goal = Center - new Vector2(0, 198);
+        if (Time >= 0 && !Finale)
+            goal = Center + point * .65f + new Vector2(420 * MathF.Sin(angle), 115 * MathF.Sin(2 * angle) - 154);
+        if (Finale && Clock < Survival) {
+            float sweep = MathF.Sin(angle) * Math.Clamp((Survival - Clock) / 120f, 0, 1);
+            goal = Center + new Vector2(340 * sweep, -198 + 126 * sweep * sweep);
+        }
         if (Phase == 4 && Time >= 0) {
             // Pass above the horizon instead of hiding the eye behind the disk.
-            float arc = MathF.Sin(Time * MathHelper.TwoPi / 300);
+            float arc = MathF.Sin(Time * MathHelper.TwoPi / 180);
             goal = Center + new Vector2(421 * arc, -202 + 168 * arc * arc);
         }
         if (dashAt > 0 && Clock < dashAt + 18)
             NPC.velocity = Clock < dashAt ? Vector2.Zero : dash;
-        else NPC.velocity = Vector2.Lerp(NPC.velocity, (goal - NPC.Center) * .065f, .18f);
+        else NPC.velocity = Vector2.Lerp(NPC.velocity, (goal - NPC.Center) * .092f, .24f);
         if (Time < 0 || Finale && Clock >= Survival) return;
         Gravity();
         if (!server) return;
@@ -229,8 +236,8 @@ public abstract partial class Encounter : ModNPC
         if (nearby) {
             if (Phase == 1 && previousClock < Prelude - 30 && Clock >= Prelude - 30)
                 PantheonAudio.Play(PantheonAudio.Roar, NPC.Center);
-            if (Phase == 4 && previousClock < Prelude && Clock >= Prelude)
-                PantheonAudio.Play(PantheonAudio.Gravity);
+            if (Phase == 4 && Time >= 0 && (previousClock < Prelude || (previousClock - Prelude) / 120 < Time / 120))
+                PantheonAudio.Play(PantheonAudio.Gravity with { Volume = Time < 120 ? .56f : .28f, Pitch = .25f });
             if (Finale && previousClock < Survival && Clock >= Survival) {
                 EclipseScene.Impact(4f);
                 PantheonAudio.Play(PantheonAudio.Supernova);
@@ -248,10 +255,33 @@ public abstract partial class Encounter : ModNPC
         lastVolley = now;
         PantheonAudio.Play(shape switch {
             Form.Laser => PantheonAudio.Charge,
-            Form.Slash => PantheonAudio.Slash,
-            Form.Portal => PantheonAudio.Warning with { Pitch = .4f },
+            Form.Slash => PantheonAudio.Slash with { Pitch = .18f, Volume = .48f },
+            Form.Portal => PantheonAudio.Warning with { Pitch = .36f, Volume = .52f },
             Form.Wall => PantheonAudio.Warning with { Pitch = -.28f },
-            _ => PantheonAudio.Warning
+            Form.Orbit => PantheonAudio.Pulse with { Pitch = -.24f },
+            _ => PantheonAudio.Warning with { Pitch = .06f * Phase, Volume = .40f }
+        });
+    }
+
+    // A fan or wall can contain dozens of projectiles. Give each release
+    // one transient, independently of any warning for the next attack.
+    internal void ReleaseVolley(Form shape, bool warp)
+    {
+        uint now = Main.GameUpdateCount;
+        ref uint? last = ref (warp ? ref lastWarp : ref lastRelease);
+        if (last is uint tick && unchecked(now - tick) < 6 || !PantheonAudio.Nearby(NPC, Main.LocalPlayer)) return;
+        last = now;
+        if (warp) {
+            PantheonAudio.Play(PantheonAudio.Warp);
+            return;
+        }
+        float rise = Finale ? Math.Min(1, Clock / (float)Survival) : 0;
+        PantheonAudio.Play(shape switch {
+            Form.Slash => PantheonAudio.Cut,
+            Form.Laser => PantheonAudio.Lance,
+            Form.Wall => PantheonAudio.Lance with { Pitch = -.36f },
+            Form.Orbit => PantheonAudio.Burst with { Pitch = -.22f },
+            _ => PantheonAudio.Burst with { Pitch = .045f * (Phase - 1) + .28f * rise }
         });
     }
 

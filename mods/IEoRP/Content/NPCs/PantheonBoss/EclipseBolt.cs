@@ -100,6 +100,8 @@ public sealed class EclipseBolt : ModProjectile
             announced = true;
             fight.WarnVolley(Shape);
         }
+        if (!Main.dedServ && announced && (Age == 0 || Shape == Form.Portal && Age == Warp))
+            fight.ReleaseVolley(Shape, Age == Warp);
         if (Beam || Age < 0) return;
         Projectile.Center = At(Age);
         // Beyond the padded arena, retire only rays moving farther out. After tick 100

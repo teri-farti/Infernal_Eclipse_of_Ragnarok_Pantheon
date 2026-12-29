@@ -389,7 +389,7 @@ public sealed class NetworkProbe : ModSystem
                 flyladSeen = true;
                 Log("Flylad received");
             }
-            // The first entrance now takes 210 ticks. Only probe damage after the actual shield opens.
+            // Only probe damage after the actual shield opens, including on repeat attempts.
             if (n.ModNPC?.FullName != "IEoRP/PantheonBoss" || n.ai[0] < 1 || n.dontTakeDamage) continue;
             if (!boss) {
                 boss = true;

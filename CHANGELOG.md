@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.0.5 · Faster Keeper encounter
+
+- Shortened the first entrance to 2.4 seconds and repeat entrances and phase breaks to 0.6 seconds. The Keeper sweeps the arena during the finale and attacks more frequently in every phase. Hit damage, warnings and the 20-second survival timer are unchanged.
+- Rearranged phase I at 160 BPM and replaced the other four tracks. The finale reaches 192 BPM.
+- Added distinct sounds for projectile volleys, cuts, lasers and portal jumps. Projectiles in the same volley share a cue.
+
 ## Pack 1.0.4 · Peanut tiles and chat
 
 - Fixed camera jitter between the dirt and peanut layers under SOTS bushes. Existing worlds keep their tiles and drops, including Evostone and dirt.

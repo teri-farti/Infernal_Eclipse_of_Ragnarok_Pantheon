@@ -17,7 +17,7 @@ SR = 44100
 TAU = 2 * np.pi
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 # score length in bars, tempo
-SCORES = {"PantheonBossPhase1": (32, 120), "PantheonBossPhase2": (32, 144),
+SCORES = {"PantheonBossPhase1": (32, 160), "PantheonBossPhase2": (32, 168),
           "AnchorTrialTheme": (32, 128), "PantheonMenu": (24, 80), "BlackHoleMenu": (16, 48)}
 BATTLE = ["TrialWaveStart", "TrialComplete", "TrialFailed", "PantheonBossRoar",
           "EclipseTelegraph", "PhaseFracture", "PantheonCollapse", "CodexUse",
@@ -177,7 +177,7 @@ class Score:
 
 
 # Each two-bar phrase is written as (beat, pitch, duration). The same short
-# ascending gesture returns with different answers in the three encounters.
+# ascending gesture returns with different answers in the first phase.
 PHRASES = [
     [(0, 62, 1.45), (1.5, 69, .48), (2, 70, .85), (3, 76, .9), (4, 74, 2.4), (7, 65, .82)],
     [(.5, 67, .7), (1.25, 70, .71), (2, 74, 1.6), (4, 73, .9), (5, 69, 1.35), (6.5, 64, 1.1)],
@@ -190,96 +190,23 @@ PHRASES = [
 ]
 
 
-def encounter(song, name):
-    movement = int(name[-1])
-    if movement == 4:
-        # 60 ticks to open, then a 120-tick tidal pulse. At 180 BPM this is
-        # a three-beat pickup followed by 28 groups of six, wrapped at 56 s.
-        progression = "debgdcha" "degbfhca" "gdhs" "bgehdgsa"
-        calls = [
-            (74, 77, 76, 69), (70, 67, 74, 79), (77, 74, 65, 69), (70, 74, 77, 79),
-            (81, 76, 77, 74), (76, 72, 67, 64), (73, 70, 64, 69), (70, 69, 64, 61),
-        ]
-        for group, symbol in enumerate(progression):
-            at = 3 + group * 6
-            chord = CHORDS[symbol]
-            rest = 16 <= group < 20
-            side = (-1)**group
-            song.harmony(at, chord, 6, .072)
-            song.air(at-2.85, 3, .037 if rest else .068, 110, 3400, True)
-            song.add(at, song.kit["kick"], .74)
-            song.add(at+.03, song.kit["tom"], .58)
-            song.note(at, "bass", chord[0], 2.8, .37)
-            if group % 4 == 0:
-                song.add(at, song.kit["wash"], .32)
-            # A distant answer crosses the stereo field as the outer ring contracts.
-            for i, index in enumerate((4, 3, 2, 1, 2, 1)):
-                song.note(at+i+.5, "glass" if rest else "pluck", chord[index]+12,
-                          2.4, .105, side*(.8-.32*i))
-            if rest:
-                song.note(at+.5, "reed", chord[3], 4.8, .14, .16*side)
-                continue
-            for i, pitch in enumerate(calls[group % 8]):
-                start = at + (0, 2.5, 3, 4.75)[i]
-                span = (2.36, .51, 1.64, 1.18)[i]
-                song.note(start, "horn", pitch, span, .19, -.19)
-                song.note(start+.035, "pad", pitch-12, span+.7, .18, .34)
-            for i in range(12):
-                index = (1, 2, 3, 2, 4, 3)[i % 6]
-                song.note(at+i*.5, "bow", chord[index]-12, .48, .16 if i%3 == 0 else .094, -.46)
-                song.add(at+i*.5, song.kit["hat"], .065 if i%2 else .103, .34)
-            for beat in (3, 4.5, 5.25):
-                song.add(at+beat, song.kit["snare" if beat == 3 else "tom"], .38)
-                song.note(at+beat, "bass", chord[0], 1.4 if beat == 3 else .68, .32)
-            if group >= 8:
-                for beat in (0, 1.5, 2.25, 3, 4.5, 5.25):
-                    song.note(at+beat, "drive", chord[0], .72, .175, .58*side)
-        return song.finish(2.6)
-    fury = movement >= 3
-    if movement == 5:
-        changes = "dehgbcahdd"
-        phrases = [5, 6, 3, 0, 2]
-    elif movement == 3:
-        changes = "dhebggca" "eghadbhc" "edbgahcd" "dggeahca"
-        phrases = [7, 1, 4, 1, 7, 0, 5, 6, 3, 1, 4, 5, 6, 3, 2, 0]
-    elif movement == 2:
-        changes = "gcabdfgh" "dbgedhca" "dfbcaegh" "gheacbda"
-        phrases = [3, 2, 0, 1, 5, 6, 1, 2, 4, 5, 0, 2, 3, 7, 5, 1]
-    else:
-        changes = "dbgafbca" "degaehca" "bgfcdgsa" "dbgafbca"
-        phrases = [0, 1, 6, 3, 4, 1, 5, 7, 2, 6, 4, 1, 0, 1, 6, 3]
+def encounter(song):
+    changes = "dbgafbca" "degaehca" "bgfcdgsa" "dbgafbca"
+    phrases = [0, 1, 6, 3, 4, 1, 5, 7, 2, 6, 4, 1, 0, 1, 6, 3]
     for bar, symbol in enumerate(changes):
-        at = 4*bar
+        at = bar * 4
         chord = CHORDS[symbol]
         root = chord[0]
-        thin = 16 <= bar < 20 or bar == len(changes)-1
-        if movement == 1:
-            song.note(at+2, "glass", chord[3]+12, 3.2, .084, -.55)
-            song.note(at+3.5, "reed", chord[2]+12, 1.2, .065, .54)
-        elif movement == 2:
-            for i in range(3):
-                song.note(at+i+.25, "glass", chord[i+1]+12, 2.8, .105, (i-1)*.7)
-        elif movement == 3:
-            for i in range(8):
-                song.note(at+.5*i, "pluck", chord[1+i%4]+12, .29, .101, (-1)**i*.69)
-        elif movement >= 4:
-            for i in range(4):
-                song.add(at+i, song.kit["tom"], .28, (-1)**i*.44)
-                song.note(at+i, "horn", chord[(bar+i)%4+1], .85, .087, .4)
-            if movement == 5:
-                song.air(at, 4, .024+.006*bar, 160, 5400, True)
-                song.note(at, "pad", root+24, 4.5, .28)
+        thin = bar in (16, 17)
         song.harmony(at, chord, 4, .078 if thin else .057)
-        if bar % 8 == 0:
+        if bar % 8 == 0 or bar == 18:
             song.add(at, song.kit["wash"], .32)
             song.air(at-3.5, 4, .052, 360, 6400, True)
         if bar % 2 == 0:
             for beat, note, duration in PHRASES[phrases[bar//2]]:
-                kind = "reed" if thin else "horn"
-                song.note(at+beat, kind, note, duration, .153, -.1)
-                song.note(at+beat-.06, "pad", note, duration+.42, .09, .56)
+                song.note(at+beat, "reed" if thin else "horn", note, duration, .184, -.1)
                 song.note(at+beat+.04, "pad", note-12, duration+.32, .102, -.63)
-                if bar >= 24 or fury and bar >= 8:
+                if bar >= 24:
                     song.note(at+beat+.018, "horn", note-12, duration, .12, .22)
                 if bar % 8 == 0:
                     song.note(at+beat, "glass", note+12, 2.7, .093, .39)
@@ -287,29 +214,49 @@ def encounter(song, name):
             song.note(at, "pad", root, 5, .37)
             for i in range(4):
                 song.note(at+i+.48, "glass", chord[4-i], 3.4, .12, (-1)**i * .53)
-        else:
-            bass = (0, .75, 1.5, 2, 2.75, 3.5) if fury else (0, 1.5, 2, 3)
-            for i, beat in enumerate(bass):
-                span = (bass+(4,))[i+1] - beat
-                song.note(at+beat, "bass", root+(12 if i == 2 and bar%2 else 0), span*.94, .36)
-                song.add(at+beat, song.kit["kick"], .57 if i == 0 else .44)
-                if fury:
-                    for side in (-1, 1):
-                        song.note(at+beat+side*.014, "drive", root+side*.056, span*.83, .152, side*.8)
-                elif i in (0, 2):
-                    song.add(at+beat+.027, song.kit["tom"], .37, .33 if i else -.35)
-            for i in range(8):
-                idx = (1, 2, 1, 3, 2, 1, 4, 2)[i]
-                song.note(at+i*.5, "bow", chord[idx]-12, .48, .16 if i%3 == 0 else .117, -.49)
-                if fury or bar >= 8:
-                    song.note(at+i*.5+.24, "pluck", chord[5-idx], .76, .105, .52)
-                song.add(at+i*.5+.008, song.kit["hat"], .14 if i%2 else .074, -.28)
-            for beat in ((1, 3) if fury or bar >= 8 else (2,)):
-                song.add(at+beat+.013, song.kit["snare"], .34 if not fury else .39)
+                song.add(at+i, song.kit["tom"], .38, (-1)**i*.4)
+            continue
+        gallop = (0, .5, .75, 1.5, 2, 2.5, 2.75, 3.5)
+        syncopation = (0, .75, 1.5, 1.75, 2, 2.75, 3.5, 3.75)
+        rhythm = gallop if bar % 4 < 2 else syncopation
+        for i, beat in enumerate(rhythm):
+            span = (rhythm+(4,))[i+1] - beat
+            answer = bar % 2 and beat >= 2.5
+            pitch = chord[(i-4)%3+1]-12 if answer else root
+            song.note(at+beat, "bass", root, span*.94, .32)
+            song.add(at+beat, song.kit["kick"], .62 if beat in (0, 2) else .43)
+            for side in (-1, 1):
+                song.note(at+beat+side*.014, "drive", pitch+side*.056, span*.85,
+                          .204 if answer else .145, side*.8)
+        for i, idx in enumerate((1, 2, 1, 3, 2, 1, 4, 2)):
+            song.note(at+i*.5, "bow", chord[idx]-12, .48, .16 if i%3 == 0 else .117, -.49)
+            if bar >= 8:
+                song.note(at+i*.5+.24, "pluck", chord[5-idx], .76, .105, .52)
+            song.add(at+i*.5+.008, song.kit["hat"], .14 if i%2 else .074, -.28)
+        for beat in (1, 3):
+            song.add(at+beat+.013, song.kit["snare"], .48)
         if bar % 4 == 3:
             for j, beat in enumerate((2.5, 3, 3.5, 3.75) if bar%8 == 7 else (3.25, 3.5)):
-                song.add(at+beat, song.kit["tom"], .25+j*.048, .44-.25*j)
+                song.add(at+beat, song.kit["tom"], .30+j*.048, .44-.25*j)
     return song.finish(2.35)
+
+
+def recorded_loop(name, source_dir):
+    x, rate = sf.read(source_dir / f"Phase{name[-1]}.wav", dtype="float32")
+    if rate != 48000 or x.ndim != 2 or x.shape[1] != 2:
+        raise ValueError(f"{name}: expected 48 kHz stereo")
+    x = signal.resample_poly(x, 147, 160, axis=0)
+    bars, tempo = SCORES[name]
+    start = round(SR*240/tempo)
+    size = round(SR*bars*240/tempo)
+    loop = x[start:start+size].copy()
+    if len(loop) != size:
+        raise ValueError(f"{name}: missing end of recording")
+    # Blend back into the pickup just before the downbeat, without a dip to silence.
+    tail = start // 2
+    fade = (.5 - .5*np.cos(np.linspace(0, np.pi, tail)))[:, None]
+    loop[-tail:] += fade * (x[start-tail:start] - loop[-tail:])
+    return loop
 
 
 def menu(song, space):
@@ -404,6 +351,26 @@ def effect(rng, name):
         out += .21*noise(rng, t, 1440, 4900)*np.exp(-t*16)
         out += .35*sine(sweep(t, 248, 294, 14)) * shape(t, .14, .33)
         out *= shape(t, .004, .18)
+    elif name == "SolarBurst":
+        t = time(.19)
+        out = sine(sweep(t, 480, 86, 54)) * np.exp(-t*21)
+        out += .48*noise(rng, t, 640, 4900)*np.exp(-t*35)
+        out += .27*metal(t, 610, 28, .23)
+    elif name == "RiftCut":
+        t = time(.33)
+        out = .78*noise(rng, t, 650, 8600)*np.exp(-((t-.034)/.039)**2)
+        out += np.tanh(2.4*sine(sweep(t, 871, 92, 68)))*np.exp(-t*14)
+        out += .41*metal(t, 1580, 12, .24) + .36*metal(t, 905, 18)
+    elif name == "PhotonLance":
+        t = time(.31)
+        x = sweep(t, 1520, 178, 21)
+        out = np.tanh(1.7*sine(x + .24*sine(1.99*x))) * np.exp(-t*12)
+        out += .72*drum_layer(t, 225, 64) + .32*noise(rng, t, 1900, 6800)*np.exp(-t*19)
+    elif name == "PortalSnap":
+        t = time(.23)
+        out = .65*noise(rng, t, 780, 5000)*np.exp(-t*26)
+        out += sine(sweep(t, 175, 1140, 26))*np.exp(-t*18)
+        out += .42*metal(t, 1320, 14, .22)
     elif name == "EclipsePulse":
         t = time(.235)
         x = sweep(t, 1040, 136, 28)
@@ -462,7 +429,7 @@ def render(name):
     if name not in SCORES:
         return effect(rng, name)
     song = Score(rng, *SCORES[name])
-    return menu(song, name == "BlackHoleMenu") if name.endswith("Menu") else encounter(song, name)
+    return menu(song, name == "BlackHoleMenu") if name.endswith("Menu") else encounter(song)
 
 
 def process(samples, *flags):
@@ -533,12 +500,13 @@ def inspect(path, name):
     return report
 
 
-def build(name, check):
+def build(name, check, source_dir=None):
     path = ASSETS[name]
-    # These two mastered cues are recorded assets, kept verbatim on regeneration.
-    if not check and name not in ("GravityWell", "PantheonAwaken"):
+    # Keep recorded masters on regeneration unless explicitly importing new takes.
+    recorded = name in {f"PantheonBossPhase{i}" for i in range(2, 6)}
+    if not check and name not in ("GravityWell", "PantheonAwaken") and (not recorded or source_dir):
         music = name in SCORES
-        x = master(render(name), music)
+        x = master(recorded_loop(name, source_dir) if recorded else render(name), music)
         path.parent.mkdir(parents=True, exist_ok=True)
         for _ in range(4):
             path.write_bytes(encode(x))
@@ -556,8 +524,9 @@ def build(name, check):
 
 # Preserve the seeds of existing unrelated cues when extending the score.
 SEEDS = [*SCORES, *BATTLE, *UI]
-SCORES.update(PantheonBossPhase3=(32, 180), PantheonBossPhase4=(42, 180), PantheonBossPhase5=(10, 120))
+SCORES.update(PantheonBossPhase3=(32, 180), PantheonBossPhase4=(42, 180), PantheonBossPhase5=(16, 192))
 BATTLE.extend(["DimensionSlash", "LaserCharge", "GravityWell", "Supernova"])
+BATTLE.extend(["SolarBurst", "RiftCut", "PhotonLance", "PortalSnap"])
 SEEDS.extend(name for name in [*SCORES, *BATTLE] if name not in SEEDS)
 # Retain the old seed positions without shipping the retired encounter.
 del SCORES["AnchorTrialTheme"]
@@ -583,9 +552,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Verify existing assets without writing")
     parser.add_argument("--only", choices=ASSETS, help="Render or check one cue")
+    parser.add_argument("--source-dir", type=Path, help="Import Phase2.wav through Phase5.wav")
     args = parser.parse_args()
     with ThreadPoolExecutor(max_workers=2) as pool:
-        for report in pool.map(lambda name: build(name, args.check), [args.only] if args.only else ASSETS):
+        for report in pool.map(lambda name: build(name, args.check, args.source_dir), [args.only] if args.only else ASSETS):
             print(report, flush=True)
     if not args.only:
         validate_paths()

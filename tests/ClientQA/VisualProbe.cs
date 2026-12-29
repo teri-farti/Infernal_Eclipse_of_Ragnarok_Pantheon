@@ -282,7 +282,7 @@ public sealed class VisualProbe : ModSystem
             }
         }
         string menu = light && !safe ? "IEoL/Assets/Music/BlackHoleMenu" : "IEoRP/Assets/Music/PantheonMenu";
-        if (music != (light ? 7 : 6) || effects != (light ? 19 : 11) ||
+        if (music != (light ? 7 : 6) || effects != (light ? 23 : 15) ||
             MenuLoader.CurrentMenu.Music != MusicLoader.GetMusicSlot(menu)) throw new Exception("Audio catalog/menu mismatch");
         Log($"Audio {music} tracks, {effects} effects");
         if (safe) return;
