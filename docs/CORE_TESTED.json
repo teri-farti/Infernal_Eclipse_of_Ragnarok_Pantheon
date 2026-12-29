@@ -130,9 +130,9 @@
     "sha256": "87efc5005ea782ebc069e6cde9889c795f62a38b99dee4041171b23dfe939995"
   },
   "Fargowiltas": {
-    "version": "3.4.0.6",
+    "version": "3.4.0.7",
     "folder": "2026.10",
-    "sha256": "53c59028079d4f345c1a1a8386c9a506f5a3a32a691d2147bb637e1262fc6692"
+    "sha256": "efee9f15f61160cdff56c29a661cc8651934ec16b3bfe9e65679ace57926c946"
   },
   "FargowiltasCrossmod": {
     "version": "1.3.0.2",
@@ -145,9 +145,9 @@
     "sha256": "193acfe58ff4af861b37e2c768e824104025e893f0023b6afb9292af2f344af3"
   },
   "FargowiltasSouls": {
-    "version": "2.0.0.15",
+    "version": "2.0.0.16",
     "folder": "2026.10",
-    "sha256": "4c51a8db711f2cbe02370784bf608c208ff5f8a7f58a0ec9241e2d61f2b84828"
+    "sha256": "10cd046a13f6092d191e657851230d6421eacb8202a34a33e2e3fa9b75ccf6b3"
   },
   "FixRetroLighting": {
     "version": "0.3",

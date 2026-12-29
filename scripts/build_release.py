@@ -1,5 +1,7 @@
 """Build v1.1.0 packages with tML and stage only the release allowlist."""
 import hashlib
+from html import escape
+import json
 import os
 import struct
 import zlib
@@ -14,9 +16,33 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.0.0"
+PACK_VERSION = "1.0.1"
 VERSION = "1.1.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
+
+
+def workshop_page(pack, data, enabled):
+    russian = "IEoRu" in enabled
+    title = escape(pack.name.replace("_", " "))
+    instructions = ("Подпишитесь на моды и дождитесь завершения загрузок в Steam. Закройте tModLoader и запустите Play.cmd."
+                    if russian else "Subscribe to the mods and let Steam finish downloading. Close tModLoader and run Play.cmd.")
+    lines = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+             f"<title>{title} · Steam Workshop</title>",
+             "<style>body{background:#17131e;color:#ffeedd;font:17px/1.6 system-ui;max-width:64rem;margin:3rem auto;padding:0 1rem}"
+             "h2{color:#ffb964}ul{columns:18rem;padding:0;list-style:none}li{break-inside:avoid;overflow-wrap:anywhere}"
+             "a{color:#ffd69c}a:visited{color:#b3a5cb}a:hover{color:white}</style>",
+             f"<h1>{title}</h1><p>{instructions}</p>"]
+    groups = {section: [(wid, name) for name, wid in mods.items() if name in enabled]
+              for section, mods in data["sections"].items()}
+    if "IEoL" in enabled:
+        groups["Terraria · Resource Packs"] = list(data["resourcePacks"].items())
+    for section, items in groups.items():
+        if items:
+            lines.append(f"<h2>{escape(section)} · {len(items)}</h2><ul>")
+            lines.extend(f'<li><a href="https://steamcommunity.com/sharedfiles/filedetails/?id={wid}" '
+                         f'target="_blank" rel="noopener">{escape(name)}</a></li>' for wid, name in items)
+            lines.append("</ul>")
+    (pack / "Workshop.html").write_bytes("\n".join(lines).encode())
 
 
 def strip_build_paths(info):
@@ -108,16 +134,33 @@ def stage(work, data, binaries):
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(content.encode())
     sums = []
+    ids = {n: wid for group in data["sections"].values() for n, wid in group.items()}
+    pins = {n: pin for group in ("CORE", "GRAPHICS", "RU")
+            for n, pin in read(ROOT / f"docs/{group}_TESTED.json").items()}
     for mod in LOCAL:
         target = release / f"{mod}.tmod"
         shutil.copyfile(binaries / target.name, target)
         sums.append(f"{digest(target)}  {target.name}\n")
     for pack in sorted(packs.iterdir()):
         enabled = read(pack / "Mods/enabled.json")
+        workshop_page(pack, data, enabled)
         for mod in LOCAL:
             if mod in enabled:
                 shutil.copyfile(binaries / f"{mod}.tmod", pack / f"Mods/{mod}.tmod")
-        scripts = ("apply_profile.py", "launch_ieooc.py", "start_pack.py", "Play.cmd")
+        launcher = pack / "Launcher"
+        launcher.mkdir()
+        for file in ("Launcher.dll", "Launcher.runtimeconfig.json", "Launcher.deps.json"):
+            shutil.copyfile(work / "launcher" / file, launcher / file)
+        shutil.copy(ROOT / "scripts/Launcher/FindGame.ps1", launcher)
+        packages = {}
+        for mod in enabled:
+            packages[mod] = {
+                "Version": data["versions"][mod],
+                "Sha256": digest(pack / f"Mods/{mod}.tmod") if mod in LOCAL else pins[mod]["sha256"],
+                "Workshop": None if mod in LOCAL else f"{ids[mod]}/{pins[mod]['folder']}",
+            }
+        (launcher / "packages.json").write_bytes(json.dumps(packages, indent=2).encode())
+        scripts = ("apply_profile.py", "launch_ieooc.py", "start_pack.py", "Play.sh", "Play.cmd")
         shutil.copyfile(work / "bootstrap/IEoOC.Bootstrap.dll", pack / "IEoOC.Bootstrap.dll")
         for script in scripts:
             shutil.copy(ROOT / "scripts" / script, pack)
@@ -165,6 +208,8 @@ def main():
             prepare_package(binaries / f"{mod}.tmod", data["tmlVersion"])
         subprocess.run(["dotnet", "build", "scripts/IEoOC.Bootstrap", "-c", "Release",
                         "-o", str(work / "bootstrap")], cwd=ROOT, check=True)
+        subprocess.run(["dotnet", "build", "scripts/Launcher", "-c", "Release",
+                        "-o", str(work / "launcher")], cwd=ROOT, check=True)
         stage(work, data, binaries)
         for name in ("ModPacks", "release"):
             target = dist / name

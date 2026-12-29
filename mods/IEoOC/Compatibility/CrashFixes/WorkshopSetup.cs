@@ -58,7 +58,7 @@ internal static class WorkshopSetup
 
         if (!Main.dedServ && ModLoader.TryGetMod("ColoredFargoRelics", out var relics) &&
             relics.Version == new Version(0, 22) && ModLoader.TryGetMod("FargowiltasSouls", out var relicOwner) &&
-            relicOwner.Version == new Version(2, 0, 0, 15))
+            relicOwner.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 })
             SafeDetourManager.Add("Client/FargoRelicAssets", () => {
                 var method = relics.Code.GetType("ColoredFargoRelics.CERSystem", true)!.GetMethod("PostSetupContent", Type.EmptyTypes)!;
                 return new ILHook(method, il => {
@@ -79,7 +79,7 @@ internal static class WorkshopSetup
             });
 
         if (ModLoader.TryGetMod("HomewardRagnarok", out var homeward) && homeward.Version == new Version(0, 9, 7) &&
-            ModLoader.TryGetMod("FargowiltasSouls", out var fargo) && fargo.Version == new Version(2, 0, 0, 15))
+            ModLoader.TryGetMod("FargowiltasSouls", out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 })
             SafeDetourManager.Add("Homeward/MutantSummon", () => {
                 var method = homeward.Code.GetType("HomewardRagnarok.CompatRecipes", true)!.GetMethod("AddRecipes", Type.EmptyTypes)!;
                 return new ILHook(method, il => {
@@ -227,7 +227,7 @@ internal static class WorkshopSetup
         }
 
         if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8, 2) &&
-            ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version == new Version(2, 0, 0, 15))
+            ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 })
             SafeDetourManager.Add("Infernum/LifelightCard", () => {
                 var method = api.Code.GetType("InfernalEclipseAPI.Core.Systems.ModIntegrationsSystem", true)!
                     .GetMethod("AddInfernumCards", BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;

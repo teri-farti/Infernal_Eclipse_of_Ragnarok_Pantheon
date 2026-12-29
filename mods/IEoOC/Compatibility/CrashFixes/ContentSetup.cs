@@ -205,7 +205,7 @@ internal static class ContentSetup
         }
 
         if (ModLoader.TryGetMod("CalamityMod", out var calamity) && calamity.Version == new Version(2, 2, 4)) {
-            if (ModLoader.TryGetMod("Fargowiltas", out var fargo) && fargo.Version == new Version(3, 4, 0, 6))
+            if (ModLoader.TryGetMod("Fargowiltas", out var fargo) && fargo.Version is { Major: 3, Minor: 4, Build: 0, Revision: 6 or 7 })
                 SafeDetourManager.Add("FargoStats", () => {
                     var method = calamity.Code.GetType("CalamityMod.WeakReferenceSupport", true)!
                         .GetMethod("FargosSupport", BindingFlags.NonPublic | BindingFlags.Static)!;

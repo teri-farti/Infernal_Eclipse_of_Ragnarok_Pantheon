@@ -151,6 +151,7 @@ internal static partial class StartupHook
             t.Namespace = owner + "." + newName[..split];
             t.Name = newName[(split + 1)..];
         }
+        bool supportedSouls = Has("FargowiltasSouls", "2.0.0.15") || Has("FargowiltasSouls", "2.0.0.16");
         switch (name) {
             case "WeaponOutLite":
                 if (Terraria.Main.dedServ || !Has(name, "2.0.2")) return code;
@@ -160,7 +161,7 @@ internal static partial class StartupHook
                     return code;
                 }
                 break;
-            case "homejourfarg" when Has("FargowiltasSouls", "2.0.0.15") && Has("Fargowiltas", "3.4.0.6"):
+            case "homejourfarg" when supportedSouls && (Has("Fargowiltas", "3.4.0.6") || Has("Fargowiltas", "3.4.0.7")):
                 Redirect("Fargowiltas", "Items.Tiles.CrucibleCosmosSheet", "Content.Items.Tiles.CrucibleCosmosSheet");
                 foreach (var t in module.Types.Where(t => t.Namespace == "homejourfarg.Content.Items" &&
                          t.BaseType?.Name is "BaseForce" or "BaseEnchant")) {
@@ -169,11 +170,11 @@ internal static partial class StartupHook
                         Getter(t, "DrawScaleMultiplier", module.TypeSystem.Single, Instruction.Create(OpCodes.Ldc_R4, 1f));
                 }
                 break;
-            case "ColoredFargoRelics" when Has("FargowiltasSouls", "2.0.0.15"):
+            case "ColoredFargoRelics" when supportedSouls:
                 Redirect("FargowiltasSouls", "Content.Items.Placables.Relics.BaseRelic", "Content.Items.Placables.Furniture.Relics.BaseRelic");
                 Redirect("FargowiltasSouls", "Content.Tiles.Relics.BaseRelic", "Content.Items.Placables.Furniture.Relics.BaseRelicTile");
                 break;
-            case "InfernalEclipseAPI" when Has("FargowiltasSouls", "2.0.0.15"):
+            case "InfernalEclipseAPI" when supportedSouls:
                 var flags = module.GetType("InfernalEclipseAPI.Core.World.FargoWorldFlagAdjustments");
                 foreach (var method in flags.Methods.Where(m => m.HasBody))
                     foreach (var instruction in method.Body.Instructions)

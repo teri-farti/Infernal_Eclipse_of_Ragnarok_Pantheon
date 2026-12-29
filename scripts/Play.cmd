@@ -1,13 +1,6 @@
 @echo off
-setlocal
-powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object {($_.Name -eq 'dotnet.exe' -or $_.Name -eq 'tModLoader.exe') -and $_.CommandLine -match 'tModLoader\.dll|tModLoader\.exe'}) {exit 1}"
-if errorlevel 1 (
-  echo Close the other tModLoader session before launching.
-  pause
-  exit /b 1
-)
-python "%~dp0start_pack.py" %*
-if errorlevel 1 (
-  pause
-  exit /b 1
-)
+setlocal DisableDelayedExpansion
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Launcher\FindGame.ps1" %*
+set "result=%errorlevel%"
+if not "%result%"=="0" if "%~1"=="" pause
+exit /b %result%

@@ -23,6 +23,12 @@ export TMODLOADER_PATH
 
 Первая команда сборки проверяет DLL, вторая упаковывает четыре .tmod с помощью локальных целей tModLoader. Проекты собираются последовательно, так как упаковщик использует общий каталог. Результат по умолчанию находится в `artifacts/tModLoader/Mods`. Для IDE откройте InfernalEclipseEcosystem.sln после установки переменной окружения. Если установленная версия tML не экранирует аргументы -build и -eac, используйте путь к рабочей копии без пробелов.
 
+## Архивы для игроков
+
+После `python scripts/build_release.py` и `python scripts/test_release.py` выполните `python scripts/build_portable.py`. В `dist/portable` появятся четыре полных ZIP и SHA256SUMS.txt. Проверьте их командой `python scripts/test_release.py --portable`. Публикация из `dist/release` по-прежнему содержит только собственные моды. Перед отдельной публикацией полных ZIP проверьте разрешения авторов сторонних материалов.
+
+Для локальной сборки укажите `--archive` с каталогом проверенных файлов `<Workshop ID>/<версия tML>/<мод>.tmod` и `--resources` с каталогом `<ID>/pack.json` и `<ID>/Content`. По умолчанию используются `IEO_WORKSHOP` или `artifacts/pack100-pins`, а для ресурсов — `Mods/allinneeds/resource`. Ресурсы FullLight распаковываются в `Save/ResourcePacks`. Play проверяет моды и использует их прямо из `Mods`. Обычная установка tModLoader и сохранения других профилей остаются отдельно.
+
 ## Манифесты
 
 В [реестре](MODLIST_MANIFEST.json) ключ мода соответствует внутреннему имени с учётом регистра, значение — строковый Workshop ID. Источник сверки — allinneeds/mods и allinneeds/resource. Версия tML взята из allinworks/Mods/tmlversion.txt. Это метка экспорта, версии сторонних модов не закреплены. Для воспроизведения манифестов локальные архивы не требуются.

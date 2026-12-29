@@ -1,4 +1,6 @@
 """Exercise the shipped scripts in a temporary profile, including paths with spaces."""
+import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,7 +31,16 @@ def test(save):
             assert archive.testzip() is None
             archive.extractall(packs)
     for pack in packs.iterdir():
-        assert (pack / "Play.cmd").exists() and (pack / "start_pack.py").exists()
+        assert (pack / "Play.cmd").exists() and (pack / "Play.sh").exists()
+        assert (pack / "Launcher/Launcher.dll").is_file()
+        assert "python" not in (pack / "Play.cmd").read_text().lower()
+        assert set(read(pack / "Launcher/packages.json")) == set(read(pack / "Mods/enabled.json"))
+        links = (pack / "Workshop.html").read_text(encoding="utf-8")
+        ids = (pack / "Mods/install.txt").read_text().splitlines()
+        if (pack / "ResourcePacks/enabled.json").exists():
+            ids.extend(entry["FileName"] for entry in read(pack / "ResourcePacks/enabled.json"))
+        assert links.count("filedetails/?id=") == len(ids)
+        assert all(f'filedetails/?id={wid}"' in links for wid in ids)
         for mod in (pack / "Mods").glob("*.tmod"):
             assert digest(mod) == digest(release / mod.name)
         for shot in (ROOT / "docs/screenshots").glob("*.png"):
@@ -61,7 +72,53 @@ def test(save):
     assert len(list(save.glob("IE-backup-*/config.json"))) == 4
 
 
+def test_portable(folder):
+    release = ROOT / "dist/portable"
+    sums = dict(line.split()[::-1] for line in (release / "SHA256SUMS.txt").read_text().splitlines())
+    assert len(sums) == 4
+    env = os.environ.copy()
+    if os.name == "nt":
+        env["PATH"] = os.path.join(os.environ["SystemRoot"], "System32")
+    for edition, count in (("Core", 73), ("Core_RU", 76), ("FullLight", 85), ("FullLight_RU", 88)):
+        pack = folder / f"InfernalEclipse_{edition}"
+        name = f"{pack.name}_Portable_v{PACK_VERSION}.zip"
+        assert digest(release / name) == sums[name]
+        with ZipFile(release / name) as archive:
+            assert not any(path.endswith(".py") for path in archive.namelist())
+            archive.extractall(folder)
+        cmd = ["cmd.exe", "/d", "/c", "Play.cmd"] if os.name == "nt" else ["bash", "Play.sh"]
+        cmd += ["--check", "--workshop", str(folder / "empty workshop")]
+        subprocess.run(cmd, cwd=pack, env=env, check=True)
+        save = pack / "Save"
+        enabled = read(save / "Mods/enabled.json")
+        assert enabled == read(pack / "Mods/enabled.json") and len(enabled) == count
+        assert {file.stem for file in (pack / "Mods").glob("*.tmod")} == set(enabled)
+        settings = read(save / "config.json")
+        assert settings["LastLaunchedTModLoaderVersion"] == (pack / "Mods/tmlversion.txt").read_text().strip()
+        assert Path(settings["ModPackActive"]) == pack / "Mods"
+        assert settings["Language"] == ("ru-RU" if edition.endswith("_RU") else "en-US")
+        if edition.startswith("FullLight"):
+            assert len(settings["ResourcePacks"]) == 8
+            for entry in settings["ResourcePacks"]:
+                resource = save / "ResourcePacks" / entry["FileName"]
+                assert (resource / "pack.json").is_file() and (resource / "Content").is_dir()
+        if edition == "Core_RU":
+            preset = save / "ModConfigs/IEoOC_WorldProtectionConfig.json"
+            preset.write_bytes(b'{"Snapshots": 6}')
+            subprocess.run(cmd, cwd=pack, env=env, check=True)
+            assert read(preset)["Snapshots"] == 6
+            (pack / "Mods/Fargowiltas.tmod").write_bytes(b"corrupt")
+            failure = subprocess.run(cmd, cwd=pack, env=env, capture_output=True)
+            assert failure.returncode and b"Fargowiltas.tmod" in failure.stderr
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--portable", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="IE release ") as folder:
-        test(Path(folder).resolve())
+        if args.portable:
+            test_portable(Path(folder).resolve() / "Тест игры")
+        else:
+            test(Path(folder).resolve())
     print("Release profiles OK")

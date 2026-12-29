@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.0.1 · Workshop launcher
+
+- Extract a profile and open `Workshop.html` for direct links to its Steam dependencies. Launch through `Play.cmd` on Windows or `bash Play.sh` on Linux and macOS.
+- Play uses tModLoader’s runtime and enables the profile in a separate save directory. Players no longer need to install Python or .NET separately.
+- Updated the Workshop checksums and compatibility fixes for Fargowiltas 3.4.0.7 and FargowiltasSouls 2.0.0.16. All third-party packages remain on Workshop.
+
 ## Pack 1.0.0 · custom mods v1.1.0
 
 ### Combat and progression

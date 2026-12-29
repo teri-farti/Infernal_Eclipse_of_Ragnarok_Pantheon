@@ -55,12 +55,15 @@ internal static class ExtraAIFormats
         Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Erhan.Erhan", Floats());
         Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
         Patch("SOTS", "0.25.1.10", "Projectiles.Chaos.ChaosArrowBloom", Floats());
-        const string souls = "FargowiltasSouls", build = "2.0.0.15";
+        const string souls = "FargowiltasSouls";
+        string build = ModLoader.TryGetMod(souls, out var fargo) && fargo.Version.ToString() == "2.0.0.16"
+            ? "2.0.0.16" : "2.0.0.15";
         Patch(souls, build, "Content.Projectiles.Weapons.Minions.HallowSword", Floats(1, "Read"));
         Patch(souls, build, "Content.Projectiles.Weapons.BossWeapons.Retirang", Integer("Read"));
         Patch(souls, build, "Content.Projectiles.Accessories.Souls.NatureSporeCloud", Integer("ReadInt16"));
         Patch(souls, build, "Content.Bosses.VanillaEternity.Betsy.BetsyKoboldClone", Floats());
-        Patch(souls, build, "Content.Bosses.VanillaEternity.SkeletronPrime.PrimeLimb", il => {
+        // 2.0.0.16 already stops at CardinalSwipe on both ends.
+        Patch(souls, "2.0.0.15", "Content.Bosses.VanillaEternity.SkeletronPrime.PrimeLimb", il => {
             // The sender ends at CardinalSwipe. Reading localAI here consumes the next global's data.
             var c = new ILCursor(il);
             if (!c.TryGotoNext(MoveType.After, i => i.OpCode == OpCodes.Stfld && i.Operand is Mono.Cecil.FieldReference { Name: "CardinalSwipe" }) ||
