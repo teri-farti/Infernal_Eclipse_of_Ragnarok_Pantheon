@@ -10,8 +10,7 @@ public sealed class PantheonBoss : Encounter
         loot.Add(ItemDropRule.MasterModeCommonDrop(ItemType<PantheonRelic>()));
         loot.Add(ItemDropRule.Common(ItemType<PantheonTrophy>(), 10));
         var normal = new LeadingConditionRule(new Conditions.NotExpert());
-        normal.OnSuccess(ItemDropRule.Common(ItemType<SoulOfTheInfernalPantheon>()));
-        normal.OnSuccess(ItemDropRule.Common(ItemType<EclipseScepter>()));
+        foreach (var drop in KeeperRewards.Rolls()) normal.OnSuccess(drop);
         loot.Add(normal);
     }
 }

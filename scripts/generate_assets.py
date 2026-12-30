@@ -671,29 +671,8 @@ def monument(gold, wall=False):
             for y in (5, 17):
                 d.point((x, y), BRASS[4])
     if not wall:
-        # A floating bust, with six empty pixels reserved for the pedestal.
-        for side in (-1, 1):
-            cx = 11 if side == -1 else 12
-            for y, length in ((4, 10), (10, 10), (15, 8)):
-                tip = cx+length*side
-                d.polygon([(cx, y+7), (tip, y), (tip-side, y+5), (cx+3*side, y+9)], metal[1], INK)
-                d.line([(tip, y), (tip-3*side, y+5), (cx, y+7)], metal[3])
-                d.line((tip-side, y+2, tip-2*side, y+3), metal[5])
-            d.line([(cx+5*side, 2), (cx+3*side, 6), (cx, 8)], metal[3], 2)
-        gem(d, 11, 5, 4, metal[3], metal[0])
-        disk(d, 11, 13, 7, metal[2], INK)
-        disk(d, 11, 13, 5, INK, metal[4])
-        d.arc((5, 7, 17, 19), 155, 286, metal[5])
-        d.polygon([(7, 13), (11, 10), (15, 13), (11, 16)], metal[3])
-        d.line((11, 12, 11, 14), INK)
-        d.point((10, 12), metal[5])
-        gem(d, 11, 21, 3, metal[3], metal[0])
-        d.rectangle((3, 29, 20, 30), metal[1])
-        d.rectangle((5, 27, 18, 28), metal[2])
-        d.line((5, 27, 18, 27), metal[4])
-        d.line((3, 29, 19, 29), metal[3])
-        gem(d, 11, 28, 2, metal[4], metal[0])
-        return edge(im)
+        from keeper_art import shrine
+        return shrine(gold)
     for side in (-1, 1):
         cx = 11 if side < 0 else 12
         def at(x, y):
@@ -759,28 +738,6 @@ def items():
     d.point((16, 3), ASTRAL[3])
     save(folder / "SoulOfTheInfernalPantheon", edge(im), 2)
 
-    im, d = canvas(36)
-    # Twisted dark shaft with brass ferrules, ivory edge, crescent and a captive sun.
-    d.line((3, 32, 24, 11), BRASS[0], 5)
-    d.line((3, 31, 23, 11), STEEL[3], 3)
-    d.line((3, 30, 22, 11), BRASS[5])
-    for i in (5, 9, 13, 17):
-        d.line((i-2, 33-i, i, 36-i), BRASS[1], 2)
-        d.line((i-2, 32-i, i, 35-i), BRASS[3])
-    gem(d, 4, 31, 3, EMBER[2], BRASS[0])
-    d.polygon([(10, 8), (17, 11), (24, 19), (27, 26), (18, 21), (14, 18)], BRASS[1], INK)
-    d.line([(11, 9), (15, 17), (19, 20), (26, 25)], BRASS[3], 2)
-    d.line([(10, 8), (16, 15), (26, 24)], BRASS[4])
-    disk(d, 23, 11, 9, EMBER[1], INK)
-    disk(d, 23, 11, 8, BRASS[3])
-    disk(d, 25, 9, 7, INK)
-    d.arc((16, 4, 30, 18), 42, 212, BRASS[5], 2)
-    gem(d, 25, 9, 5, EMBER[2], EMBER[0])
-    flare(d, 25, 9, 3, BONE)
-    gem(d, 16, 19, 4, EMBER[2], BRASS[0])
-    gem(d, 16, 19, 2, BRASS[4], EMBER[1])
-    flare(d, 32, 3, 2, BRASS[5])
-    save(folder / "EclipseScepter", edge(im), 2)
     crescent, d = canvas(18, 26)
     d.polygon([(2, 1), (12, 6), (16, 12), (13, 19), (2, 24), (8, 17), (9, 12), (7, 7)], EMBER[1], INK)
     d.line([(3, 2), (12, 8), (14, 12), (12, 17), (3, 23)], EMBER[3], 2)
@@ -803,10 +760,17 @@ def items():
     disk(d, 12, 8, 3, INK, BRASS[4])
     d.point((10, 6), BRASS[5])
     save(folder / "PantheonCodex", edge(im), 2)
-    for name, im in [("Relic", monument(True)), ("Trophy", monument(False, True))]:
-        save(folder / ("Pantheon"+name), im, 2)
-        tile(im, RP / "Tiles" / (name+"Tile"))
-    tile(monument(False), LIGHT / "ColoredRelic")
+    trophy = monument(False, True)
+    save(folder / "PantheonTrophy", trophy, 2)
+    tile(trophy, RP / "Tiles" / "TrophyTile")
+    from keeper_art import equipment
+    for gold, path in [(True, RP / "Tiles" / "RelicTile"), (False, LIGHT / "ColoredRelic")]:
+        icon, sheet = monument(gold)
+        if gold:
+            save(folder / "PantheonRelic", icon, 2)
+        save(path, sheet, 2)
+    for key, image in equipment():
+        save(RP / key, image, 2)
 
 
 def ui_art():

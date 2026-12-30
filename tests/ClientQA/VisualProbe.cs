@@ -147,6 +147,7 @@ public sealed class VisualProbe : ModSystem
                     Log(field + " " + renderer.GetField(field, Static)!.GetValue(null));
             }
             Capture(modal ? "safe" : "main");
+            if (!modal) RewardProbe.Verify(Log);
             if (!modal) ExercisePanels();
             CheckAudio(modal);
             var oc = ModLoader.GetMod("IEoOC");

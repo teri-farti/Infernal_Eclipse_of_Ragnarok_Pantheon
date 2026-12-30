@@ -50,6 +50,10 @@ public sealed partial class WorldProbe
         player.immuneTime = 60;
         player.hurtCooldowns[ImmunityCooldownID.Bosses] = 60;
         player.statLife = player.statLifeMax2;
+        if (Environment.GetEnvironmentVariable("IEO_REWARDS_QA") == "1") {
+            RewardTick(player, pack);
+            return;
+        }
         if (ticks == 1) {
             if (!CheckFinalEntry()) throw new InvalidDataException("Pantheon progression or recipe");
             var variant = pack.Find<ModItem>("Infernum_IEoRP_PantheonRelic");

@@ -20,6 +20,9 @@ def paths():
                                   cwd=ROOT).decode("utf-8")
     files = set(raw.rstrip("\0").split("\0"))
     require(len(files) == len({p.casefold() for p in files}), "Case-insensitive path collision")
+    if sys.platform == "win32":
+        # Git returns the checkout's on-disk root spelling for new, untracked assets.
+        files = {"mods/" + p[5:] if p.startswith("Mods/") else p for p in files}
     for path in files:
         require((ROOT / path).is_file(), f"Missing {path}")
         if path.startswith(("mods/", "modpacks/")):
@@ -38,7 +41,8 @@ def check_assets(files):
     required = {f"mods/{mod}/{icon}.png" for mod in ("IEoOC", "IEoRP", "IEoRu", "IEoL")
                 for icon in ("icon", "icon_small", "icon_workshop")}
     bases = {"Encounter": "Boss", "EncounterKey": "Items", "PantheonSeal": "Items",
-             "ModItem": "Items", "Monument": "Tiles"}
+             "ModItem": "Items", "Monument": "Tiles", "KeeperWeapon": "Items", "ResonantWeapon": "Items",
+             "KeeperShot": "Projectiles", "ZenithArmor": "Items"}
     for path in sorted(files):
         if not path.startswith("mods/") or not path.endswith(".cs"):
             continue
@@ -68,6 +72,8 @@ def check_assets(files):
             for name, base in re.findall(r"sealed class (\w+)\s*:\s*(\w+)", source):
                 if base in bases:
                     required.add(f"mods/IEoRP/Assets/{bases[base]}/{name}.png")
+            for slot, name in re.findall(r"\[AutoloadEquip\(EquipType\.(\w+)\)\]\s*public sealed class (\w+) : ZenithArmor", source):
+                required.add(f"mods/IEoRP/Assets/Items/{name}_{slot}.png")
             if path.endswith("/PantheonCodexUI.cs"):
                 labels = re.search(r"Labels\s*=\s*\[(.*?)\]", source).group(1)
                 required.update(f"mods/IEoRP/Assets/UI/{label}.png" for label in re.findall(r'"(\w+)"', labels))

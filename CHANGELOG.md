@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.0.6 · Keeper rewards
+
+- Each victory awards the Soul of the Infernal Pantheon, one weapon and one Zenith armor piece. Expert and Master players receive these in their treasure bags. Exchange a weapon for any other Keeper weapon or swap armor pieces at an Ancient Manipulator.
+- The full pack includes ten weapons covering melee, ranged, magic, summon, throwing, rogue, bard, healer, ritualist and void magic. The Zenith set grants two minions and switches from offense to defense at half health.
+- All ten Keeper weapons have distinct silhouettes, faceted metalwork and luminous edges. A winged eye now hovers over a carved pedestal in both the gold and full-color relics. Existing relics keep their item and tile IDs.
+
 ## Pack 1.0.5 · Keeper of the Eclipse
 
 - Eight attacks include a two-tone spear fan with escape lanes, sweeping beams with moving filaments and a cross-arena charge. Each three-hit phrase ends with a second of recovery.

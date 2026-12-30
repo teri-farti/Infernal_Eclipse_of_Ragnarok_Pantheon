@@ -15,8 +15,7 @@ public sealed class PantheonBag : ModItem
     public override bool CanRightClick() => true;
     public override void ModifyItemLoot(ItemLoot loot)
     {
-        loot.Add(ItemDropRule.Common(ItemType<SoulOfTheInfernalPantheon>()));
-        loot.Add(ItemDropRule.Common(ItemType<EclipseScepter>()));
+        foreach (var drop in KeeperRewards.Rolls()) loot.Add(drop);
         loot.Add(ItemDropRule.CoinsBasedOnNPCValue(NPCType<PantheonBoss>()));
     }
 }

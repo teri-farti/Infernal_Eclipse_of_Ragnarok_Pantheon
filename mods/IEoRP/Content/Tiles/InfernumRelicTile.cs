@@ -22,7 +22,7 @@ public sealed class InfernumRelicTile(string key) : ModTile
     internal Rectangle FigureFrame(Texture2D sprite)
     {
         int trim = key switch {
-            "IEoRP_Pantheon" => 22,
+            "IEoRP_Pantheon" => 18,
             "CalamityEntropy_Acropolis" or "CalamityEntropy_Apsychos" or
                 "CalamityEntropy_Luminaris" or "CalamityEntropy_Prophet" => 16,
             _ => 12

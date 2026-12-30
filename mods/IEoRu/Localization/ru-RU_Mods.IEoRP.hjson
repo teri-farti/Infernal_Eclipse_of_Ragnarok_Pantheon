@@ -9,12 +9,97 @@ InfernumRelicName: "{0} (Инфернум)"
 InfernumRelicCondition: Победите босса в режиме «Инфернум»
 NPCs.PantheonBoss.DisplayName: Хранитель затмения
 
+OtherWeapon: Любое другое оружие Хранителя
+OtherArmor: Любая другая часть брони зенита
+
+Buffs: {
+	WatchersPact: {
+		DisplayName: Солнечный дозор
+		Description: Бдительное око бьёт по врагам копьями света
+	}
+	ZenithChord: {
+		DisplayName: Аккорд зенита
+		Description: Урон повышен на 8%
+	}
+}
+
 Projectiles: {
+	DaybreakArc.DisplayName: Дуга рассвета
+	ZenithArrow.DisplayName: Стрела зенита
+	SunWatcher.DisplayName: Солнечный страж
+	WatcherLance.DisplayName: Копьё стража
+	ReturningCorona.DisplayName: Возвращающийся диск
+	ShadowQuill.DisplayName: Перо тени
+	Overtone.DisplayName: Обертон
+	GraceRay.DisplayName: Луч благодати
+	SigilSpear.DisplayName: Ритуальное копьё
+	VoidCollapse.DisplayName: Схлопывающийся разлом
 	EclipseBolt.DisplayName: Искра затмения
 	SolarCrescent.DisplayName: Солнечный серп
 }
 
 Items: {
+	Meridian: {
+		DisplayName: Меридиан
+		Tooltip: Выпускает широкий солнечный разрез, который замедляется, пронзая врагов
+	}
+
+	Parallax: {
+		DisplayName: Параллакс
+		Tooltip: Превращает стрелу в три луча, ускоряющихся в точке пересечения
+	}
+
+	WatcherStaff: {
+		DisplayName: Посох вечного дозора
+		Tooltip: Призывает летающее око, поражающее вашу цель световыми копьями
+	}
+
+	CoronaDisc: {
+		DisplayName: Колесо рассвета
+		Tooltip: Солнечный диск бьёт повторно на обратном пути
+	}
+
+	UmbraFang: {
+		DisplayName: Клыки полутени
+		Tooltip: Метает три пера. Скрытная атака выпускает семь самонаводящихся перьев
+	}
+
+	AstralLyre: {
+		DisplayName: Лира небосвода
+		Tooltip: За 2 ед. вдохновения выпускает растущую волну и усиливает урон союзников рядом на 8% на 4 секунды
+	}
+
+	Solace: {
+		DisplayName: Утешение
+		Tooltip: При попадании восстанавливает до 5 здоровья вам или самому раненому союзнику рядом. Расходует запас вампиризма
+	}
+
+	EclipseOrrery: {
+		DisplayName: Планетарий затмения
+		Tooltip: Пять ритуальных копий по очереди бьют в точку у курсора
+	}
+
+	Eventide: {
+		DisplayName: Сумеречный предел
+		Tooltip: За 6 ед. пустоты открывает схлопывающийся разлом у курсора
+	}
+
+	ZenithVisor: {
+		DisplayName: Венец зенита
+		Tooltip: Повышает шанс критического удара на 12% и максимальный запас маны на 80
+		SetBonus: Ещё 2 миньона. Выше половины здоровья урон растёт на 15%. При половине здоровья и ниже входящий урон снижается на 12%, восстанавливается 4 здоровья в секунду
+	}
+
+	ZenithPlate: {
+		DisplayName: Кираса зенита
+		Tooltip: Повышает урон на 14% и максимальное здоровье на 60
+	}
+
+	ZenithTreads: {
+		DisplayName: Поножи зенита
+		Tooltip: Повышают урон на 10% и скорость передвижения на 22%
+	}
+
 	CalamitasSeal: {
 		DisplayName: Печать Каламитас
 		Tooltip: Коллекционная печать для Кодекса Пантеона

@@ -1,29 +1,33 @@
-# Infernal Eclipse of Ragnarok Pantheon · Pack 1.0.5
+# Infernal Eclipse of Ragnarok Pantheon · Pack 1.0.6
 
 Terraria 1.4.4 · tModLoader 2026.10.3.1 · Play uses the runtime installed with tModLoader.
 
-**Changes in 1.0.5** · The Keeper commands the arena from fixed positions. Dodge three heavy strikes and use a full second to retaliate. Eight attacks include a cross-arena ram, closing blades, a contracting cage and a two-tone fan of spears. Accelerating beams carry moving filaments and a bright halo beyond the damage boundary. The final collapse lasts 20 seconds.
+**Keeper rewards in 1.0.6** · Defeat the Keeper to earn a Soul of the Infernal Pantheon, one weapon and one piece of Zenith armor. In Expert and Master, open your treasure bag to collect them. At an Ancient Manipulator, trade any Keeper weapon for another or exchange a duplicate armor piece for a missing one.
 
-A live 180 BPM sequencer drives five phase motifs, industrial drums, distorted bass and impact sounds. The Keeper spreads its wings while aiming and folds the feathers over each other on impact. In phase IV a collapsing star becomes an orbiting quasar with two plasma jets. Camera motion and distortion can be disabled in IEoRP. Update the server and all clients together.
+The ten weapons have distinct silhouettes and glowing edges. The full Zenith set adds two minions and switches from extra damage to damage reduction and life regeneration at half health. The new winged relic keeps its existing tile and item IDs.
 
-[![Black Hole main menu](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.5/docs/screenshots/menu_black_hole.png)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.5/docs/screenshots)
+**Что нового в 1.0.6** · За победу над Хранителем вы получите душу, одно из десяти оружий и часть брони зенита. В экспертном и мастерском режимах откройте мешок с сокровищами. У древнего манипулятора можно обменять оружие на другое или выбрать недостающую часть брони взамен повторной. Обновлены золотая, цветная и огненная реликвии.
+
+For multiplayer, update the server and all clients together. Для сетевой игры обновите сервер и всех игроков до одной версии сборки.
+
+[![The ten Keeper weapons, Zenith armor and winged relic](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/raw/1.0.6/docs/screenshots/keeper_rewards.png)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.6/docs/screenshots)
 
 After Moon Lord, craft the reusable summon for the Keeper of the Eclipse from 20 Luminite Bars at the Ancient Manipulator. Survive the final 20 seconds to expose its core.
 
 
 
-**Pack 1.0.5** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
+**Pack 1.0.6** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
 
-**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.5/docs/ORIGINAL_COMPARISON.md)
+**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.6/docs/ORIGINAL_COMPARISON.md)
 
 Boss Checklist lists **133 bosses, 37 minibosses and 21 events** in FullLight RU. Each phase with its own entry counts separately.
 
 | Download ZIP | Steam collection | Language | Mods | Resource packs |
 | --- | --- | --- | ---: | ---: |
-| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.5/InfernalEclipse_Core_v1.0.5.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
-| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.5/InfernalEclipse_Core_RU_v1.0.5.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
-| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.5/InfernalEclipse_FullLight_v1.0.5.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
-| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.5/InfernalEclipse_FullLight_RU_v1.0.5.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_Core_v1.0.6.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_Core_RU_v1.0.6.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_FullLight_v1.0.6.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_FullLight_RU_v1.0.6.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
 
 **Already subscribed?** Keep your subscriptions. Let Steam update FargowiltasSouls to 2.0.0.17 and, for RU profiles, CalamityRuTranslate to 3.2.1.166. Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
 
