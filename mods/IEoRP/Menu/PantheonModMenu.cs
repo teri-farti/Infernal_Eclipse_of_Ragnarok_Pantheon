@@ -17,10 +17,9 @@ public sealed class PantheonModMenu : ModMenu
             string title = CrossModRefs.Text("Menu");
             if (Main.dedServ || !Main.gameMenu || Terraria.GameContent.FontAssets.MouseText?.IsLoaded != true) return title;
             var font = FontAssets.MouseText.Value;
-            float right = 18 + font.MeasureString(Language.GetTextValue("tModLoader.SwitchVersionInfoButton")).X * 1.2f;
-            float room = Main.screenWidth - 2 * right;
+            // Leave room for social icons and the new-theme count on the bottom row.
+            float room = Main.screenWidth - 2 * 220f - font.MeasureString(" (99 New)").X;
             float width = font.MeasureString(title).X;
-            if (width > room) return "\n" + title + (font.LineSpacing < 26 ? "\n\n\n" : "\n\n");
             float label = font.MeasureString(Language.GetTextValue("tModLoader.ModMenuSwap") + ": ").X;
             return width + label > room ? "\n" + title : title;
         }

@@ -22,11 +22,10 @@ public sealed class BlackHoleModMenu : ModMenu
             string theme = Language.GetTextValue("Mods.IEoL.BlackHoleTheme");
             if (Main.dedServ || !Main.gameMenu || Terraria.GameContent.FontAssets.MouseText?.IsLoaded != true) return title;
             var font = Terraria.GameContent.FontAssets.MouseText.Value;
-            float right = 18 + font.MeasureString(Language.GetTextValue("tModLoader.SwitchVersionInfoButton")).X * 1.2f;
-            float room = Main.screenWidth - 2 * right;
-            // Keep the canonical title intact above the version and news rows
-            // when a resource pack supplies a wider font.
-            if (font.MeasureString(title).X > room) return theme + "\n" + title + (font.LineSpacing < 26 ? "\n\n\n" : "\n\n");
+            // tML centres the theme on the social icon row and appends its new-theme count.
+            float margin = ModLoader.HasMod("IEoRP") ? 220f :
+                18 + font.MeasureString(Language.GetTextValue("tModLoader.SwitchVersionInfoButton")).X * 1.2f;
+            float room = Main.screenWidth - 2 * margin - font.MeasureString(" (99 New)").X;
             string caption = $"{title} ({theme})";
             float label = font.MeasureString(Language.GetTextValue("tModLoader.ModMenuSwap") + ": ").X;
             return font.MeasureString(caption).X + label > room ? theme + "\n" + title : caption;

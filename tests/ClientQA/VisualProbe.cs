@@ -22,6 +22,7 @@ public sealed class VisualProbe : ModSystem
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
     private readonly string folder = Environment.GetEnvironmentVariable("IEO_TEST_SAVE") ?? "";
     private int frames;
+    private int warmupFrames;
     private RenderTarget2D? previous;
     private bool resized;
     private bool finished;
@@ -86,7 +87,15 @@ public sealed class VisualProbe : ModSystem
     {
         if (!Main.gameMenu) return;
         bool modal = Main.MenuUI.CurrentState?.GetType().Name == "SafeBootModalUI";
-        if (!modal && Main.menuMode != 0 || ++frames < 36) return;
+            if (!modal && Main.menuMode != 0 || ++frames < 36) return;
+            // Let the shader progress overlay finish before capturing the footer.
+            if (!modal && frames == 36 && warmupFrames++ < 600) {
+                var warmup = ModLoader.GetMod("IEoOC").Code.GetType("IEoOC.Optimization.ShaderTextureWarmup", true)!;
+                if (((System.Collections.ICollection)warmup.GetField("Work", Static)!.GetValue(null)!).Count > 0) {
+                    frames--;
+                    return;
+                }
+            }
         try {
             if (frames == 36 && Environment.GetEnvironmentVariable("IEO_TEST_RELOAD") == "1") {
                 const string key = "ClientQA.Reloads";
@@ -129,6 +138,8 @@ public sealed class VisualProbe : ModSystem
             finished = true;
             VerifyMenuHooks();
             Log("Menu " + MenuLoader.CurrentMenu.FullName);
+            if (!modal && Main.screenWidth >= 1280 && MenuLoader.CurrentMenu.DisplayName.Contains('\n'))
+                throw new Exception("Unexpected theme wrap on a wide menu");
             if (!MenuLoader.CurrentMenu.DisplayName.Contains("Infernal Eclipse of Ragnarok Pantheon"))
                 throw new Exception("Unexpected menu name " + MenuLoader.CurrentMenu.DisplayName);
             Log("Modal " + modal);
