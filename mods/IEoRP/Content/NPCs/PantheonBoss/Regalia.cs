@@ -22,6 +22,7 @@ public abstract partial class Encounter
         };
         lift = MathHelper.Lerp(lift, goal, .18f);
         float lean = Math.Clamp(-NPC.velocity.X * .004f, -.16f, .16f) - Axis.X * m.Recoil * .31f;
+        lean -= Damage * (.26f + .09f * MathF.Sin(Clock * .23f));
         torsion = MathHelper.Lerp(torsion, lean, .25f);
         spinSpeed += (.013f + .29f * m.Charge * m.Charge + .05f * m.BeatPulse - spinSpeed) * .21f;
         rotation = (rotation + spinSpeed) % MathHelper.TwoPi;
@@ -30,6 +31,66 @@ public abstract partial class Encounter
         samples = Math.Min(wake.Length, samples + 1);
         for (int i = samples - 1; i > 0; --i) wake[i] = wake[i - 1];
         wake[0] = NPC.Center;
+    }
+
+    private void Unseal(SpriteBatch batch, Vector2 center, float t)
+    {
+        float collapse = MathHelper.SmoothStep(0, 1, t / .4f);
+        float split = MathHelper.SmoothStep(0, 1, (t - .35f) * 5);
+        float fade = 1 - MathHelper.SmoothStep(0, 1, (t - .48f) * 4);
+        if (fade <= 0) return;
+        var ring = EclipseScene.Ring.Value;
+        var shard = EclipseScene.Pinion.Value;
+        float flare = Math.Max(0, 1 - Math.Abs(t - .4f) * 10);
+        for (int side = -1; side <= 1; side += 2) {
+            var origin = center + Vector2.UnitX * side * split * 348;
+            float diameter = 360 - collapse * 272 + split * 356;
+            batch.Draw(ring, origin, null, Glow * fade, side * collapse * 3.8f,
+                ring.Size() / 2, diameter / ring.Width, SpriteEffects.None, 0);
+            for (int j = 0; j < 5; j++) {
+                float angle = side * (collapse * 1.5f + j * 1.256637f);
+                var at = origin + angle.ToRotationVector2() * (diameter * .49f + split * 87);
+                batch.Draw(shard, at, null, Color.White * fade, angle + MathHelper.PiOver2,
+                    shard.Size() / 2, .38f, SpriteEffects.None, 0);
+            }
+        }
+        Shine(batch, center, new(44 + split * 330, 830 * collapse), 0, Glow, fade);
+        Shine(batch, center, new(1210 * flare, 28), 0, Color.White, flare);
+        var eye = EclipseScene.Eye.Value;
+        batch.Draw(eye, center, null, Color.White * fade, 0, eye.Size() / 2,
+            new Vector2(1.7f, .07f + 1.54f * collapse), SpriteEffects.None, 0);
+    }
+
+    private void Fractures(SpriteBatch batch, Vector2 center, float wear)
+    {
+        var pixel = TextureAssets.MagicPixel.Value;
+        var ember = new Color(255, 91, 29);
+        for (int i = 0; i < 7; ++i) {
+            float angle = i * 2.4f + torsion;
+            Vector2 start = center + angle.ToRotationVector2() * 32;
+            for (int j = 0; j < 4; ++j) {
+                float a = angle + ((j + i) % 2 == 0 ? .66f : -.58f);
+                var ray = a.ToRotationVector2() * 10;
+                batch.Draw(pixel, start, new Rectangle(0, 0, 1, 1), Color.Black * wear, a,
+                    new Vector2(0, .5f), new Vector2(11, 5), SpriteEffects.None, 0);
+                batch.Draw(pixel, start, new Rectangle(0, 0, 1, 1), ember * wear, a,
+                    new Vector2(0, .5f), new Vector2(10, 2), SpriteEffects.None, 0);
+                start += ray;
+            }
+            Shine(batch, start, new Vector2(35, 18), angle, ember, wear);
+        }
+        if (EclipseScene.Reduced) return;
+        for (int j = 0; j < 30; j++) {
+            float u = (Clock * .013f + j * .618f) % 1;
+            float x = 33 + (j * 73 % 183) + 32 * u;
+            Vector2 at = center + new Vector2((j % 2 == 0 ? x : -x), 14 + u * u * 227);
+            Shine(batch, at, new(7, 8 + u * 19), .25f, ember, (1 - u) * wear);
+            if (j % 4 == 0) {
+                var piece = EclipseScene.Vane.Value;
+                batch.Draw(piece, at, null, Color.OrangeRed * (wear * (1 - u)), j + u * 6,
+                    piece.Size() / 2, .21f, SpriteEffects.None, 0);
+            }
+        }
     }
 
     private void DrawKinetics(SpriteBatch batch, Vector2 screen, Vector2 center)
@@ -61,6 +122,7 @@ public abstract partial class Encounter
         if (EclipseScene.Reduced) return;
         if (glitch > 0) flare = Math.Max(flare, glitch * .09f);
         for (int i = 0; i < 10; i++) {
+            if (Finale && i % 3 != 0) continue;
             float a = i * MathHelper.TwoPi / 10 + rotation * .24f;
             float radius = 76 + 56 * lift + 6 * MathF.Sin(poseTime * .1f + i);
             var pos = center + a.ToRotationVector2() * radius;

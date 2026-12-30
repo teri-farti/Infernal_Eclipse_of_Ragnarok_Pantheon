@@ -45,8 +45,13 @@ else:
 print(f"Test output in {save}", flush=True)
 mods = save / "Mods"
 mods.mkdir(exist_ok=True)
+if local:
+    # Pin this build even when Steam has a higher version of the same mod.
+    pack = save / "LocalVisualQA"
+    pack.mkdir()
+    settings["ModPackActive"] = str(pack)
 for mod in local:
-    shutil.copyfile(artifacts / "tModLoader/Mods" / (mod + ".tmod"), mods / (mod + ".tmod"))
+    shutil.copyfile(artifacts / "tModLoader/Mods" / (mod + ".tmod"), pack / (mod + ".tmod"))
 if args.reload:
     groups = read(root / "docs/MODLIST_MANIFEST.json")["sections"]
     ids = {key: value for group in groups.values() for key, value in group.items()}

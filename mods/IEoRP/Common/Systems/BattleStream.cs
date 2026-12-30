@@ -31,8 +31,16 @@ internal static class BattleStream
                 phase = fight.Phase;
             }
             int needed = 4 - stream.PendingBufferCount;
+            float gravity = 0, pan = 0;
+            if (fight.Phase == 4) {
+                var delta = fight.WellCenter - Main.LocalPlayer.Center;
+                float proximity = Math.Clamp(1 - delta.Length() / 920, 0, 1);
+                gravity = fight.Implosion * (.23f + .54f * proximity + .23f * fight.GravityPulse);
+                pan = Math.Clamp(delta.X / 410, -1, 1);
+            }
             for (int i = 0; i < needed; ++i) {
-                engine!.Render(phase, cursor++, fight.Warning, Main.musicVolume, Main.soundVolume, mix);
+                engine!.Render(phase, cursor++, fight.Warning, Main.musicVolume, Main.soundVolume, mix,
+                    fight.Seed, gravity, pan, fight.Encore);
                 Buffer.BlockCopy(mix, 0, pcm, 0, pcm.Length);
                 stream.SubmitBuffer(pcm);
             }

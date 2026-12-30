@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-[![Download 1.0.6](https://img.shields.io/badge/download-1.0.6-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.6)
+[![Download 1.0.7](https://img.shields.io/badge/download-1.0.7-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.7)
 ![88 Mods](https://img.shields.io/badge/88%20Mods-84%20Workshop%20%2B%204%20Custom-8938aa)
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -12,7 +12,7 @@
 
 **88 Mods (84 Workshop + 4 Custom)** in FullLight with Russian enabled. Bring Calamity, Thorium, Fargo’s Souls, Secrets of the Shadows and Mod of Redemption into one progression. Track seals in the adaptive Codex and face the five-phase Pantheon Keeper after Moon Lord.
 
-**Start here** · [Download 1.0.6](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.6) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_FullLight_RU_v1.0.6.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_1_0.md)
+**Start here** · [Download 1.0.7](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.7) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.7/InfernalEclipse_FullLight_RU_v1.0.7.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_0_7.md)
 
 **Windows** · [Choose a ZIP and its Steam collection](#installation-on-windows-linux-steam-deck-and-macos). Click **Subscribe to all** in Steam, extract the ZIP and run `Play.cmd`. Terraria and tModLoader are required. No separate Python or .NET installation is needed.
 
@@ -22,9 +22,13 @@
 
 The **Black Hole** stays centered as the pointer moves. Starlight bends around the shadow and the inner disk turns faster than its outer edge.
 
-| Pantheon Keeper · gravity well | Pantheon Keeper · collapse |
+**Pack 1.0.7 · Custom mods 1.3.0** — The Keeper changes tactics as the fight accelerates. Watch for gold warnings as the gravity well bends the laser cage. At 5% health, survive the spirals for 20 seconds, then strike the exposed core while the barrage continues.
+
+| Breaking the seal | Phase IV · Gravitational lensing |
 | :---: | :---: |
-| [![Keeper, gravity well and incoming rays](docs/screenshots/boss_pantheon_final.png)](docs/screenshots/boss_pantheon_final.png) | [![Survive the last twenty seconds of the eclipse](docs/screenshots/boss_pantheon_collapse.png)](docs/screenshots/boss_pantheon_collapse.png) |
+| [![The Keeper breaks the seal](docs/screenshots/keeper_arrival.png)](docs/screenshots/keeper_arrival.png) | [![The gravity well bends the laser cage](docs/screenshots/keeper_gravity.png)](docs/screenshots/keeper_gravity.png) |
+| **Phase V · Last stand** | **The Keeper’s fall** |
+| [![The Keeper’s last stand at 5% health](docs/screenshots/keeper_barrage.png)](docs/screenshots/keeper_barrage.png) | [![The wings break away as the core collapses](docs/screenshots/keeper_shatter.png)](docs/screenshots/keeper_shatter.png) |
 | **Pantheon Checklist · Class & Damage Converter** | **IEoOC · frame times, soft cap and world audit** |
 | [![Both tabs of the adaptive Codex](docs/screenshots/ui_pantheon_checklist.png)](docs/screenshots/ui_pantheon_checklist.png) | [![Live profiler beside a weapon preview and audit excerpt](docs/screenshots/ui_ieooc_perf_tools.png)](docs/screenshots/ui_ieooc_perf_tools.png) |
 
@@ -83,18 +87,18 @@ Both RU archives include the translation profile. In multiplayer, match the two 
 
 ## Installation on Windows, Linux, Steam Deck and macOS
 
-**Pack 1.0.6** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
+**Pack 1.0.7** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
 
-**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.6/docs/ORIGINAL_COMPARISON.md)
+**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.7/docs/ORIGINAL_COMPARISON.md)
 
 Boss Checklist lists **133 bosses, 37 minibosses and 21 events** in FullLight RU. Each phase with its own entry counts separately.
 
 | Download ZIP | Steam collection | Language | Mods | Resource packs |
 | --- | --- | --- | ---: | ---: |
-| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_Core_v1.0.6.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
-| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_Core_RU_v1.0.6.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
-| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_FullLight_v1.0.6.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
-| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.6/InfernalEclipse_FullLight_RU_v1.0.6.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.7/InfernalEclipse_Core_v1.0.7.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.7/InfernalEclipse_Core_RU_v1.0.7.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.7/InfernalEclipse_FullLight_v1.0.7.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.0.7/InfernalEclipse_FullLight_RU_v1.0.7.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
 
 **Already subscribed?** Keep your subscriptions. Let Steam update FargowiltasSouls to 2.0.0.17 and, for RU profiles, CalamityRuTranslate to 3.2.1.166. Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
 
@@ -144,7 +148,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 ### Gameplay & Content (`IEoRP`)
 - **Pantheon Keeper** unlocks after Moon Lord. Craft the reusable Pantheon Eclipse Core from 20 Luminite Bars at an Ancient Manipulator. Seals are collectibles. Nameless Deity remains the last Boss Checklist entry when Wrath of the Gods is loaded.
 - **Pantheon Checklist:** Dedicated tracker tab displaying the collection status of every boss trophy across 12+ content mods, with direct click-to-open integration in **`RecipeBrowser`**.
-- **Five phases** each have their own score. Dodge the fourth phase’s gravity pulses and survive the final 20 seconds to expose the core. Infernum difficulty adds a fiery relic.
+- **Five phases** each have their own score. The moving black hole pulls players inward and distorts both the scene and the music. The fight uses Terraria’s standard boss bar. Infernum difficulty adds a fiery relic.
 - **Keeper rewards** include a soul, one of ten weapons and a piece of Zenith armor. In Expert and Master, open your treasure bag. Trade duplicates at the Ancient Manipulator for another weapon or another piece of armor in the same category.
 
 ![Keeper weapons, Zenith armor and the winged relic](docs/screenshots/keeper_rewards.png)
@@ -300,7 +304,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 
 Use a Git checkout without spaces in its path, Python 3.9+, .NET 8 SDK/runtime and the target loader above. Set `TMODLOADER_PATH` to the directory containing tMLMod.targets. Run `./scripts/build_release.ps1` or `bash scripts/build_release.sh`. This replaces generated `dist/ModPacks` and `dist/release`. Run `python scripts/audit_repo.py` independently or add `--archive <Workshop-ID directory>` for pinned hashes.
 
-CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.6/publish) for Steam and itch.io.
+CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.7/publish) for Steam and itch.io.
 
 See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 

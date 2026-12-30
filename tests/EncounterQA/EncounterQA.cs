@@ -210,9 +210,10 @@ public sealed class EncounterQA : Mod
                     for (int phase = 1; phase <= gates.Length; phase++) {
                         n.life = (int)(n.lifeMax * gates[phase - 1]);
                         int previous = count;
-                        int first = phase switch { 1 => 144, 5 => 0, _ => 60 };
-                        int sets = 0;
-                        for (int tick = 1; tick <= (phase == 5 ? 1200 : first + 639); tick++) {
+                        int first = phase switch { 1 => 228, 5 => 0, _ => 60 };
+                        int sets = 0, last = 0, finalShots = 0, afterShield = 0, wavePeak = 0;
+                        int interval = new[] { 0, 114, 101, 88, 76, 65 }[phase];
+                        for (int tick = 1; tick <= (phase == 5 ? 1460 : first + 8 * interval - 1); tick++) {
                             n.ModNPC.AI();
                             n.position += n.velocity;
                             if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
@@ -220,47 +221,77 @@ public sealed class EncounterQA : Mod
                             if (phase != 5 && n.dontTakeDamage != (tick < first))
                                 throw new Exception($"Shield mismatch in phase {phase} at {tick}");
                             int concurrent = 0, spawned = 0;
-                            int beat = (tick - first) % (phase == 5 ? 300 : 320);
-                            bool expect = phase == 5 ? beat is 12 or 92 or 172 : beat is 32 or 112 or 192;
                             foreach (var bolt in Main.ActiveProjectiles) {
                                 if (bolt.ModProjectile?.Mod != rp) continue;
                                 concurrent++;
                                 if (bolt.timeLeft == 260) {
-                                    spawned++;
                                     if (bolt.ModProjectile.CanDamage() != false) throw new Exception("Unsafe telegraph");
                                     using var packet = new MemoryStream();
                                     using var writer = new BinaryWriter(packet);
                                     bolt.ModProjectile.SendExtraAI(writer);
                                     int warning = packet.GetBuffer()[3];
-                                    if (warning is < 36 or > 66) throw new Exception("Incorrect notice");
+                                    bool curtain = packet.GetBuffer()[2] == 1;
+                                    if (curtain) {
+                                        if (phase != 5 || warning != 18) throw new Exception("Incorrect curtain notice");
+                                        finalShots++;
+                                        if (tick > 1200) afterShield++;
+                                    }
+                                    else {
+                                        spawned++;
+                                        int notice = 54 - 4 * phase;
+                                        if (warning < notice || warning > notice + 16) throw new Exception("Incorrect notice");
+                                    }
                                     bolt.timeLeft -= warning;
                                     if (bolt.ModProjectile.CanDamage() == false) throw new Exception("Inactive attack");
                                     packet.Position = 0;
                                     bolt.ModProjectile.ReceiveExtraAI(new BinaryReader(packet));
                                     if (bolt.timeLeft != 260 || bolt.ModProjectile.CanDamage() != false)
                                         throw new Exception("Lost telegraph on reconnect");
+                                    using var roundTrip = new MemoryStream();
+                                    bolt.ModProjectile.SendExtraAI(new BinaryWriter(roundTrip));
+                                    if (!packet.ToArray().SequenceEqual(roundTrip.ToArray()))
+                                        throw new Exception("Lost motion parameters on reconnect");
                                     count++;
                                 }
                                 bolt.ModProjectile.AI();
                                 bolt.timeLeft--;
                             }
-                            if ((spawned > 0) != expect || concurrent > 15)
-                                throw new Exception($"Set timing or density in phase {phase} at {tick}: {spawned}/{concurrent}");
-                            if (beat >= (phase == 5 ? 240 : 260) && concurrent > 0)
-                                throw new Exception("No safe recovery");
-                            if (spawned > 0) sets++;
+                            if (tick <= first && concurrent > 0 || concurrent > (phase == 5 ? 220 : 24))
+                                throw new Exception($"Unsafe prelude or density in phase {phase} at {tick}: {concurrent}");
+                            if (spawned > 0) {
+                                if (last > 0 && Math.Abs(tick - last - interval) > 7)
+                                    throw new Exception($"Unexpected cadence in phase {phase} at {tick}");
+                                last = tick;
+                                sets++;
+                            }
+                            wavePeak = Math.Max(wavePeak, concurrent);
                             peak = Math.Max(peak, concurrent);
                         }
-                        if (count == previous || sets != (phase == 5 ? 12 : 6))
+                        if (phase == 5 && (afterShield < 100 || finalShots < 700 || wavePeak < 60))
+                            throw new Exception($"Final barrage missing: {afterShield}/{finalShots}/{wavePeak}");
+                        if (count == previous || sets != (phase == 5 ? 23 : 8))
                             throw new Exception("Missing attacks in " + key + phase);
                         var state = ((int Phase, Rectangle Arena, int Timer, bool Transition))oc.Call("GetPhase", n);
                         if (n.ai[0] != phase || !float.IsFinite(n.velocity.LengthSquared()) || n.dontTakeDamage ||
                             state.Phase != phase || state.Arena.IsEmpty || state.Transition || state.Timer <= 0)
                             throw new Exception($"{key} phase {phase} failed with {state}");
-                        File.AppendAllText(file, $"{key} {state}\n");
+                        File.AppendAllText(file, $"{key} {state} strikes={sets} peak={wavePeak} final={finalShots} exposed={afterShield}\n");
                     }
-                    n.ModNPC.OnKill();
-                    n.active = false;
+                    int soul = rp.Find<ModItem>("SoulOfTheInfernalPantheon").Type;
+                    int bag = rp.Find<ModItem>("PantheonBag").Type;
+                    int Rewards() => Main.item.Count(x => x.active && (x.type == bag || x.type == soul));
+                    int before = Rewards();
+                    n.life = 0;
+                    n.checkDead();
+                    for (int tick = 1; tick <= 143; tick++) {
+                        if (!n.active || n.life != 1 || !n.dontTakeDamage || Rewards() != before ||
+                            Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
+                            throw new Exception($"Unsafe collapse on tick {tick}");
+                        n.ModNPC.AI();
+                    }
+                    if (n.active || Rewards() != before + 1)
+                        throw new Exception($"Keeper death active={n.active} rewards={Rewards() - before}");
+                    File.AppendAllText(file, "Collapse complete, single reward and no remaining projectiles\n");
                 }
                 var item = new Item(rp.Find<ModItem>("EclipseScepter").Type);
                 if (item.shoot != rp.Find<ModProjectile>("SolarCrescent").Type)
@@ -272,7 +303,7 @@ public sealed class EncounterQA : Mod
                 if (Math.Abs(preview.Raw - .42f) > .00001f || Math.Abs(preview.Applied - .28f) > .00001f)
                     throw new Exception($"Damage preview {preview}");
                 File.AppendAllText(file, $"Damage preview {preview.Raw:P0} -> {preview.Applied:P0}\n");
-                if (peak != 15 || Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
+                if (peak is < 60 or > 220 || Main.projectile.Any(p => p.active && p.ModProjectile?.Mod == rp))
                     throw new Exception("Excessive concurrency or stale projectiles " + peak);
                 File.AppendAllText(file, $"Peak projectiles {peak}\n");
                 player.active = false;
@@ -310,17 +341,24 @@ public sealed class EncounterQA : Mod
                     npc.whoAmI = npc.target = 0;
                     npc.active = true;
                     npc.Center = player.Center - new Vector2(0, 320);
-                    for (int tick = 1; tick <= 330; tick++) {
+                    for (int tick = 1; tick <= 408; tick++) {
                         npc.ModNPC.AI();
-                        if (tick == 144 && npc.dontTakeDamage) throw new Exception("Intro never ended");
+                        if (tick == 228 && npc.dontTakeDamage) throw new Exception("Intro never ended");
                     }
                     if (npc.target != 1) throw new Exception("Alive players did not rotate");
                     int size = Main.projectile.Count(p => p.active && p.ModProjectile?.Mod == rp);
-                    // This probe does not tick projectiles. Relaxed previews the third
-                    // attack (the two blades) ten ticks earlier than Standard.
-                    int expected = profile switch { "RelaxedCrossmod" => 4, "TrueInfernal" => 3, _ => 2 };
-                    if (size != expected)
-                        throw new Exception($"Incorrect opening volley {profile}: {size} vs {expected}");
+                    // This probe holds both opening salvos at the start of their warnings.
+                    if (size is < 2 or > 27)
+                        throw new Exception($"Incorrect opening volley {profile}: {size}");
+                    int minimum = int.MaxValue;
+                    foreach (var shot in Main.ActiveProjectiles) {
+                        if (shot.ModProjectile?.Mod != rp) continue;
+                        using var data = new MemoryStream();
+                        shot.ModProjectile.SendExtraAI(new BinaryWriter(data));
+                        minimum = Math.Min(minimum, data.GetBuffer()[3]);
+                    }
+                    if (minimum != (profile == "RelaxedCrossmod" ? 60 : 50))
+                        throw new Exception("Opening notice " + profile);
                     using var bytes = new MemoryStream();
                     npc.ModNPC.SendExtraAI(new BinaryWriter(bytes));
                     var clone = new NPC();

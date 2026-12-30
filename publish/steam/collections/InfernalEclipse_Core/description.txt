@@ -8,7 +8,7 @@ Core keeps the bosses, crafting links and challenges without the extra graphics 
 [h2]How to play[/h2]
 1. Install Terraria and tModLoader through Steam.
 2. Click Subscribe to all on this page.
-3. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download InfernalEclipse_Core_v1.0.6.zip from GitHub[/url] and extract the entire archive.
+3. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download InfernalEclipse_Core_v1.0.7.zip from GitHub[/url] and extract the entire archive.
 4. Wait for Steam to finish downloading, close tModLoader and run [b]Play.cmd[/b]. On Linux or macOS run bash Play.sh.
 
 Use Play each time to enable the profile and load its compatibility fixes. No separate Python or .NET installation is needed.

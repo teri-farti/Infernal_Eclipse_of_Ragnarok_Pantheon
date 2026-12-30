@@ -144,7 +144,7 @@ def main():
     for name in ("IEoOC", "IEoRP", "IEoL", "IEoRu"):
         build = (ROOT / f"mods/{name}/build.txt").read_text(encoding="utf-8").splitlines()
         side = "Both" if name in ("IEoOC", "IEoRP") else "Client"
-        for field in ("version = 1.1.0", "includeSource = false", f"side = {side}"):
+        for field in ("version = 1.3.0", "includeSource = false", f"side = {side}"):
             require(field in build, f"{name}: expected {field}")
     check_inventory(files, args.archive)
     check_assets(files)

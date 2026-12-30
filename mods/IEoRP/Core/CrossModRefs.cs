@@ -12,7 +12,6 @@ internal static class CrossModRefs
     internal static Mod Engine => engine ??= ModLoader.GetMod("IEoOC");
     private static Mod? engine;
     internal static Func<object>? Relic;
-    internal static readonly bool ExternalBar = ModLoader.HasMod("BetterBossBarPlus");
     internal static readonly List<Source> Active = new();
     private static Source[]? definitions;
     internal static Source[] Sources => definitions ??= [

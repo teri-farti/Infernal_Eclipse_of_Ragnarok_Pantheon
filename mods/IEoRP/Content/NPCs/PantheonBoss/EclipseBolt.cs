@@ -9,27 +9,32 @@ public sealed class EclipseBolt : ModProjectile
     private int phase;
     internal int Warning = 42;
     internal Vector2 Origin;
+    private float scale = 1, twist, speed = 1;
+    internal int Flight => Math.Max(1, (int)MathF.Ceiling(21 / speed));
+    internal int Sweep => Math.Max(1, (int)MathF.Ceiling(15 / speed));
     private const int Lifetime = 260;
     internal int Age => Lifetime - Projectile.timeLeft - Warning;
     internal bool Beam => Shape >= Form.Wall;
     internal int Duration => Shape switch {
-        Form.Dawn or Form.Dusk => 25,
+        Form.Dawn or Form.Dusk => Concert.Stop + Flight + 1,
         Form.Wall => 40, Form.Slash => 12, Form.Hammer or Form.HammerTwo or Form.HammerThree => 10,
-        Form.Ram or Form.Cage or Form.LeftBlade or Form.RightBlade or Form.Sun => 19,
-        Form.Blast => 14, Form.Laser => 18, _ => 174
+        Form.Ram or Form.Cage or Form.LeftBlade or Form.RightBlade or Form.Sun or Form.Laser =>
+            Concert.Stop + Sweep + 1,
+        Form.Blast => 14, _ => 174
     };
     internal Vector2 Direction => Projectile.ai[0].ToRotationVector2();
     internal float Span => Projectile.ai[1];
     internal float Radius => Span * (.72f + .28f * Math.Clamp((Age - Concert.Stop) / 5f, 0, 1));
-    internal static float Travel(int age) => Math.Clamp((age - Concert.Stop) / 15f, 0, 1);
+    internal static float Travel(int age, float speed) => Math.Clamp((age - Concert.Stop) * speed / 15f, 0, 1);
     internal float Width {
         get {
             float baseWidth = Shape switch {
                 Form.Dawn or Form.Dusk => 23,
-            Form.Wall => 16, Form.Slash => 52, Form.Laser => 94, Form.Sun => 154, Form.Ram => 122,
+                Form.Wall => 16, Form.Slash => 52, Form.Laser => 109, Form.Sun => 169, Form.Ram => 122,
                 Form.Cage => 40, Form.LeftBlade or Form.RightBlade => 59,
                 Form.Hammer or Form.HammerTwo or Form.HammerThree => 132, _ => 14
             };
+            baseWidth *= scale;
             if (Age < 0 || !Beam) return baseWidth;
             float punch = Math.Max(0, Age - Concert.Stop);
             return baseWidth * (.85f + .15f * MathF.Cos(punch * .64f));
@@ -39,13 +44,13 @@ public sealed class EclipseBolt : ModProjectile
     // Both endpoints are evaluated for telegraph, live art and collision.
     internal void Segment(int age, out Vector2 a, out Vector2 b)
     {
-        float t = Travel(age);
+        float t = Travel(age, speed);
         var d = Direction;
         var mid = Origin + d * (.5f * Span);
         if (Shape is Form.Sun or Form.Laser) {
             // Acceleration is locked at telegraph time. The bright moving fringe
             // extends beyond this swept volume and never causes extra damage.
-            float angle = (Shape == Form.Sun ? -.38f : .32f) * (t * t - .35f);
+            float angle = twist * (t * t - .35f);
             a = Origin;
             b = a + d.RotatedBy(angle) * Span;
             return;
@@ -57,17 +62,19 @@ public sealed class EclipseBolt : ModProjectile
             return;
         }
         if (Shape == Form.Ram) {
-            a = Origin + d * (Span * Travel(age - 1));
+            a = Origin + d * (Span * Travel(age - 1, speed));
             b = Origin + d * (Span * t + 1);
             return;
         }
         if (Shape == Form.Cage) {
             float offset = MathHelper.SmoothStep(0, 280, t);
-            mid += new Vector2(d.Y, -d.X) * offset;
+            var pivot = mid + new Vector2(d.Y, -d.X) * 442;
+            d = d.RotatedBy(twist * t);
+            mid = pivot - new Vector2(d.Y, -d.X) * (442 - offset);
             d *= 1 - offset / 442;
         }
         if (Shape is Form.LeftBlade or Form.RightBlade)
-            d = d.RotatedBy((Shape == Form.LeftBlade ? -1 : 1) * .58f * t);
+            d = d.RotatedBy(twist * t);
         a = mid - d * (.5f * Span);
         b = mid + d * (.5f * Span);
     }
@@ -90,11 +97,14 @@ public sealed class EclipseBolt : ModProjectile
         CooldownSlot = ImmunityCooldownID.Bosses;
     }
 
-    internal void Arm(Form form, int warning, int trial, int stage)
+    internal void Arm(Form form, int warning, int trial, int stage, float width, float rotation, float rate)
     {
         Origin = Projectile.Center;
         Shape = form;
-        Warning = warning + (form == Form.HammerThree ? 8 : form == Form.HammerTwo ? 4 : 0);
+        Warning = warning;
+        scale = width;
+        twist = rotation;
+        speed = rate;
         Trial = trial;
         phase = stage;
     }
@@ -110,6 +120,9 @@ public sealed class EclipseBolt : ModProjectile
         writer.Write((byte)phase);
         writer.Write(Origin.X);
         writer.Write(Origin.Y);
+        writer.Write(scale);
+        writer.Write(twist);
+        writer.Write(speed);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -120,6 +133,9 @@ public sealed class EclipseBolt : ModProjectile
         Trial = reader.ReadByte();
         phase = reader.ReadByte();
         Origin = new(reader.ReadSingle(), reader.ReadSingle());
+        scale = reader.ReadSingle();
+        twist = reader.ReadSingle();
+        speed = reader.ReadSingle();
     }
 
     // One parametric path drives both the forecast and the live hitbox, even after a late join.
@@ -128,17 +144,24 @@ public sealed class EclipseBolt : ModProjectile
         Vector2 dir = Direction;
         float speed = Projectile.ai[1];
         if (Shape is Form.Dawn or Form.Dusk) {
-            float t = Math.Clamp((tick - Concert.Stop) / 21f, 0, 1);
+            float t = Math.Clamp((tick - Concert.Stop) / (float)Flight, 0, 1);
             float bow = (Shape == Form.Dawn ? -1 : 1) * .17f * (1 - t);
             return Origin + dir.RotatedBy(bow) * (speed * t);
         }
-        if (Shape == Form.Orbit) dir = dir.RotatedBy(.009f * Math.Min(tick, 100));
+        if (Shape == Form.Orbit) dir = dir.RotatedBy(twist * Math.Min(tick, 100));
         if (Shape == Form.Portal && tick >= Warp)
             return Origin + dir * (speed * tick + 226);
         return Origin + dir * (speed * tick);
     }
 
-    public override bool? CanDamage() => Age < 0 || Age >= Duration ? false : null;
+    public override bool? CanDamage()
+    {
+        if (Age < 0 || Age >= Duration) return false;
+        // A client can receive the boss state ahead of the individual projectile removals.
+        int owner = (int)Projectile.ai[2] - 1;
+        if ((uint)owner < Main.maxNPCs && Main.npc[owner].ModNPC is Encounter { Dying: true }) return false;
+        return null;
+    }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
@@ -191,7 +214,7 @@ public sealed class EclipseBolt : ModProjectile
         if (EclipseScene.Current == null && (Beam || Age < 0))
             Guide(center, Projectile.ai[0], Beam ? Projectile.ai[1] : Projectile.ai[1] * 66,
                 Beam && Age >= 0 ? Width : 1);
-        if (Beam) return false;
+        if (Beam || Age < 0 && EclipseScene.Current != null) return false;
         var tex = TextureAssets.Projectile[Type].Value;
         Main.spriteBatch.Draw(tex, center, null, Color.White, Projectile.ai[0], tex.Size() / 2, 1, SpriteEffects.None, 0);
         return false;

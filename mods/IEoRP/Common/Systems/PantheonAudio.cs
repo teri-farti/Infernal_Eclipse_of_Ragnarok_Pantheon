@@ -63,7 +63,7 @@ internal static class PantheonAudio
 public sealed class PantheonMusicScene : ModSceneEffect
 {
     private int track = -1;
-    public override int Music => BattleStream.Playing ? 0 : track;
+    public override int Music => BattleStream.Playing || EclipseScene.Current is { Dying: true } ? 0 : track;
     public override SceneEffectPriority Priority => SceneEffectPriority.BossHigh;
     public override float GetWeight(Player player) => .95f;
 

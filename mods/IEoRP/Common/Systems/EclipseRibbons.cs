@@ -339,7 +339,7 @@ public sealed class EclipseRibbons : ModSystem
         if (age < 0) {
             float charge = 1 + age / (float)bolt.Warning;
             Vector2 a = bolt.Origin;
-            for (int i = 1; i <= 21; ++i) {
+            for (int i = 1; i <= bolt.Flight; ++i) {
                 var b = bolt.At(Concert.Stop + i);
                 Line(a, b, 5, Ink * .74f);
                 Line(a, b, 1 + charge * 2, Color.Lerp(hue, Core, charge * .66f));
@@ -386,6 +386,7 @@ public sealed class EclipseRibbons : ModSystem
             : bolt.Shape == Form.Laser ? new Color(255, 192, 41) : new Color(87, 255, 234);
         float len = Vector2.Distance(tip, p);
         float pulse = .9f + .1f * MathF.Cos(age * 1.7f);
+        bool heavy = stellar || bolt.Shape == Form.Laser;
         if (stellar) {
             float y = (boundsMin.Y + boundsMax.Y) * .5f;
             Line(new(boundsMin.X, y), new(boundsMax.X, y), boundsMax.Y - boundsMin.Y,
@@ -404,6 +405,28 @@ public sealed class EclipseRibbons : ModSystem
         Line(p, tip, w * .81f, rim);
         Line(p, tip, w * .53f, Core);
         if (len < 100) return;
+        if (heavy) {
+            // Travelling compression fronts. Ellipses have their minor axis
+            // along the ray and accelerate away from the aperture.
+            float blast = Math.Max(0, 1 - age / 10f);
+            Aura(p, w * (4 + 4 * blast), Light(rim, .84f * blast));
+            int fronts = economy ? 1 : 4;
+            for (int k = 0; k < fronts; k++) {
+                float dist = (k * 375 + ageF * (40 + 1.84f * ageF)) % 1500;
+                if (dist >= len) continue;
+                var axis = p + d * dist;
+                float strength = 1 - dist / 1500;
+                float radius = w * (.72f + dist * .00048f + blast * .47f);
+                var last = axis + n * radius;
+                for (int j = 1; j <= 24; j++) {
+                    var v = (j * MathHelper.TwoPi / 24).ToRotationVector2();
+                    var next = axis + (n * v.X + d * (v.Y * .27f)) * radius;
+                    Line(last, next, 11 * strength, Light(rim, .59f * strength));
+                    Line(last, next, 3 * strength, Light(Core, strength));
+                    last = next;
+                }
+            }
+        }
         // Render in world space. Only the texture flow accelerates here. The
         // physical sweep uses the two endpoints shared with Colliding.
         float shift = ageF * speed;
@@ -488,7 +511,7 @@ public sealed class EclipseRibbons : ModSystem
                 if (bolt.Shape is Form.Cage or Form.LeftBlade or Form.RightBlade or Form.Sun or Form.Laser) {
                     Vector2 previous = p, end = tip;
                     for (int i = 1; i <= 8; ++i) {
-                        bolt.Segment(Concert.Stop + 2 * i, out var u, out var v);
+                        bolt.Segment(Concert.Stop + (bolt.Sweep * i + 7) / 8, out var u, out var v);
                         Line(previous, u, 3, Gold);
                         Line(end, v, 3, Gold);
                         Line(u, v, i == 8 ? 4 : 2, Gold * (i == 8 ? .83f : .22f));
@@ -523,8 +546,8 @@ public sealed class EclipseRibbons : ModSystem
                 else {
                     // Give beams priority over the many overlapping spiral previews.
                     // Keep the entire future path, with a bright tip counting down.
-                    int steps = bolt.Shape == Form.Orbit ? 10 : 1;
-                    int stride = steps == 1 ? 75 : 10;
+                    int steps = bolt.Shape == Form.Orbit ? 5 : 1;
+                    int stride = steps == 1 ? 75 : 6;
                     Color tint = Color.Lerp(EclipseScene.Current?.Glow ?? Gold, Core, t * .66f);
                     float strength = .32f + .56f * t * t;
                     var a = p;
@@ -540,7 +563,8 @@ public sealed class EclipseRibbons : ModSystem
                     Aura(mark, 22, Light(tint, .69f));
                     Loop(mark, 3, 4, 0, 2, tint);
                 }
-                Loop(p, 9 + (1 - t) * 31, EclipseScene.Reduced ? 6 : 12, t, 1.6f, Gold * .52f);
+                if (bolt.Shape != Form.Orbit)
+                    Loop(p, 9 + (1 - t) * 31, EclipseScene.Reduced ? 6 : 12, t, 1.6f, Gold * .52f);
             }
         }
         else if (bolt.Beam) {
@@ -578,7 +602,7 @@ public sealed class EclipseRibbons : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.dedServ || EclipseScene.Current is not { } f || !f.NPC.active || effect == null) return;
+        if (Main.dedServ || EclipseScene.Current is not { Dying: false } f || !f.NPC.active || effect == null) return;
         var viewport = new Vector2(Main.screenWidth, Main.screenHeight);
         var half = viewport / Main.GameViewMatrix.Zoom * .5f + new Vector2(64);
         boundsMin = Main.screenPosition + viewport * .5f - half;
@@ -607,7 +631,7 @@ public sealed class EclipseRibbons : ModSystem
                 var cue = f.Cue;
                 float flash = cue.State == Act.PhaseTransition || f.Finale && f.Clock <= 6
                     ? Math.Max(0, 1 - f.Clock / 7f)
-                    : cue.State == Act.Execute && cue.Index == 2 ? Math.Max(0, 1 - cue.Delta / 5f) : 0;
+                    : cue.State == Act.Execute && cue.Heavy ? Math.Max(0, 1 - cue.Delta / 5f) : 0;
                 if (flash > 0) {
                     var y = (boundsMin.Y + boundsMax.Y) * .5f;
                     Line(new Vector2(boundsMin.X, y), new Vector2(boundsMax.X, y),

@@ -529,7 +529,11 @@ public sealed class VisualProbe : ModSystem
                         moved++;
                     }
                     Log($"Gravity grid changed {moved} pixels, boundary stable");
-                    if (moved < 250) throw new Exception("Missing live scene refraction");
+                    if (moved < w * h / 60) throw new Exception("Missing live scene refraction");
+                    npc.ai[1] += 19;
+                    var later = Sample(true);
+                    npc.ai[1] -= 19;
+                    if (bent.SequenceEqual(later)) throw new Exception("Static gravity lens");
                 }
                 finally {
                     bending.SetValue(null, false);
@@ -537,6 +541,46 @@ public sealed class VisualProbe : ModSystem
                     Filters.Scene["IEoRP:DimensionSlash"].GetShader().Apply();
                 }
             }
+            // DrawBG can expose a logical 1920x1080 to CustomSky while the
+            // active surface is 2560x1440. Check the actual outermost pixels.
+            void CheckSky()
+            {
+                var device = Main.instance.GraphicsDevice;
+                var targets = device.GetRenderTargets();
+                var sky = SkyManager.Instance["IEoRP:StarGate"];
+                var reduced = sceneType.GetField("basicSky", Static)!;
+                var original = reduced.GetValue(null);
+                int width = Main.screenWidth, height = Main.screenHeight;
+                using var surface = new RenderTarget2D(device, 2560, 1440);
+                var border = new Color[2560];
+                try {
+                    sky.Activate(npc.Center);
+                    foreach (bool low in new[] { false, true }) {
+                        reduced.SetValue(null, low);
+                        device.SetRenderTarget(surface);
+                        Main.screenWidth = 1920;
+                        Main.screenHeight = 1080;
+                        device.Clear(Color.Magenta);
+                        Main.spriteBatch.Begin();
+                        try { sky.Draw(Main.spriteBatch, float.MinValue, 1f); }
+                        finally { Main.spriteBatch.End(); }
+                        foreach (int y in new[] { 0, 720, 1439 }) {
+                            surface.GetData(0, new Rectangle(0, y, 2560, 1), border, 0, 2560);
+                            if (border.Any(c => c == Color.Magenta))
+                                throw new Exception($"Incomplete sky at y={y}, reduced={low}");
+                        }
+                    }
+                    Log("Full sky 2560x1440 with 1920x1080 logical size OK");
+                }
+                finally {
+                    Main.screenWidth = width;
+                    Main.screenHeight = height;
+                    reduced.SetValue(null, original);
+                    device.SetRenderTargets(targets);
+                    sky.Reset();
+                }
+            }
+            CheckSky();
             void Render(string name)
             {
                 Main.instance.GraphicsDevice.Clear(new Color(17, 15, 32));
@@ -560,10 +604,26 @@ public sealed class VisualProbe : ModSystem
                     }
                 }
                 finally { Main.spriteBatch.End(); }
+                if (npc.BossBar != null || npc.GetBossHeadTextureIndex() < 0)
+                    throw new Exception("Keeper must use the common Terraria boss bar");
+                if (npc.ai[0] == 1) {
+                    Main.spriteBatch.Begin();
+                    try { sceneType.GetMethod("Opening", Static)!.Invoke(null, [npc.ModNPC]); }
+                    finally { Main.spriteBatch.End(); }
+                }
                 Capture(name);
             }
 
             var middle = new Vector2(npc.ai[2], npc.ai[3]);
+            foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
+            npc.Center = middle - new Vector2(0, 68);
+            npc.ai[0] = 1;
+            npc.ai[1] = 135;
+            npc.life = npc.lifeMax;
+            Render("pantheon-arrival");
+            npc.ai[0] = 4;
+            npc.ai[1] = 425;
+            npc.life = npc.lifeMax / 5;
             npc.Center = middle + new Vector2(220, -168);
             npc.dontTakeDamage = false;
             for (int i = 0; i < saved.Length; i++)
@@ -588,6 +648,7 @@ public sealed class VisualProbe : ModSystem
 
             foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
             npc.ai[0] = 3;
+            npc.life = npc.lifeMax * 2 / 5;
             npc.ai[1] = 345;
             npc.Center = middle + new Vector2(0, -180);
             Place(0, "Laser", middle + new Vector2(-505, -250), 1.08f, 1420, 3);
@@ -598,11 +659,22 @@ public sealed class VisualProbe : ModSystem
             Render("pantheon-lasers");
             foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
             npc.ai[0] = 5;
+            npc.life = npc.lifeMax / 20;
             npc.ai[1] = 1112;
             npc.dontTakeDamage = true;
             for (int i = 0; i < 24; ++i)
                 Place(i, "Bolt", middle, i * MathHelper.TwoPi / 24, 17, 15);
             Render("pantheon-nova");
+            foreach (var shot in Main.projectile.Take(saved.Length)) shot.active = false;
+            npc.ai[1] = 1230;
+            npc.life = 0;
+            npc.dontTakeDamage = false;
+            if (npc.ModNPC.CheckDead() || npc.life != 1 || !npc.dontTakeDamage)
+                throw new Exception("Missing death sequence");
+            for (int tick = 1; tick <= 108; ++tick) {
+                npc.ModNPC.AI();
+                if (tick is 70 or 102) Render("pantheon-collapse-" + tick);
+            }
         }
         finally {
             Array.Copy(saved, Main.projectile, saved.Length);

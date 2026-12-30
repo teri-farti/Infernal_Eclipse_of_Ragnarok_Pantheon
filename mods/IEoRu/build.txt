@@ -1,6 +1,6 @@
 displayName = Infernal Eclipse of Russian
 author = teri-farti
-version = 1.1.0
+version = 1.3.0
 includeSource = false
 side = Client
 translationMod = true

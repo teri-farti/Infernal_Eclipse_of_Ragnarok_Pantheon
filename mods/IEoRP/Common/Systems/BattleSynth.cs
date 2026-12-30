@@ -11,17 +11,22 @@ internal sealed class BattleSynth
 {
     internal const int Rate = 48000, Frames = Rate / 60;
     private const float Tau = PI * 2, Dt = 1f / Rate;
-    private static readonly int[] Scale = [0, 1, 4, 5, 7, 8, 10]; // D Phrygian dominant
-    private static readonly int[] Roots = [0, 0, 1, 0, 5, 3, 1, 4, 0, 1, 0, 3, 5, 4, 1, 0];
-    private static readonly int[][] Lines = [
-        [0, 4, 5, 2, 1, 0, -1, 0, 3, 5, 4, 2, 1, -1, 0, 0],
-        [7, 6, 5, 4, 2, 3, 4, 1, 5, 4, 3, 2, 1, -1, 0, 4],
-        [2, 0, 4, 2, 5, 4, 7, 6, 5, 3, 4, 1, 2, 1, -1, 0],
-        [0, 1, 2, 5, 4, 3, 1, -1, 0, 4, 7, 8, 7, 5, 4, 2],
-        [7, 4, 5, 7, 8, 9, 8, 7, 6, 5, 4, 2, 3, 1, -1, 0]
+    // D minor, open fifths in the low register. One harmonic change per
+    // eight beats, with a different upper part and pedal in each act.
+    private static readonly int[][] Roots = [
+        [0, -2, -4, -4, 0, 3, -2, -5],
+        [-4, -2, 0, 3, -4, 5, -2, -5],
+        [0, 0, -5, -2, 0, -4, 1, -5],
+        [-5, -4, -5, 1, 0, -4, -2, -5],
+        [0, 3, 5, -4, 0, -2, -4, -5]
     ];
-    private static readonly int[] Steps = [0, 2, 4, 7, 5, 4, 2, 1, 0, 4, 7, 9, 8, 7, 4, 2];
-    private static readonly int[] Chug = [0, 0, 0, 4, 0, 1, 0, 0, 0, 0, 0, 4, 1, 0, -1, 0];
+    private static readonly int[][] Upper = [
+        [7, 5, 3, 2, 3, 7, 5, 2],
+        [3, 5, 7, 10, 8, 7, 5, 4],
+        [12, 10, 7, 5, 7, 8, 7, 4],
+        [0, 3, 2, 1, 7, 3, 2, -1],
+        [7, 10, 12, 15, 14, 10, 8, 4]
+    ];
     private static readonly float[] Tables = BuildTable();
     private static float[] BuildTable()
     {
@@ -30,13 +35,9 @@ internal sealed class BattleSynth
         return data;
     }
     private static float Wave(float cycles) => Tables[(int)(8192 * cycles) & 8191];
-    private static float Saw(float x) => 2 * (x - Floor(x)) - 1;
     private static float Clip(float v) => v / (1 + Abs(v));
     private static float Step(ref float p, float hz) { p += hz * Dt; p -= Floor(p); return p; }
-    private static float Hz(int n) {
-        int octave = (int)Floor(n / 7f);
-        return 36.7081f * Pow(2, octave + Scale[n - 7 * octave] / 12f);
-    }
+    private static float Hz(int n) => 36.7081f * Pow(2, n / 12f);
     private uint random = 0x7d3b541f;
     private float Noise() {
         random ^= random << 13;
@@ -61,36 +62,65 @@ internal sealed class BattleSynth
     }
 
     private readonly Comb a = new(2017), b = new(2741), c = new(3463), d = new(4091);
-    private float bass, fifth, guitar, arpeggio, melody, drone, choirA, choirB, choirC, choirD;
-    private float bassLp, leadLp, arpLp, kick, hat, snare, thump, kickEnv, click, prevNoise;
-    private float servo, rotor, band, low, sub, punch, blast, pressure, clang, grit, metal, choke;
-    private float roomL, roomR, lowL, lowR, detector, level, masterMusic, masterEffects;
-    private float hiss, bark, growl, wind, lowWind, counter, gain = 1;
+    private float pedal, brass, fifth, bow, high, alto, choir, drone, rumble, breath, dust;
+    private float drum, skin, mallet, drumEnv, scrape, burst, crack, pressure, sub, cone, metal, scatter;
+    private float snare, wire, stick, rattles, plate, bowL, bowR, stroke, rasp, horns, kick, foot, snap, recoil;
+    private float rotor, throat, wind, air, gravel, growl, masterMusic, masterEffects, choke;
+    private float depth, orbit, leftLow, rightLow, detector, level, gain = 1;
     private int previousStep = -1, previousPhase, lastStrike = -1000;
     private Strike timbre;
     internal float Peak { get; private set; }
 
+    private sealed class Echo
+    {
+        private readonly float[] tape = new float[8192];
+        private int head;
+
+        // A moving fractional read head bends pitch on the return, leaving
+        // the transient on the dry path exactly at the hitbox tick.
+        internal float Push(float sample, float delay)
+        {
+            float at = head + tape.Length - delay;
+            int k = (int)at;
+            float a = tape[k & 8191], b = tape[(k + 1) & 8191];
+            float delayed = a + (b - a) * (at - k);
+            tape[head] = sample + delayed * .38f;
+            head = (head + 1) & 8191;
+            return delayed;
+        }
+    }
+
+    private readonly Echo left = new(), right = new();
+
     private void Hit(Strike kind, float force)
     {
         timbre = kind;
-        blast = clang = grit = force;
+        burst = crack = force;
+        snap = force;
+        recoil = 0;
         pressure = 1;
-        sub = punch = 0;
+        sub = cone = 0;
     }
 
-    internal void Render(int phase, int time, int warning, float music, float effects, short[] buffer)
+    internal void Render(int phase, int time, int warning, float music, float effects, short[] buffer,
+        uint seed = 0, float gravity = 0, float pan = 0, bool encore = false, bool isolatedTail = false)
     {
-        Movement m = new(phase, time, warning);
+        Movement m = new(phase, time, warning, seed);
         bool changing = time < 0, intro = changing && phase == 1;
-        int step = Math.Max(0, time) * Concert.Bpm * 4 / 3600;
-        int sixteenth = step % 16;
-        int measure = step / 16;
-        int root = Roots[(measure + (phase - 1) * 3) & 15];
-        float f = Hz(root + Chug[sixteenth]);
-        float high = Hz(root + Steps[(step + phase * 2) & 15]) * 8;
-        int note = (step / (phase is 1 or 4 ? 4 : 2)) & 15;
-        float lead = Hz(Lines[phase - 1][note]) * 8;
-        float chord = Hz(root) * 4;
+        int step = Math.Max(0, time) * Concert.Bpm * 2 / 3600;
+        int bar = (step / 16) & 7;
+        int root = Roots[phase - 1][bar];
+        float f = Hz(root);
+        float descant = Hz(Upper[phase - 1][bar]) * 4;
+        float third = Hz(root + (root is 0 or 5 ? 3 : 4)) * 4;
+        int slot = step & 15;
+        bool crash = isolatedTail && phase == 5 && effects > 0;
+        // Answer the low strings in fifths and octaves. Let the bow lift
+        // between strokes, with shorter upbeats as the battle gathers speed.
+        float cello = f * (slot switch {
+            3 or 11 => 3, 6 or 14 => 4, 9 when phase > 1 => 3, 15 when phase > 2 => 6, _ => 2
+        });
+        int introLength = Concert.Prelude(1, encore);
         if (phase != previousPhase) {
             previousPhase = phase;
             previousStep = -1;
@@ -99,117 +129,155 @@ internal sealed class BattleSynth
         }
         if (!changing && step != previousStep) {
             previousStep = step;
-            int mask = phase switch { 1 => 0x4d4d, 2 => 0xdddd, 3 => 0xf7df, 4 => 0x5d75, _ => 0xffff };
-            if ((measure & 3) == 3 && sixteenth >= 12 || ((mask >> sixteenth) & 1) != 0) {
-                kickEnv = 1;
-                click = .89f;
-                kick = 0;
+            int mask = phase switch { 1 => 0x4549, 2 => 0x954d, 3 => 0xad65, 4 => 0x8925, _ => 0xb5ed };
+            bool accent = ((mask >> slot) & 1) != 0;
+            if (accent) {
+                drumEnv = step % 8 == 0 ? 1 : .75f;
+                mallet = 1;
+                drum = skin = 0;
+                kick = slot % 4 == 0 ? 1 : .74f;
+                foot = 0;
+                horns = 1;
             }
-            if (sixteenth is 4 or 12 || (measure & 3) == 3 && sixteenth is 14 or 15) snare = 1;
-            hat = (step & 1) == 0 ? .9f : .45f;
+            if (slot is 4 or 12 || phase >= 3 && slot is 7 or 15 || phase == 5 && slot is 3 or 10 or 14) {
+                snare = slot % 4 == 0 ? 1 : .54f;
+                stick = 1;
+                wire = 0;
+            }
+            if (slot == 0 || slot == 8 && phase >= 3) plate = 1;
+            stroke = accent ? 1 : (slot % 2 == 0 ? .79f : .52f);
+            rasp = 1;
         }
-        if (intro && time % 40 == 0) { kickEnv = .8f; kick = 0; }
-        if (time == 0 && phase != 5) Hit(Strike.Lance, .86f);
+        if (intro && time == introLength * 2 / 5 - introLength) Hit(Strike.Zenith, 1.24f);
+        if (time == 0 && phase != 5) Hit(Strike.Lance, .92f);
         if (phase == 5 && time == Concert.Survival) Hit(Strike.Zenith, 1.28f);
-        if (m.Impact || m.Attack == Strike.Siege && m.State == Act.Execute && m.Delta is 4 or 8) {
-            Hit(m.Attack, m.Index == 2 ? 1.24f : 1);
+        if (crash && time == Concert.Survival + Concert.BreakCore) Hit(Strike.Zenith, 1.68f);
+        if (!isolatedTail && phase == 5 && Concert.Volley(time - (warning == Concert.Warning(5, true) ? 26 : 18)))
+            scatter = 1;
+        if (!isolatedTail && m.Impact) {
+            Hit(m.Attack, (m.Heavy ? 1.24f : .97f) * m.Force);
             lastStrike = time;
         }
-        if (m.Lock) metal = .68f;
-        if (m.Tick == m.Length - Concert.Recovery || m.Tick == m.Length - Concert.Recovery + 11)
-            metal = .98f;
-
-        float cut = intro ? .014f : changing ? .024f : .76f;
+        if (!isolatedTail && m.Lock) scrape = 1;
         float tempo = Concert.Bpm / 3600f;
         float color = timbre switch {
-            Strike.Ram => 78, Strike.Zenith => 108, Strike.Cage => 176,
-            Strike.Shears => 221, Strike.Lance => 138, Strike.Siege => 91, _ => 63
+            Strike.Ram => 66, Strike.Zenith => 92, Strike.Cage => 146,
+            Strike.Shears => 208, Strike.Lance => 113, Strike.Siege => 77, _ => 56
         };
+        bool beam = timbre is Strike.Zenith or Strike.Lance;
         for (int i = 0; i < Frames; ++i) {
             float slice = i / (float)Frames;
             float beat = (time + slice) * tempo;
-            float u = beat * 4 - step;
             float t = (time + slice) / 60;
-            float noise = Noise(), bright = noise - prevNoise;
-            prevNoise = noise;
-            float drum = Wave(Step(ref kick, 46 + 142 * kickEnv * kickEnv * kickEnv));
-            drum = Clip(drum * 2.8f) * kickEnv * 1.04f + click * bright * .28f;
-            drum += snare * (.46f * noise + .29f * Wave(Step(ref thump, 164 + snare * 71)));
-            drum += bright * hat * .095f;
-            kickEnv *= .99953f; click *= .993f; snare *= .99955f; hat *= .9983f;
+            float noise = Noise();
+            wind += .18f * (noise - wind);
+            air += .042f * (wind - air);
+            gravel += .009f * (air - gravel);
+            dust += .36f * (noise - dust);
 
-            // Palm-muted fifths, alternate pedal accents, then a short answer in the upper register.
-            float envelope = changing ? 0 : Math.Clamp(u * 18, 0, 1) * Math.Clamp((.97f - u) * 5, 0, 1);
-            float accent = sixteenth % 4 == 1 && phase < 4 ? .11f : sixteenth % 4 == 0 ? 1 : .79f;
-            float fundamental = Step(ref bass, f);
-            float strings = Saw(Step(ref guitar, f * 2.013f)) + Saw(Step(ref fifth, f * 3.001f)) * .69f;
-            float crunch = Clip(3.9f * (strings + .77f * Saw(fundamental * 2)));
-            bassLp += (.14f + .2f * envelope) * (crunch - bassLp);
-            float rhythm = (bassLp * .47f + Wave(fundamental) * .34f) * envelope * accent;
-            float arp = Saw(Step(ref arpeggio, high)) * envelope * (1 - .63f * u);
-            arpLp += .29f * (arp - arpLp);
-            float p = Step(ref melody, lead * (1 + .0054f * Wave(t * 5.3f)));
-            float pipe = Saw(p) + .58f * Saw(2 * p) + .3f * Wave(3 * p) + .28f * Wave(p);
-            leadLp += .16f * (Clip(pipe * 1.75f) - leadLp);
-            float doublet = Step(ref counter, lead * .498f);
-            float voice = (leadLp + .31f * Saw(doublet) + .21f * Saw(doublet * 3))
-                * (phase == 1 ? .29f : .38f) * (.78f + .22f * envelope);
-            float padL = Saw(Step(ref choirA, chord * .992f)) + .61f * Saw(Step(ref choirB, chord * 1.504f));
-            float padR = Saw(Step(ref choirC, chord * 1.008f)) + .61f * Saw(Step(ref choirD, chord * 1.491f));
-            float rumble = Wave(Step(ref drone, 36.71f)) * (.19f + .12f * Wave(t * 1.5f));
-            float bed = changing ? rumble + drum * .65f + (intro ? .26f * bark : .58f * voice)
-                : rhythm + drum + voice + .15f * arpLp;
-            float choir = intro ? .048f : changing ? .14f : .074f;
-            lowL += cut * (bed + choir * padL - lowL);
-            lowR += cut * (bed + choir * padR - lowR);
+            // Large hide drum. The two membrane modes fall at different
+            // rates, with a brief felt impact and a much longer shell tone.
+            float hit = Wave(Step(ref drum, 45 + 42 * mallet + 10 * drumEnv));
+            float shell = Wave(Step(ref skin, 79 + 84 * mallet + 14 * drumEnv));
+            float drums = (.46f * hit + .26f * shell + .54f * air) * drumEnv
+                + mallet * (.25f * dust + .48f * wind);
+            mallet *= .9978f;
+            drumEnv *= .99984f;
+            float bassDrum = Wave(Step(ref foot, 47 + 55 * kick + 118 * mallet));
+            float head = Wave(Step(ref wire, 163 + 71 * stick + 32 * snare));
+            rattles += .63f * (noise - rattles);
+            float fizz = rattles - wind;
+            drums += .62f * kick * Clip(2.8f * bassDrum)
+                + snare * (.33f * head + .68f * fizz + .53f * wind + .24f * stick * noise)
+                + plate * (.105f * (noise - rattles) + .065f * fizz);
+            kick *= .99963f;
+            snare *= .99964f;
+            stick *= .997f;
+            plate *= .99994f;
 
-            // Mechanical rise: inharmonic FM, ring modulation and a resonant
-            // state-variable band-pass. A second, pitched-down latch marks recovery.
-            float rise = m.State == Act.Telegraph ? Math.Clamp(1 + (m.Delta + slice) / warning, 0, 1) : 0;
-            float drive = rise * rise;
-            float speed = (int)m.Attack * 5 + 38 + 46 * drive;
-            float motor = Step(ref servo, speed + color * metal);
-            float turbine = Step(ref rotor, color * (1.42f + .64f * pressure) + 78 * drive);
-            float teeth = Wave(motor + .68f * Wave(turbine)) * Saw(turbine);
-            float gritIn = noise + teeth * .28f;
-            float center = .036f + drive * (.081f + .006f * (int)m.Attack) + metal * .15f;
-            low += center * band;
-            band += center * (gritIn - low - .33f * band);
-            wind += (.12f + drive * .27f) * (noise - wind);
-            lowWind += .035f * (wind - lowWind);
-            float rattle = .63f + .29f * Wave(beat * 4 + drive * 3);
-            float machine = (Clip(teeth * 2) * rattle * .46f + band * .42f + wind - lowWind)
-                * (.56f * drive + metal * .37f);
-            machine += Clip(Saw(motor) * 2) * (.15f * drive);
-            float boom = Wave(Step(ref sub, 38 + 19 * blast + 96 * pressure));
-            float body = Wave(Step(ref punch, 111 + pressure * 39 + blast * 10));
-            float clangor = Wave(turbine + Wave(motor) * (1.36f + pressure)) * Saw(motor);
-            hiss += .32f * (noise - hiss);
-            bark += .09f * (hiss - bark);
-            float roar = Clip(3 * (clangor + hiss - bark)) * clang + grit * (hiss * .8f + bark);
-            growl += (timbre is Strike.Shears or Strike.Lance ? .48f : .17f) * (roar - growl);
-            float impact = blast * (.82f * boom + .48f * body) + .38f * growl
-                + .19f * clang * Clip(Saw(sub * 2) * 2 + bark);
-            pressure *= .9983f; blast *= .99989f; clang *= .99989f; grit *= .99978f; metal *= .99945f;
-            float since = (time - lastStrike + slice) / 60;
-            float exhaust = since < 0 ? 0 : Math.Clamp(1 - since * 1.7f, 0, 1);
-            float wash = (hiss - bark) * exhaust * (timbre is Strike.Zenith or Strike.Lance ? .39f : .13f);
-            float fx = (impact + wash + machine) * .81f;
-            float swell = .094f * (drive + clang);
+            float swell = .5f - .5f * Wave(beat / 8 + .25f);
+            float tremolo = .5f + .5f * Wave(beat * (phase >= 3 ? 1 : .5f));
+            float vibrato = 1 + .0021f * Wave(t * 4.12f) + .0013f * Wave(t * .81f);
+            float baseTone = Step(ref pedal, f);
+            float horn = Step(ref brass, f * 2.003f * vibrato);
+            float response = Step(ref fifth, f * 2.996f);
+            float body = .23f * Wave(baseTone) + .16f * Wave(baseTone * 2)
+                + (.12f + .08f * tremolo + .36f * horns) * Clip(2.6f * (Wave(horn) + .48f * Wave(response)
+                    + .37f * Wave(horn * 3) + .26f * Wave(response * 3) + .18f * horns * Wave(horn * 7)));
+            horns *= .99981f;
+            float down = Step(ref bowL, cello * vibrato);
+            float up = Step(ref bowR, cello * (2.006f - vibrato));
+            float bowPressure = stroke * (1 - rasp) * .38f;
+            float sectionL = bowPressure * Bow(down, wind);
+            float sectionR = bowPressure * Bow(up, air);
+            stroke *= phase >= 3 ? .99972f : .99979f;
+            rasp *= .994f;
+            float violin = Step(ref bow, descant * vibrato);
+            float viola = Step(ref high, descant * (2.003f - vibrato));
+            float lowChoir = Step(ref alto, third * .998f);
+            float highChoir = Step(ref choir, f * 6.011f);
+            float arc = .085f + .1f * swell;
+            float padL = arc * (Wave(violin) + .45f * Wave(violin * 2) + .34f * Wave(violin * 4))
+                + .12f * Wave(lowChoir + .08f * Wave(highChoir)) + .07f * Wave(response);
+            float padR = arc * (Wave(viola) + .41f * Wave(viola * 2) + .29f * Wave(viola * 4))
+                + .115f * Wave(highChoir + .11f * Wave(lowChoir)) + .09f * Wave(horn);
+            float floor = Wave(Step(ref drone, 36.71f + .31f * Wave(t * .39f)));
+            float bed = changing ? .29f * floor + .29f * gravel : body + 1.13f * drums + .06f * floor;
+            float strings = intro ? Math.Clamp(1 + time / (float)introLength, 0, 1) : 1;
+
+            // Noise-driven steel resonance before release. At impact a short
+            // broadband snap precedes the falling sub and the expanding roar.
+            float rise = !isolatedTail && m.State == Act.Telegraph ? Math.Clamp(1 + (m.Delta + slice) / warning, 0, 1) : 0;
+            float drive = crash ? Math.Clamp((time - Concert.Survival + slice - 31) / 58f, 0, 1)
+                * (time < Concert.Survival + Concert.BreakCore ? 1 : 0) : rise * rise;
+            float whine = Step(ref rotor, 69 + 92 * drive + 35 * scrape);
+            float resonance = Wave(whine + .16f * Wave(whine * 1.417f));
+            throat += (.018f + .14f * drive) * (wind - throat);
+            float intake = (throat * 2.45f + .13f * resonance + .16f * floor + .6f * gravel) * drive
+                + scrape * (.28f * air + .12f * Wave(whine * 2.91f));
+            float boom = Wave(Step(ref sub, 31 + 17 * burst + 102 * pressure));
+            float shellHit = Wave(Step(ref cone, 58 + 28 * burst + 115 * pressure));
+            float steel = Wave(Step(ref metal, color * (1 + .42f * pressure + .035f * burst)));
+            growl += (.012f + .21f * crack) * (noise - growl);
+            float breech = Wave(Step(ref recoil, 82 + 250 * pressure + 37 * burst));
+            float shock = burst * (.94f * boom + .54f * shellHit + .14f * steel + 1.35f * growl)
+                + crack * (.68f * dust + .65f * wind + .2f * Wave(metal * 3.735f))
+                + snap * (.67f * fizz + .42f * breech);
+            snap *= .9985f;
+            float lifetime = (time - lastStrike + slice) / 60;
+            float plume = lifetime < 0 ? 0 : Math.Clamp(1 - lifetime * (beam ? 1.35f : 2.4f), 0, 1);
+            float exhaust = Clip((gravel * 6 + air * 1.65f + .26f * steel) * (1 + .33f * floor))
+                * plume * (beam ? 1.27f : .42f);
+            pressure *= .9988f; burst *= .99991f; crack *= .99938f; scrape *= .99969f;
+            float fx = shock + exhaust + intake + scatter * (.63f * wind + .17f * shellHit);
+            scatter *= .99924f;
             masterMusic += .003f * (music * Concert.Music - masterMusic);
             masterEffects += .003f * (effects * Concert.Effects - masterEffects);
-            float l = lowL * masterMusic + (fx + padL * swell) * masterEffects;
-            float r = lowR * masterMusic + (fx + padR * swell) * masterEffects;
+            float l = (bed + strings * padL + sectionL + .25f * sectionR) * masterMusic + fx * masterEffects;
+            float r = (bed + strings * padR + sectionR + .25f * sectionL) * masterMusic + fx * masterEffects;
+            float send = .16f * (l + r);
+            l += .43f * (a.Push(send) + c.Push(send * .72f));
+            r += .43f * (b.Push(send) + d.Push(send * .72f));
 
+            depth += .00067f * ((phase == 4 ? gravity : 0) - depth);
+            if (depth > .0001f || phase == 4) {
+                float sweep = Wave(Step(ref orbit, .28f + .61f * depth));
+                float echoL = left.Push(l, 2600 + 1310 * sweep + 1580 * depth);
+                float echoR = right.Push(r, 2850 - 1290 * sweep + 1700 * depth);
+                float cutoff = .42f * (1 - depth) * (1 - depth) + .032f;
+                leftLow += cutoff * (l - leftLow);
+                rightLow += cutoff * (r - rightLow);
+                breath += .006f * (wind - breath);
+                float well = (.23f * Wave(Step(ref rumble, 29 + 12 * depth + 2.4f * sweep))
+                    + 1.6f * breath) * masterEffects;
+                l += depth * (leftLow - l + .61f * echoL + well * (1 - .52f * pan));
+                r += depth * (rightLow - r + .61f * echoR + well * (1 + .52f * pan));
+            }
             float gap = m.State == Act.Telegraph ? -m.Delta - slice : changing ? -time - slice : 100;
-            float mute = Math.Clamp(gap - Concert.Gap, 0, 1);
-            // Mute the return too. Do not let the reverb bridge the five-tick vacuum.
-            float send = (.14f * (l + r) + .14f * (padL + padR) * masterMusic) * mute;
-            roomL = a.Push(send) + c.Push(send * .72f);
-            roomR = b.Push(send) + d.Push(send * .72f);
+            float mute = isolatedTail ? 1 : Math.Clamp(gap - Concert.Gap, 0, 1);
             choke += (mute < choke ? .06f : .14f) * (mute - choke);
-            l = (l + .42f * roomL) * choke;
-            r = (r + .42f * roomR) * choke;
+            l *= choke;
+            r *= choke;
             float peak = Max(Abs(l), Abs(r));
             detector += (peak > detector ? .084f : .00042f) * (peak - detector);
             float target = detector <= .43f ? 1 : (.43f + (detector - .43f) * .18f) / detector;
@@ -219,6 +287,9 @@ internal sealed class BattleSynth
             buffer[2*i+1] = Limit(r);
         }
     }
+
+    private static float Bow(float p, float grain) => Clip(2.4f * (Wave(p) + .55f * Wave(p * 2)
+        + .42f * Wave(p * 3) + .27f * Wave(p * 5) + .16f * Wave(p * 8) + .13f * Wave(p * 11) + grain * .23f));
 
     private short Limit(float x)
     {

@@ -226,12 +226,12 @@ Damage: Base → final damage
 Phase: Phase {0} / {1}
 
 Score: {
-	T0P1: I • Symphony of Awakened Worlds — Twin Rift
+	T0P1: The seal breaks. Dodge the golden lines before they ignite.
 	T0P2: II • Architecture of Creation and Blight — Prism Maze
 	T0P3: III • Engine of Void and Machine — Crossfire
 	T0P4: IV • Eternal Ragnarok — Event Horizon
 	T0P5: V • Pantheon Collapse — Survive for 20 seconds
-	Exposed: The supernova fades. Strike the exposed core!
+	Exposed: The core is exposed. Finish the Keeper under fire!
 }
 
 Configs: {

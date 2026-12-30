@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.0.7 · The Keeper’s last stand
+
+- Updated IEoOC, IEoRP, IEoL and IEoRu to 1.3.0 across the four profiles.
+- Added opening and death scenes, a full-screen cosmic sky and support for the selected Terraria boss health bar.
+- The Keeper shuffles eight attacks. Lasers vary in count, width, angle and speed. At 5% health the damaged Keeper fires spirals even after the core opens.
+- The gravity well bends the live scene and the battle audio. All five phases have new percussion, strings and brass, with separate charge and impact sounds.
 ## Pack 1.0.6 · Keeper rewards
 
 - Each victory awards the Soul of the Infernal Pantheon, one weapon and one Zenith armor piece. Expert and Master players receive these in their treasure bags. Exchange a weapon for any other Keeper weapon or swap armor pieces at an Ancient Manipulator.

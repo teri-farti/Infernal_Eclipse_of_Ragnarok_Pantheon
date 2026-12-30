@@ -114,7 +114,13 @@ public sealed partial class WorldProbe
             Log(encounter);
         }
         if (ticks < 720) return;
+        if (checkKeeper) Main.playerInventory = false;
         var npc = Main.npc[bossSlot];
+        if (checkKeeper && ticks == 1015) {
+            if (npc.BossBar != null || npc.GetBossHeadTextureIndex() < 0)
+                throw new InvalidDataException("Common boss bar unavailable");
+            Log($"Common boss bar head={npc.GetBossHeadTextureIndex()} viewport={Main.screenWidth}x{Main.screenHeight}");
+        }
         if (checkKeeper && ticks is 945 or 1190 or 1430 or 1680 or 2630) {
             var stream = pack.Code.GetType("IEoRP.Common.Systems.BattleStream", true)!;
             bool playing = stream.GetProperty("Playing", Hidden)!.GetValue(null) is true;
@@ -126,30 +132,40 @@ public sealed partial class WorldProbe
         if (ticks == 1320) npc.life = npc.lifeMax / 2;
         if (ticks == 1560) npc.life = npc.lifeMax / 4;
         if (ticks == 1820) npc.life = npc.lifeMax / 20;
-        if (ticks is 1590 or 1680 or 1760 or 3110) {
+        if (ticks is 1590 or 1680 or 1760 or 3250) {
             var scene = pack.Code.GetType("IEoRP.Common.Systems.EclipseScene", true)!;
             bool reduced = scene.GetField("Reduced", Hidden)!.GetValue(null) is true;
+            bool basicSky = scene.GetField("basicSky", Hidden)!.GetValue(null) is true;
             bool loaded = scene.GetField("filterLoaded", Hidden)!.GetValue(null) is true;
             bool bending = scene.GetField("bending", Hidden)!.GetValue(null) is true;
             bool active = loaded && Filters.Scene["IEoRP:DimensionSlash"].IsActive();
             if (ticks < 1820 && active && bending) sawLens = true;
             Log($"Gravity {ticks} loaded={loaded} reduced={reduced} bending={bending} active={active}");
-            if (ticks == 3110 ? active || bending : loaded && !reduced && (!active || !bending))
+            if (ticks == 3250 ? active || bending : loaded && !basicSky && (!active || !bending))
                 throw new InvalidDataException("Gravity filter lifecycle");
         }
         if (ticks is 765 or 860 or 945 or 955 or 1015 or 1115 or 1190 or 1239 or 1260 or 1350 or 1430 or 1500 or 1590 or
-            1609 or 1630 or 1680 or 1716 or 1760 or 1840 or 1910 or 2048 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060) {
+            1609 or 1630 or 1680 or 1716 or 1760 or 1840 or 1910 or 2048 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060 or
+            3110 or 3138 or 3155 or 3179 or 3197) {
             if (!npc.active) throw new InvalidDataException("Missing gallery boss");
             capturedPhases |= 1 << (int)npc.ai[0];
             pendingFrame = $"{npc.ModNPC.Name}-{ticks}";
             Log($"{pendingFrame} phase={npc.ai[0]} fps={galleryFps:F1} focus={Main.hasFocus}");
         }
-        if (ticks == 3080) npc.active = false;
-        if (ticks == 3120) {
+        if (ticks == 3080) {
+            if (npc.dontTakeDamage) throw new InvalidDataException("Shield still up");
+            npc.life = 0;
+            npc.checkDead();
+            if (!npc.active || !npc.dontTakeDamage || npc.life != 1)
+                throw new InvalidDataException("Missing collapse");
+        }
+        if (ticks == 3260) {
+            if (npc.active && npc.ModNPC?.Name == "PantheonBoss") throw new InvalidDataException("Keeper stuck after collapse");
             if (checkKeeper) {
                 bool complete = capturedPhases == 0b111110 && sawLens && ModLoader.Mods.Length == 90 &&
                     new[] { "scepter", "PantheonBoss-945", "PantheonBoss-1190", "PantheonBoss-1430",
-                        "PantheonBoss-1680", "PantheonBoss-2630", "PantheonBoss-3060" }
+                        "PantheonBoss-1680", "PantheonBoss-2630", "PantheonBoss-3060",
+                        "PantheonBoss-3138", "PantheonBoss-3179" }
                     .All(name => File.Exists(Path.Combine(folder, name + ".png")));
                 Log(complete ? "PASS" : "FAIL missing encounter phase, capture or refraction");
             }

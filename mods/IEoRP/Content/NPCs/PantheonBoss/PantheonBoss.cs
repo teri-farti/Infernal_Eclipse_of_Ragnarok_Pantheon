@@ -1,7 +1,9 @@
 namespace IEoRP.Content.NPCs;
 
+[AutoloadBossHead]
 public sealed class PantheonBoss : Encounter
 {
+    public override string BossHeadTexture => "IEoRP/Assets/Boss/Head";
     protected override int Tier => 0;
 
     public override void ModifyNPCLoot(NPCLoot loot)

@@ -21,7 +21,8 @@ def main():
     group.add_argument("--soul", action="store_true", help="Benchmark spawn and Devourer of Gods with Soul of Eternity at 2560x1440, 1x zoom")
     group.add_argument("--references", action="store_true", help="Capture four Workshop boss encounters")
     parser.add_argument("--unattended", action="store_true", help="Keep QA ticking on loss of focus")
-    parser.add_argument("--qhd", action="store_true", help="Request a 2560x1440 back buffer at 2x zoom")
+    parser.add_argument("--qhd", action="store_true", help="Request a 2560x1440 back buffer")
+    parser.add_argument("--zoom", type=float, choices=(1.0, 2.0), help="World zoom for the test client")
     args = parser.parse_args()
     world = args.world.resolve()
     if world.suffix != ".wld" or not world.with_suffix(".twld").is_file():
@@ -49,9 +50,12 @@ def main():
         # Match the target's Low quality setting and keep the standard HUD.
         config.update(GraphicsQuality=1)
     if os.getenv("IEO_GALLERY") == "1":
-        config.update(GraphicsQuality=1, Language="en-US", ShowItemText=True)
+        config.update(GraphicsQuality=1, Language="ru-RU" if os.getenv("IEO_PANTHEON_QA") == "1" else "en-US",
+                      ShowItemText=True)
     if args.qhd:
         config.update(DisplayWidth=2560, DisplayHeight=1440, Zoom=2.0)
+    if args.zoom is not None:
+        config.update(Zoom=args.zoom)
     if args.soul:
         config.update(DisplayWidth=2560, DisplayHeight=1440, Zoom=1.0, GraphicsQuality=1,
                       BackgroundParallax=100, LightingMode=3, FrameSkipMode=0)
