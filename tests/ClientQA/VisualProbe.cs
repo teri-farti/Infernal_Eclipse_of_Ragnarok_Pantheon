@@ -203,6 +203,16 @@ public sealed class VisualProbe : ModSystem
 
     private void VerifyMenuHooks()
     {
+        var footer = ModLoader.GetMod("IEoRP").Code.GetType("IEoRP.Menu.MenuFooter", true)!;
+        var label = (string)footer.GetField("LastLabel", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        if (!label.StartsWith(Main.versionNumber + ", ") || !label.EndsWith(" 1.0.9"))
+            throw new Exception("Unexpected menu footer: " + label);
+        Log("Menu footer " + label);
+        if (ModLoader.HasMod("TerrariaAmbience")) {
+            if (string.IsNullOrWhiteSpace(Main.versionNumber) || Main.versionNumber.Contains("Terraria Ambience v"))
+                throw new Exception("Unexpected menu version string: " + Main.versionNumber);
+            Log("Menu version without Ambience: " + Main.versionNumber);
+        }
         if (ModLoader.TryGetMod("ContinentOfJourney", out var journey)) {
             var clock = journey.GetType().GetMethod("On_Main_UpdateTime", BindingFlags.Instance | BindingFlags.NonPublic)!;
             int calls = 0;

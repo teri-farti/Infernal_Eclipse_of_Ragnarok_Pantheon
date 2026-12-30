@@ -6,6 +6,7 @@ using namespace Steamworks
 param(
     [string]$Tml = $env:TMODLOADER_PATH,
     [switch]$Publish,
+    [switch]$Resume,
     [switch]$DryRun,
     [UInt64]$CollectionId,
     [ValidatePattern('^[A-Za-z0-9_]+$')][string]$SteamCmdLogin
@@ -16,7 +17,7 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $release = "$root/dist/release"
 $assets = "$root/publish/steam"
 $mods = 'IEoOC','IEoRP','IEoL','IEoRu'
-$version = '1.3.1'
+$version = '1.3.2'
 $loader = '2026.10.3.1'
 $branch = '2026.10'
 $homeUrl = 'https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon'
@@ -34,7 +35,27 @@ function Assert-WorkshopStep($ok, $step) {
     if (!$ok) { throw "Steam rejected $step" }
 }
 
+# Workshop rejects individual previews at 1 MB. Keep generated files outside
+# the mod content folders and retain the original PNGs for documentation.
+$previewLimit = 1000000
+function Get-WorkshopPreview([IO.FileInfo]$Source) {
+    if ($Source.Length -lt $previewLimit) { return $Source }
+    $cache = "$state/previews"
+    $null = New-Item -ItemType Directory -Force $cache
+    $path = "$cache/$($Source.BaseName).jpg"
+    $image = [Drawing.Image]::FromFile($Source.FullName)
+    try { $image.Save($path, [Drawing.Imaging.ImageFormat]::Jpeg) }
+    finally { $image.Dispose() }
+    $result = Get-Item -LiteralPath $path
+    if ($result.Length -ge $previewLimit -or !$result.Length) {
+        throw "Invalid Workshop preview $path ($($result.Length) bytes). Must be under 1 MB."
+    }
+    Write-Host "$($result.Name): $($result.Length) bytes"
+    return $result
+}
+
 # Check all four before creating any Workshop entries.
+Add-Type -AssemblyName System.Drawing
 foreach ($mod in $mods) {
     $file = "$release/$mod.tmod"
     $sha = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -60,14 +81,26 @@ foreach ($mod in $mods) {
             throw "Stale $name for $mod"
         }
     }
-    $info[$mod] = @{build=$build; digest=$digest; shots=$shots; sha=$sha}
+    if ((Get-Item "$assets/$mod/icon_workshop.png").Length -ge $previewLimit) {
+        throw "Workshop cover for $mod must be under 1 MB."
+    }
+    $previews = @(foreach ($shot in $shots) { Get-WorkshopPreview $shot })
+    $info[$mod] = @{build=$build; digest=$digest; shots=$previews; sha=$sha; previewCount=0}
     Write-Host "Verified $mod v$version ($($build.side)), icon, BBCode and gallery."
 }
 if ($DryRun) { return }
 if (!$Tml) { $Tml = "${env:ProgramFiles(x86)}/Steam/steamapps/common/tModLoader" }
 $Tml = (Resolve-Path $Tml).Path
 $sdk = "$Tml/Libraries/steamworks.net.anycpu/2025.162.4/runtimes"
-$env:PATH = "$sdk/win-x64/native;$env:PATH"
+# Store PowerShell does not reliably search PATH for Steamworks.NET's native library.
+$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()
+$library = switch ($arch) {
+    'X64' { "$sdk/win-x64/native/steam_api64.dll" }
+    'X86' { "$sdk/win-x86/native/steam_api.dll" }
+    default { throw "Unsupported PowerShell architecture: $arch. Use x64 PowerShell." }
+}
+if (!(Test-Path -LiteralPath $library -PathType Leaf)) { throw "Missing tModLoader library: $library" }
+$steamHandle = [Runtime.InteropServices.NativeLibrary]::Load($library)
 Add-Type -Path "$sdk/win/lib/net8.0/Steamworks.NET.dll"
 
 function Wait-WorkshopResult([Type]$Type, $Request) {
@@ -82,6 +115,9 @@ function Wait-WorkshopResult([Type]$Type, $Request) {
             [SteamAPI]::RunCallbacks()
             Start-Sleep -Milliseconds 50
         }
+        if ($reply.Done -and $reply.Value.m_eResult -eq [EResult]::k_EResultLimitExceeded) {
+            throw "$($Type.Name): Steam limit exceeded. See Steam/logs/workshop_log.txt for the rejected file or quota."
+        }
         if (!$reply.Done -or $reply.Failed -or $reply.Value.m_eResult -ne [EResult]::k_EResultOK) {
             throw "$($Type.Name) failed or timed out ($($reply.Value.m_eResult)). Check Workshop before retrying."
         }
@@ -94,14 +130,35 @@ function Get-WorkshopEntry($mod) {
         [EUGCMatchingUGCType]::k_EUGCMatchingUGCType_Items,$app,$app,[uint32]1)
     try {
         Assert-WorkshopStep ([SteamUGC]::AddRequiredKeyValueTag($query,'name',$mod)) "lookup of $mod"
+        Assert-WorkshopStep ([SteamUGC]::SetReturnAdditionalPreviews($query,$true)) "gallery of $mod"
+        Assert-WorkshopStep ([SteamUGC]::SetReturnKeyValueTags($query,$true)) "version of $mod"
+        Assert-WorkshopStep ([SteamUGC]::SetReturnChildren($query,$true)) "dependencies of $mod"
         $match = Wait-WorkshopResult ([SteamUGCQueryCompleted_t]) ([SteamUGC]::SendQueryUGCRequest($query))
         if ($match.m_unTotalMatchingResults -gt 1) { throw "Ambiguous Workshop name $mod" }
         if (!$match.m_unTotalMatchingResults) { return }
         $item = [SteamUGCDetails_t]::new()
         Assert-WorkshopStep ([SteamUGC]::GetQueryUGCResult($query,0,[ref]$item)) "reading $mod"
         if ($item.m_ulSteamIDOwner -ne [SteamUser]::GetSteamID().m_SteamID) { throw "$mod belongs to another account" }
+        $info[$mod].previewCount = [SteamUGC]::GetQueryUGCNumAdditionalPreviews($query,0)
+        [string]$remoteVersion = ''
+        $null = [SteamUGC]::GetQueryUGCKeyValueTag($query,0,'versionsummary',[ref]$remoteVersion,512)
+        $children = [PublishedFileId_t[]]::new($item.m_unNumChildren)
+        if ($children.Length) {
+            Assert-WorkshopStep ([SteamUGC]::GetQueryUGCChildren($query,0,$children,$children.Length)) "reading dependencies of $mod"
+        }
+        $info[$mod].children = $children
+        Write-Host "$mod on Steam: $remoteVersion, $($info[$mod].previewCount) gallery entries"
         return $item.m_nPublishedFileId
     } finally { $null = [SteamUGC]::ReleaseQueryUGCRequest($query) }
+}
+
+function Ensure-KeeperDependency {
+    if ($info.IEoRP.children -contains $ids.IEoOC) {
+        Write-Host "IEoRP already requires IEoOC."
+        return
+    }
+    if (!$Publish) { Write-Host "Would add IEoRP dependency on IEoOC."; return }
+    $null = Wait-WorkshopResult ([AddUGCDependencyResult_t]) ([SteamUGC]::AddDependency($ids.IEoRP,$ids.IEoOC))
 }
 
 $original = [Environment]::CurrentDirectory
@@ -125,8 +182,14 @@ try {
         }
         if (Test-Path $saved) { $ids[$mod] = [PublishedFileId_t]::new([uint64](Get-Content $saved)) }
         Write-Host "$mod Workshop ID $($ids[$mod] ?? 'not assigned')"
+        # Steam search can show the previous version after SubmitItemUpdate succeeded.
+        # Resume only a confirmed upload of the same binary to this exact item.
+        $info[$mod].skip = $Resume -and $item -and (Test-Path "$state/$mod/workshop.json") -and
+            (Get-Content "$state/$mod/workshop.json" -Raw | ConvertFrom-Json).SteamEntryId -eq $item.m_PublishedFileId -and
+            (Test-Path "$state/$mod.published") -and (Get-Content "$state/$mod.published" -Raw).Trim() -eq $info[$mod].sha
+        if ($Resume) { Write-Host "$mod resume: $(if ($info[$mod].skip) { 'already submitted' } else { 'pending' })" }
     }
-    if (!$Publish) { return }
+    if (!$Publish) { Ensure-KeeperDependency; return }
     if (!$terms.m_bAccepted -or $terms.m_bNeedsAction) {
         throw 'Review https://steamcommunity.com/sharedfiles/workshoplegalagreement in Steam before publishing. Nothing uploaded.'
     }
@@ -171,6 +234,10 @@ try {
     }
     $pages = 'https://steamcommunity.com/sharedfiles/filedetails/?id='
     foreach ($mod in $mods) {
+        if ($info[$mod].skip) {
+            if ($mod -eq 'IEoRP') { Ensure-KeeperDependency }
+            continue
+        }
         $id = $ids[$mod]
         $build = $info[$mod].build
         $folder = "$state/$mod"
@@ -179,10 +246,10 @@ try {
         $icon = "$assets/$mod/icon_workshop.png"
         $description = Get-Content "$assets/$mod/description_workshop.txt" -Raw
         foreach ($other in $mods) {
-            $description = $description.Replace("$homeUrl/tree/1.0.8/mods/$other","$pages$($ids[$other])")
+            $description = $description.Replace("$homeUrl/tree/1.0.9/mods/$other","$pages$($ids[$other])")
         }
         if ($CollectionId) {
-            $description = $description.Replace("$homeUrl/blob/1.0.8/publish/steam/collection.md","$pages$CollectionId")
+            $description = $description.Replace("$homeUrl/blob/1.0.9/publish/steam/collection.md","$pages$CollectionId")
         }
         $tags = [string[]]($features[$mod] + @($build.side,'1.4.4','English'))
         @{WorkshopPublishedVersion=1; ContentType='Mod'; SteamEntryId=$id.m_PublishedFileId; Tags=$tags; Publicity=2} |
@@ -204,7 +271,7 @@ try {
         }
         $index = 0
         foreach ($shot in $info[$mod].shots) {
-            $ok = if (Test-Path "$state/$mod.published") {
+            $ok = if ($index -lt $info[$mod].previewCount) {
                 [SteamUGC]::UpdateItemPreviewFile($handle,$index,$shot.FullName)
             } else {
                 [SteamUGC]::AddItemPreviewFile($handle,$shot.FullName,[EItemPreviewType]::k_EItemPreviewType_Image)
@@ -216,10 +283,7 @@ try {
         $done = Wait-WorkshopResult ([SubmitItemUpdateResult_t]) ([SteamUGC]::SubmitItemUpdate($handle,"v$version"))
         $info[$mod].sha | Set-Content "$state/$mod.published"
         if ($done.m_bUserNeedsToAcceptWorkshopLegalAgreement) { throw 'Submitted, awaiting Steam agreement.' }
-        if ($mod -eq 'IEoRP' -and !(Test-Path "$state/IEoRP.dependency")) {
-            $null = Wait-WorkshopResult ([AddUGCDependencyResult_t]) ([SteamUGC]::AddDependency($id,$ids.IEoOC))
-            $ids.IEoOC.ToString() | Set-Content "$state/IEoRP.dependency"
-        }
+        if ($mod -eq 'IEoRP') { Ensure-KeeperDependency }
         Write-Host "$mod submitted $pages$id"
     }
     Write-Host 'Create the collection at https://steamcommunity.com/workshop/editcollection/?appid=1281930 using publish/steam/collection.md'

@@ -4,6 +4,11 @@ public sealed class IEoRP : Mod
 {
     public override void PostSetupContent()
     {
+        // Ambience appends its own label during Load. Keep Terraria's version and other mods' labels.
+        if (!Main.dedServ && ModLoader.TryGetMod("TerrariaAmbience", out var ambience))
+            Main.versionNumber = Main.versionNumber.Replace($", Terraria Ambience v{ambience.Version}", "");
+        if (!Main.dedServ)
+            IL_Main.DrawVersionNumber += Menu.MenuFooter.Edit;
         CrossModRefs.Resolve(this);
         PantheonAudio.Register();
         foreach (int type in PantheonProgressionSystem.BossTypes) {

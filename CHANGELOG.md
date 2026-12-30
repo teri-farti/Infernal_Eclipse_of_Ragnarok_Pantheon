@@ -1,5 +1,10 @@
 # Changelog
 
+## Pack 1.0.9 · Main menu
+
+- The current profile now appears beside the Terraria version. The menu hides the Terraria Ambience label, news ticker and version switch button. The mod and its sound effects remain enabled.
+- Updated the four local mods to 1.3.2 and corrected the launcher instructions in their English and Russian descriptions.
+
 ## Pack 1.0.8 · Free flight
 
 - Removed the Keeper’s arena walls and return force. The phase IV black hole still pulls nearby players.

@@ -1,7 +1,7 @@
 Optional client Russian localization and translation diagnostics.
 
 
-[h1]Infernal Eclipse of Russian  •  v1.3.1[/h1]
+[h1]Infernal Eclipse of Russian  •  v1.3.2[/h1]
 [list]
 [*]Read the Codex, combat settings and diagnostics in Russian.
 [*]Keep internal item IDs and save keys unchanged.
@@ -9,14 +9,16 @@ Optional client Russian localization and translation diagnostics.
 [/list]
 [h2]Requirements[/h2]
 Terraria 1.4.4 and tModLoader 2026.10.3.1. Client only. Select Russian in Language. The RU pack also uses CalamityRuTranslate and NoxusBossRu.
-For the complete 88-mod setup, download the profile and start it via launch_ieooc.py. Subscriptions alone do not install the bootstrap component.
+To play the full pack, extract the ZIP from GitHub. On Windows, double-click Play.cmd. On Linux, Steam Deck or macOS, run bash Play.sh in the extracted folder.
 
 [h2]Infernal Eclipse[/h2]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoRP]IEoRP  |  Infernal Eclipse of Ragnarok Pantheon[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.8/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.8]Downloads and setup[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.9/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.9/mods/IEoRP]IEoRP  |  Infernal Eclipse of Ragnarok Pantheon[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.9/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.9/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.9]Downloads and setup[/url]
 
 [h2]По-русски[/h2]
-Русский перевод меню, Кодекса и диагностики. Включите русский язык в настройках. Для полного профиля нужны также Project tRU и RUnion. Полную сборку запускайте через launch_ieooc.py из архива профиля.
+Русский перевод меню, Кодекса и диагностики. Включите русский язык в настройках. Для полного профиля нужны также Project tRU и RUnion.
+
+Для игры с полной сборкой распакуйте ZIP с GitHub. В Windows откройте Play.cmd двойным щелчком. В Linux, на Steam Deck и в macOS выполните команду bash Play.sh в папке сборки.
