@@ -1,5 +1,10 @@
 # Changelog
 
+## Pack 1.0.8 · Free flight
+
+- Removed the Keeper’s arena walls and return force. The phase IV black hole still pulls nearby players.
+- Flying far from the summon point preserves the fight, including the opening sequence and final survival timer. Updated the four local mods to 1.3.1.
+
 ## Pack 1.0.7 · The Keeper’s last stand
 
 - Updated IEoOC, IEoRP, IEoL and IEoRu to 1.3.0 across the four profiles.

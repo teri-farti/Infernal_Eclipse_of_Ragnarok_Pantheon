@@ -16,6 +16,7 @@ public abstract partial class Encounter : ModNPC
     internal float Damage => Finale ? .72f + .28f * Math.Min(1, Clock / (float)Survival) :
         MathHelper.Clamp((.62f - NPC.life / (float)Math.Max(1, NPC.lifeMax)) * 1.24f, 0, .7f);
     private bool Shield => Dying || Phase == 0 || Time < 0 || Finale && Clock < Survival;
+    // Keep the moving snapshot region for reconnect compatibility. It never limits travel.
     internal (int, Rectangle, int, bool) State => (Phase,
         new Rectangle((int)Center.X - 1100, (int)Center.Y - 660, 2200, 1320), Clock, Shield);
     internal float Boundary(int phase) => Concert.Gate(phase);
@@ -126,10 +127,9 @@ public abstract partial class Encounter : ModNPC
     {
         if (Dying) return;
         ClearShots();
-        NPC.ai[1] = 0;
         lockClock = -1;
         NPC.velocity = Vector2.Zero;
-        NPC.dontTakeDamage = true;
+        NPC.dontTakeDamage = Shield;
         if (NPC.HasValidTarget) {
             NPC.ai[2] = Main.player[NPC.target].Center.X;
             NPC.ai[3] = Main.player[NPC.target].Center.Y;
@@ -191,10 +191,17 @@ public abstract partial class Encounter : ModNPC
         NPC.dontTakeDamage = Shield;
         if (server && Time > 0 && Time % 120 == 0) SelectTarget();
         Player target = Main.player[NPC.target];
-        if (server && NPC.Distance(Center) > 2800) {
-            NPC.Center = target.Center - new Vector2(0, 320);
-            Recover();
-            return;
+        // Follow flight without moving a committed shot (source and mark are locked separately).
+        // Leave the well behind while the player flies out of its local pull.
+        Vector2 offset = target.Center - Center;
+        float distance = offset.Length();
+        float slack = Phase == 4 ? 850f : 0f;
+        if (distance > slack) {
+            bool warp = distance > 3000;
+            Vector2 follow = offset * ((distance - slack) / distance * (warp ? 1f : .16f));
+            NPC.ai[2] += follow.X;
+            NPC.ai[3] += follow.Y;
+            if (server && warp) NPC.netUpdate = true;
         }
         if (server && Clock % 60 == 0) NPC.netUpdate = true;
         if (!Main.dedServ) { UpdateCues(); Animate(); }
@@ -202,7 +209,7 @@ public abstract partial class Encounter : ModNPC
         if (server && Cue.Lock) PantheonScore(target);
         if (server && Finale && Concert.Volley(Clock)) LastStand();
         Stage();
-        if (Time >= 0) Gravity();
+        if (Phase == 4 && Time >= 0) Gravity();
     }
 
     private void Gravity()
@@ -213,13 +220,10 @@ public abstract partial class Encounter : ModNPC
         if (!Alive(player.whoAmI)) return;
         var delta = WellCenter - player.Center;
         float range = delta.Length();
-        if (range > 2800 || range < 28) return;
-        float pull = State.Item2.Contains(player.Center.ToPoint()) ? 0 : .38f;
-        if (Phase == 4 && range < Horizon && Cue.State != Act.Recovery)
-            pull += (.09f + .23f * GravityPulse) * (1.45f - .8f * range / Horizon);
+        if (range >= Horizon || range < 28 || Cue.State == Act.Recovery) return;
+        float pull = (.09f + .23f * GravityPulse) * (1.45f - .8f * range / Horizon);
         var inward = delta / range;
-        if (Phase == 4 && range < Horizon && Cue.State != Act.Recovery)
-            player.velocity += Normal(inward) * (.055f * GravityPulse * (Gentle ? .5f : 1));
+        player.velocity += Normal(inward) * (.055f * GravityPulse * (Gentle ? .5f : 1));
         if (pull > 0 && Vector2.Dot(player.velocity, inward) < 7)
             player.velocity += inward * pull * (Gentle ? .65f : 1);
     }
@@ -228,7 +232,7 @@ public abstract partial class Encounter : ModNPC
     // and screen-space deflection all derive from the synced encounter clock.
     internal float GravityPulse => MathF.Pow(.5f + .5f * MathF.Cos(MathHelper.TwoPi * Math.Max(0, Time) / Concert.Beat(6)), 4);
     // The quasar travels on an orbit fixed to the shared phase clock. The
-    // arena stays put. World pull, lensing and particle paths share this origin.
+    // pull, lensing and particle paths share this moving origin.
     internal Vector2 WellCenter {
         get {
             if (Phase != 4) return Center;

@@ -207,6 +207,7 @@ public sealed class EncounterQA : Mod
                         File.AppendAllText(file, "Owner cooldown, ranged bypass and exception cleanup OK\n");
                     }
                     float[] gates = [1f, .75f, .50f, .25f, .05f];
+                    var start = player.Center;
                     for (int phase = 1; phase <= gates.Length; phase++) {
                         n.life = (int)(n.lifeMax * gates[phase - 1]);
                         int previous = count;
@@ -214,8 +215,17 @@ public sealed class EncounterQA : Mod
                         int sets = 0, last = 0, finalShots = 0, afterShield = 0, wavePeak = 0;
                         int interval = new[] { 0, 114, 101, 88, 76, 65 }[phase];
                         for (int tick = 1; tick <= (phase == 5 ? 1460 : first + 8 * interval - 1); tick++) {
+                            if (phase == 1 && tick is > 240 and <= 540) player.Center += new Vector2(22, -6);
+                            if (phase == 1 && tick == 650 || phase == 5 && tick == 910) player.Center = start;
+                            if (phase == 5 && tick == 680) player.Center = start + new Vector2(6400, 1200);
                             n.ModNPC.AI();
                             n.position += n.velocity;
+                            if (n.ai[1] != tick || n.ai[0] != phase)
+                                throw new Exception($"Travel reset phase {phase} at tick {tick}");
+                            if ((phase == 1 && tick == 540 || phase == 5 && tick == 865) &&
+                                (Vector2.Distance(player.Center, new Vector2(n.ai[2], n.ai[3])) > 180 ||
+                                 n.Distance(player.Center) > 2400))
+                                throw new Exception("Keeper left behind during free flight");
                             if (phase == 5 && (n.dontTakeDamage != (tick < 1200) || n.ai[1] != tick))
                                 throw new Exception("Survival time or shield mismatch " + tick);
                             if (phase != 5 && n.dontTakeDamage != (tick < first))

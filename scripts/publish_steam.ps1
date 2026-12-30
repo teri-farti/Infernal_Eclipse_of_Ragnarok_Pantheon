@@ -16,7 +16,7 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $release = "$root/dist/release"
 $assets = "$root/publish/steam"
 $mods = 'IEoOC','IEoRP','IEoL','IEoRu'
-$version = '1.3.0'
+$version = '1.3.1'
 $loader = '2026.10.3.1'
 $branch = '2026.10'
 $homeUrl = 'https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon'
@@ -179,10 +179,10 @@ try {
         $icon = "$assets/$mod/icon_workshop.png"
         $description = Get-Content "$assets/$mod/description_workshop.txt" -Raw
         foreach ($other in $mods) {
-            $description = $description.Replace("$homeUrl/tree/1.0.7/mods/$other","$pages$($ids[$other])")
+            $description = $description.Replace("$homeUrl/tree/1.0.8/mods/$other","$pages$($ids[$other])")
         }
         if ($CollectionId) {
-            $description = $description.Replace("$homeUrl/blob/1.0.7/publish/steam/collection.md","$pages$CollectionId")
+            $description = $description.Replace("$homeUrl/blob/1.0.8/publish/steam/collection.md","$pages$CollectionId")
         }
         $tags = [string[]]($features[$mod] + @($build.side,'1.4.4','English'))
         @{WorkshopPublishedVersion=1; ContentType='Mod'; SteamEntryId=$id.m_PublishedFileId; Tags=$tags; Publicity=2} |

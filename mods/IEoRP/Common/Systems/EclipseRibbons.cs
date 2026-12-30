@@ -256,11 +256,6 @@ public sealed class EclipseRibbons : ModSystem
         var tint = f.Glow;
         float angle = f.Clock * .015f;
         int sides = f.Phase switch { 2 => 4, 3 => 6, 4 => 12, 5 => 5, _ => 8 };
-        var border = f.State.Item2;
-        Line(border.TopLeft(), border.TopRight(), 3, tint * .6f);
-        Line(border.BottomLeft(), border.BottomRight(), 3, tint * .6f);
-        Line(border.TopLeft(), border.BottomLeft(), 3, tint * .6f);
-        Line(border.TopRight(), border.BottomRight(), 3, tint * .6f);
         Loop(c, 512, sides, angle, 1.5f, Light(tint, .14f));
         for (int i = 0; i < sides; i++) {
             var v = (angle + i * MathHelper.TwoPi / sides).ToRotationVector2();

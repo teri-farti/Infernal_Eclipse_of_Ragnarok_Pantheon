@@ -1,4 +1,4 @@
-[h1]Infernal Eclipse of Russian  •  v1.3.0[/h1]
+[h1]Infernal Eclipse of Russian  •  v1.3.1[/h1]
 [list]
 [*]Read the Codex, combat settings and diagnostics in Russian.
 [*]Keep internal item IDs and save keys unchanged.
@@ -9,11 +9,11 @@ Terraria 1.4.4 and tModLoader 2026.10.3.1. Client only. Select Russian in Langua
 For the complete 88-mod setup, download the profile and start it via launch_ieooc.py. Subscriptions alone do not install the bootstrap component.
 
 [h2]Infernal Eclipse[/h2]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.7/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.7/mods/IEoRP]IEoRP  |  Infernal Eclipse of Ragnarok Pantheon[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.7/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.7/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.7]Downloads and setup[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoRP]IEoRP  |  Infernal Eclipse of Ragnarok Pantheon[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.0.8/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.0.8/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.0.8]Downloads and setup[/url]
 
 [h2]По-русски[/h2]
 Русский перевод меню, Кодекса и диагностики. Включите русский язык в настройках. Для полного профиля нужны также Project tRU и RUnion. Полную сборку запускайте через launch_ieooc.py из архива профиля.

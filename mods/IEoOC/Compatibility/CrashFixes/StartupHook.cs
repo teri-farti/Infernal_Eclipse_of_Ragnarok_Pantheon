@@ -129,7 +129,7 @@ internal static partial class StartupHook
         bool Has(string mod, string version, string? pin = null) => contexts.Any(c => c.Name == mod &&
             c.GetType().GetField("modFile")?.GetValue(c) is TmodFile file && file.Version.ToString() == version &&
             (pin == null || Convert.ToHexString(file.Hash) == pin));
-        if (!Has("IEoOC", "1.3.0") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
+        if (!Has("IEoOC", "1.3.1") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
         using var resolver = new DefaultAssemblyResolver();
         resolver.ResolveFailure += (_, dependency) => {
             // Cecil needs the underlying width of enum constants in dependency DLLs.
