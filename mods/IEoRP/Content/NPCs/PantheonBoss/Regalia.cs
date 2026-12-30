@@ -2,7 +2,7 @@ namespace IEoRP.Content.NPCs;
 
 public abstract partial class Encounter
 {
-    private float lift, liftSpeed, torsion, tiltSpeed, rotation, spinSpeed;
+    private float lift, torsion, rotation, spinSpeed;
     private int glitch, poseTime;
     private Vector2[]? wake;
     private int samples;
@@ -20,11 +20,9 @@ public abstract partial class Encounter
             Act.PhaseTransition => MathF.Sin(Clock * MathHelper.Pi / Prelude),
             _ => 0
         };
-        liftSpeed = (liftSpeed + (goal - lift) * .17f) * .78f;
-        lift += liftSpeed;
+        lift = MathHelper.Lerp(lift, goal, .18f);
         float lean = Math.Clamp(-NPC.velocity.X * .004f, -.16f, .16f) - Axis.X * m.Recoil * .31f;
-        tiltSpeed = (tiltSpeed + (lean - torsion) * .12f) * .77f;
-        torsion += tiltSpeed;
+        torsion = MathHelper.Lerp(torsion, lean, .25f);
         spinSpeed += (.013f + .29f * m.Charge * m.Charge + .05f * m.BeatPulse - spinSpeed) * .21f;
         rotation = (rotation + spinSpeed) % MathHelper.TwoPi;
         wake ??= new Vector2[8];
@@ -91,7 +89,6 @@ public abstract partial class Encounter
         float t = poseTime / 60f;
         var ring = EclipseScene.Ring.Value;
         var robe = EclipseScene.Shroud.Value;
-        var blade = EclipseScene.Pinion.Value;
         var color = Glow;
         float sweep = MathF.Sin(t * 2.15f);
         float tilt = Math.Clamp(NPC.velocity.X * .013f, -.34f, .34f);
@@ -105,41 +102,6 @@ public abstract partial class Encounter
             batch.Draw(ring, center, null, accent * (.72f * reveal), -t,
                 ring.Size() / 2, radius / ring.Width, SpriteEffects.None, 0);
             Shine(batch, center, new(1300 * reveal, 24), 0, Color.White, reveal * .81f);
-        }
-        int count = EclipseScene.Reduced ? 1 : Phase switch { 2 => 2, 4 => 4, _ => 3 };
-        for (int side = -1; side <= 1; side += 2) {
-            var flip = side < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            var pivot = center + new Vector2(89 * side, -15 + 8 * sweep);
-            for (int j = 0; j < count; ++j) {
-                float offset = j - (count - 1) * .5f;
-                float arch = Phase switch {
-                    2 => .55f + .35f * sweep,
-                    3 => -.33f + MathF.Round(beat * 2) * .14f,
-                    4 => t * .63f + offset * .93f,
-                    5 => -.48f + .27f * MathF.Sin(t * 4 + j),
-                    _ => -.42f + .17f * sweep
-                };
-                float angle = torsion + side * (MathHelper.Lerp(1.35f, arch + offset * .38f, spread)
-                    + liftSpeed * (1 + j * .6f));
-                var joint = pivot + (angle + (side < 0 ? MathHelper.Pi : 0)).ToRotationVector2() * (42 + spread * 34);
-                float scale = (.52f + .53f * spread) * (1 - Math.Abs(offset) * .14f);
-                if (Phase == 3) joint.X += 30 * side * beat;
-                var tip = joint + new Vector2(side * 188, -23).RotatedBy(angle) * scale;
-                Shine(batch, tip, new(190, 36), angle, color, .66f);
-                if (!EclipseScene.Reduced && Math.Abs(liftSpeed) > .016f) {
-                    for (int k = 1; k <= 3; ++k)
-                        batch.Draw(blade, joint, null, color * (.22f / k), angle + side * k * liftSpeed,
-                            new Vector2(side > 0 ? 20 : blade.Width - 20, 28), scale, flip, 0);
-                }
-                batch.Draw(blade, joint, null, Color.Lerp(Color.White, color, .56f), angle,
-                    new Vector2(side > 0 ? 20 : blade.Width - 20, 28), scale, flip, 0);
-                if (EclipseScene.Reduced) continue;
-                var tint = color;
-                tint.A = 0;
-                batch.Draw(ring, joint, null, tint * .6f, j + side * t,
-                    ring.Size() / 2, (56 + beat * 14) / ring.Width, SpriteEffects.None, 0);
-                Shine(batch, tip, new(5, 65), 0, Color.White, .85f);
-            }
         }
         batch.Draw(robe, center + new Vector2(0, 24), null, Color.Lerp(Color.White, color, .33f),
             tilt + sweep * .067f, new Vector2(robe.Width / 2, 12),

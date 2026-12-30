@@ -169,7 +169,7 @@ public sealed class EclipseScene : ModSystem
     }
 
     // Called before the projectile pass. The disk and the pull share an arena
-    // origin, even when the camera lags behind a dash or the player zooms out.
+    // origin, even while the quasar orbits and the camera pulls back.
     internal static bool DetailedDisk => !Reduced && lens != null;
 
     internal static void DrawWell(Encounter fight)
@@ -180,7 +180,7 @@ public sealed class EclipseScene : ModSystem
         if (open <= 0) return;
         float beat = fight.GravityPulse;
         float radius = fight.DiskRadius;
-        var pos = fight.Center - Main.screenPosition;
+        var pos = fight.WellCenter - Main.screenPosition;
         var dev = Main.instance.GraphicsDevice;
         var sprites = Main.spriteBatch;
         var fx = lens!.Value;
@@ -193,7 +193,7 @@ public sealed class EclipseScene : ModSystem
         var s2 = dev.SamplerStates[2];
         try {
             fx.CurrentTechnique = fx.Techniques["Combat"];
-            fx.Parameters["orbit"].SetValue(new Vector2(age * .0007f % 1, age / 300 % 1));
+            fx.Parameters["orbit"].SetValue(new Vector2(age * .0023f % 1, age / 110 % 1));
             fx.Parameters["pulse"]?.SetValue(new Vector4(.6f * beat, .18f * beat, 0, 0));
             fx.Parameters["texelHeight"]?.SetValue(.315f / Math.Max(1, radius));
             dev.Textures[1] = paths!.Value;
@@ -205,7 +205,7 @@ public sealed class EclipseScene : ModSystem
             try {
                 var disk = TextureAssets.MagicPixel.Value;
                 var size = new Vector2(1024f / 360, 1.6f) * (radius / .315f);
-                sprites.Draw(disk, pos, null, new Color(217, 202, 228, 255) * open, .15f * MathF.Sin(age * .005f),
+                sprites.Draw(disk, pos, null, new Color(217, 202, 228, 255) * open, .24f * MathF.Sin(age * .0155f) - .18f,
                     disk.Size() / 2, size / disk.Size(), SpriteEffects.None, 0);
             }
             finally { sprites.End(); }
@@ -262,13 +262,13 @@ public sealed class EclipseScene : ModSystem
             var observer = Vector4.Zero;
             if (bending && Current is { Phase: 4 } fight) {
                 var transform = Main.GameViewMatrix.TransformationMatrix;
-                var center = Vector2.Transform(fight.Center - Main.screenPosition, transform);
+                var center = Vector2.Transform(fight.WellCenter - Main.screenPosition, transform);
                 var player = Vector2.Transform(Main.LocalPlayer.Center - Main.screenPosition, transform);
                 float zoom = Vector2.TransformNormal(Vector2.UnitX, transform).Length();
                 gravity = new Vector4(center, fight.DiskRadius * zoom, fight.Clock / 60f);
                 // Bend strongly while the arena is safe. Limit displacement during live attacks.
                 observer = new Vector4(player, zoom,
-                    MathHelper.Lerp(8 + 5 * fight.GravityPulse, 52, Math.Clamp(-fight.Time / 28f, 0, 1)));
+                    MathHelper.Lerp(11 + 6 * fight.GravityPulse, 57, Math.Clamp(-fight.Time / 28f, 0, 1)));
             }
             fx["gravity"].SetValue(gravity);
             fx["observer"].SetValue(observer);

@@ -112,7 +112,7 @@ public sealed class EclipseRibbons : ModSystem
     {
         float radius = fight.DiskRadius;
         if (radius < 1) return;
-        var center = fight.Center;
+        var center = fight.WellCenter;
         float time = fight.Clock / 60f;
         float tilt = .16f * MathF.Sin(.35f * time);
         float fade = Math.Min(1, fight.Clock / 60f);
@@ -153,6 +153,103 @@ public sealed class EclipseRibbons : ModSystem
         }
     }
 
+    // The solar envelope contracts before the singularity opens. Tangential
+    // streamers terminate on the photon ring, not on the player's position.
+    private void Quasar(Encounter f)
+    {
+        var c = f.WellCenter;
+        float clock = f.Clock;
+        float t = clock / 60;
+        float crush = f.Implosion;
+        float r = f.DiskRadius;
+        bool low = EclipseScene.Reduced;
+        var ice = new Color(93, 229, 255);
+        var violet = new Color(130, 53, 255);
+        var fire = new Color(255, 104, 30);
+        if (clock < 55) {
+            float alpha = Math.Clamp(clock / 10, 0, 1) * Math.Clamp((52 - clock) / 10, 0, 1);
+            float sun = 158 * (1 - crush) + 32;
+            Aura(c, sun * 5, Light(fire, alpha));
+            Aura(c, sun * 3, Light(Gold, .93f * alpha));
+            for (int i = 0; i < 48; ++i) {
+                float a = i * MathHelper.TwoPi / 48 + t * 1.8f;
+                Vector2 v = a.ToRotationVector2();
+                var limb = c + v * (sun * (.93f + .07f * MathF.Sin(i * 5 + t * 23)));
+                Line(c, limb, 3, Core * alpha, sun * .152f, Gold * alpha);
+                var b = c + (a + .36f).ToRotationVector2() * (sun * (1.1f + .24f * MathF.Sin(i * 17 + 8 * t)));
+                Line(limb, b, sun * .17f, Light(fire, alpha), 0, Color.Transparent);
+            }
+            Loop(c, sun, 80, 0, 5, Light(Core, alpha));
+        }
+        if (r < 2) return;
+        float flash = Math.Max(0, 1 - Math.Abs(clock - 49) / 11);
+        float heat = .65f + .24f * f.GravityPulse + .11f * f.Cue.BeatPulse;
+        float tilt = .24f * MathF.Sin(t * .93f) - .18f;
+        var axis = tilt.ToRotationVector2();
+        var pole = new Vector2(-axis.Y, axis.X);
+        Aura(c, r * 6.7f, Light(violet, heat * .53f));
+        Aura(c, r * 3.4f, Light(ice, heat * .76f));
+        if (flash > 0) {
+            Loop(c, 45 + (clock - 37) * 29, 80, 0, 6, Light(Core, flash));
+            Line(c - axis * 970, c + axis * 970, 8, Light(ice, flash));
+            Aura(c, 860, Light(Core, flash * .7f));
+        }
+        // Opposed plasma jets fan into filaments on their way out. They stay
+        // diffuse, distinct from the white, hard-edged damage volumes.
+        for (int sign = -1; sign <= 1; sign += 2) {
+            var a = c + pole * (sign * r * .77f);
+            var b = c + pole * (sign * r * (3.5f + heat));
+            Line(a, b, r * .32f, Light(ice, .56f), r * .95f, Color.Transparent, true);
+            Line(a, b, r * .15f, Light(Core, .52f), r * .34f, Color.Transparent, true);
+            if (low) continue;
+            for (int j = 0; j < 4; ++j) {
+                var prev = a;
+                for (int k = 1; k <= 18; ++k) {
+                    float u = k / 18f;
+                    var point = Vector2.Lerp(a, b, u) + axis *
+                        (MathF.Sin(u * 18 - clock * .17f + j * 1.57f) * u * r * .21f);
+                    Line(prev, point, 2.4f, Light(ice, (1 - u) * .46f));
+                    prev = point;
+                }
+            }
+        }
+        int streams = low ? 9 : 24;
+        for (int i = 0; i < streams; ++i) {
+            float angle = i * 2.4f + t * (1.6f + .05f * (i % 7));
+            var prev = c;
+            int steps = low ? 10 : 24;
+            for (int j = 0; j <= steps; ++j) {
+                float u = j / (float)steps;
+                float a = angle + u * (1.2f + u * 1.8f);
+                float radius = r * (1.02f + (1 - u) * (1 - u) * (1.3f + .41f * (i % 5)));
+                var point = c + (axis * MathF.Cos(a) + pole * MathF.Sin(a) *
+                    (.32f + .67f * u)) * radius;
+                float shimmer = MathF.Sin(12 * u - clock * .16f + i);
+                Color tint = Color.Lerp(i % 3 == 0 ? fire : violet, ice, u * u);
+                if (j > 0) Line(prev, point, .9f + 4 * u, Light(tint, u * (.46f + .32f * shimmer)));
+                prev = point;
+            }
+        }
+        // Opaque shadow cuts every far-side arc and both jets. The outline
+        // remains continuous at low quality and needs no extra render target.
+        int count = low ? 48 : 104;
+        var previous = new Vector2(-r, 0);
+        for (int i = 1; i <= count / 2; i++) {
+            var v = (MathHelper.Pi - i * MathHelper.TwoPi / count).ToRotationVector2() * r;
+            Line(c + Vector2.UnitX * previous.X, c + Vector2.UnitX * v.X,
+                2 * previous.Y, Color.Black, 2 * v.Y, Color.Black);
+            previous = v;
+        }
+        Loop(c, r + 5, count, 0, 9, Light(violet, heat * .92f));
+        Loop(c, r + 2, count, 0, 4, Light(ice, .82f));
+        Loop(c, r, count, 0, 2, Core);
+        for (int i = 0; i < 7; ++i) {
+            var v = (clock * .056f + i * 2.4f).ToRotationVector2();
+            var point = c + v * (r + 3);
+            Aura(point, 66, Light(i % 2 == 0 ? ice : Gold, heat * .64f));
+        }
+    }
+
     private void Arena(Encounter f)
     {
         var c = f.Center;
@@ -174,13 +271,15 @@ public sealed class EclipseRibbons : ModSystem
         }
         if (f.Clock < 60) Loop(c, f.Clock * 17, 64, angle, 8, tint * (1 - f.Clock / 60f));
         if (f.Phase == 4) {
+            c = f.WellCenter;
             if (!EclipseScene.DetailedDisk) Accretion(f);
+            Quasar(f);
             Loop(c, f.Horizon, 96, 0, 3, tint * .73f);
             if (!EclipseScene.Reduced) {
                 // Inward dust clearly shows which side of the boundary pulls.
                 for (int i = 0; i < 55; i++) {
-                    float t = (i * .618034f + f.Clock * .006f) % 1;
-                    float r = MathHelper.Lerp(f.Horizon, 140, t);
+                    float t = (i * .618034f + f.Clock * .011f) % 1;
+                    float r = MathHelper.Lerp(f.Horizon, f.DiskRadius + 14, t);
                     var v = (i * 2.4f + angle + t * t * 1.8f).ToRotationVector2();
                     var head = c + v * r;
                     var tail = head + v * (5 + 13 * t) + new Vector2(v.Y, -v.X) * (t * 36);

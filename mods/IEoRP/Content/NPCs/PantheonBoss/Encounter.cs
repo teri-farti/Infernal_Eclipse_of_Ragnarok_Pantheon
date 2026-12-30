@@ -181,7 +181,7 @@ public abstract partial class Encounter : ModNPC
         if (Main.netMode == NetmodeID.Server) return;
         var player = Main.LocalPlayer;
         if (!Alive(player.whoAmI)) return;
-        var delta = Center - player.Center;
+        var delta = WellCenter - player.Center;
         float range = delta.Length();
         if (range > 2800 || range < 28) return;
         float pull = State.Item2.Contains(player.Center.ToPoint()) ? 0 : .38f;
@@ -195,8 +195,18 @@ public abstract partial class Encounter : ModNPC
     // The disk breathes on a six-beat cycle. Its size, inward impulse, sound
     // and screen-space deflection all derive from the synced encounter clock.
     internal float GravityPulse => MathF.Pow(.5f + .5f * MathF.Cos(MathHelper.TwoPi * Math.Max(0, Time) / Concert.Beat(6)), 4);
-    internal float DiskRadius => (96 + .06f * (820 - Horizon) + 17 * GravityPulse) *
-        MathHelper.SmoothStep(0, 1, Math.Min(1, Clock / 60f));
+    // The quasar travels on an orbit fixed to the shared phase clock. The
+    // arena stays put. World pull, lensing and particle paths share this origin.
+    internal Vector2 WellCenter {
+        get {
+            if (Phase != 4) return Center;
+            float u = Math.Max(0, Time) * MathHelper.TwoPi / Concert.Beat(16);
+            return Center + new Vector2(183 * MathF.Sin(u), 77 * MathF.Sin(2 * u));
+        }
+    }
+    internal float Implosion => MathHelper.SmoothStep(0, 1, (Clock - 16) / 33f);
+    internal float DiskRadius => (109 + .047f * (820 - Horizon) + 18 * GravityPulse) *
+        MathHelper.SmoothStep(0, 1, (Clock - 36) / 22f);
     internal float Horizon => 820 - Math.Min(540, Math.Max(0, Time) * .55f);
 
     private void UpdateCues()
@@ -266,39 +276,83 @@ public abstract partial class Encounter : ModNPC
             size / soft.Size(), SpriteEffects.None, 0);
     }
 
+    // One shoulder, elbow and wrist on each side. The primary feathers share
+    // a wrist curve. Lag is a time offset along the same stroke, never a spring.
+    private float WingFold(float delay)
+    {
+        var m = Cue;
+        float age = m.Delta - delay;
+        if (m.State == Act.Execute)
+            return MathHelper.SmoothStep(0, 1, (age + 4) / 10f);
+        if (m.State == Act.Telegraph) {
+            float reach = MathHelper.SmoothStep(0, 1, (age + Warning) / (Warning - 8f));
+            return MathHelper.Lerp(m.Index > 0 ? 1f : .45f, 0, reach)
+                + MathHelper.SmoothStep(0, 1, (age + 4) / 10f);
+        }
+        if (m.State == Act.Recovery)
+            return MathHelper.SmoothStep(1, .45f, (m.Tick - m.Length + Concert.Recovery - delay) / 39f);
+        return .45f;
+    }
+
     private void Mantle(SpriteBatch batch, Vector2 center, float spread)
     {
         var vane = EclipseScene.Vane.Value;
         var wing = EclipseScene.Feather.Value;
+        var primary = EclipseScene.Pinion.Value;
         var crown = EclipseScene.Diadem.Value;
-        int pairs = Phase switch { 2 => 3, 3 => 4, 4 => 5, 5 => 6, _ => 4 };
         float pulse = MathF.Sin(poseTime * .035f);
-        float tilt = Phase switch { 2 => .42f, 3 => -.16f, 4 => -.38f, 5 => -.61f, _ => -.24f };
+        float fold = WingFold(0);
+        float idle = MathF.Sin(poseTime * .033f) * .075f;
+        float sweep = MathHelper.Lerp(-.46f, .52f, fold) + idle * (1 - fold);
+        float reach = .65f + .35f * spread;
+        int feathers = Finale ? 11 : 9;
         for (int side = -1; side <= 1; side += 2) {
             var flip = side > 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-            for (int j = pairs - 1; j >= 0; --j) {
-                float f = j / (pairs - 1f);
-                float ripple = MathF.Sin(poseTime * .042f - f * 2.4f);
-                float a = MathHelper.Lerp(1.34f, tilt + f * (Finale ? 1.77f : 1.14f) + .11f * ripple, spread);
-                var pivot = center + new Vector2(side * (56 + 24 * spread + 23 * MathF.Sin(f * 3.14f)),
-                    -22 + 60 * f + 8 * ripple);
-                float scale = (.66f + spread * .46f) * (1 - f * .24f) * (Finale ? 1.17f : 1);
-                var tip = pivot + new Vector2(139 * side, -29).RotatedBy(a * side) * scale;
-                Shine(batch, tip, new(175, 69), a * side, Glow, .42f);
-                batch.Draw(vane, pivot, null, Color.Lerp(Color.White, Glow, .36f + .43f * f), a * side,
-                    new Vector2(side > 0 ? 22 : vane.Width - 22, 34), scale, flip, 0);
-                if (!EclipseScene.Reduced) {
-                    Shine(batch, tip, new(61, 6), a * side, Glow, .8f);
-                    Shine(batch, tip, new(6, 48), a * side, Color.White, .85f);
+            var shoulder = center + new Vector2(side * 40, -7);
+            var elbow = shoulder + new Vector2(side * 87, 0).RotatedBy(side * (sweep - .48f)) * reach;
+            float wristAngle = sweep + .42f - fold * .24f;
+            var wrist = elbow + new Vector2(side * 114, 0).RotatedBy(wristAngle * side) * reach;
+            // Stack from trailing edge to leading edge. The elbow coverts
+            // hide the feather roots through the entire downstroke.
+            for (int j = feathers - 1; j >= 0; --j) {
+                float f = j / (feathers - 1f);
+                float close = WingFold(f * 5);
+                float arc = MathHelper.Lerp(-.42f, 1.53f, f);
+                float a = MathHelper.Lerp(arc + idle, 1.78f + .34f * f, close);
+                a = MathHelper.Lerp(1.75f + .36f * f, a, spread);
+                var pivot = Vector2.Lerp(wrist, elbow, f * (.89f - close * .52f));
+                pivot.Y += f * (13 + close * 21);
+                float length = (1.07f - .32f * f + .13f * MathF.Sin(f * MathHelper.Pi)) *
+                    (Finale ? 1.13f : 1f) * reach;
+                var origin = new Vector2(side > 0 ? 19 : primary.Width - 19, 30);
+                var tip = pivot + new Vector2(192 * side, -22).RotatedBy(a * side) * length;
+                float shade = 1 - .27f * f;
+                var tint = Color.Lerp(Color.White, Glow, .16f + .31f * f) * shade;
+                Shine(batch, tip, new(110, 30), a * side, Glow, .46f);
+                batch.Draw(primary, pivot, null, tint, a * side, origin,
+                    new Vector2(length, 1.16f - .14f * f), flip, 0);
+                if (!EclipseScene.Reduced && j % 2 == 0) {
+                    Shine(batch, tip, new(64, 5), a * side, Glow, .81f);
+                    Shine(batch, tip, new(5, 37), a * side, Color.White, .78f);
                 }
             }
-            for (int joint = 2; joint >= 0; joint--) {
-                float lift = MathF.Sin(poseTime * .043f - joint * .58f);
-                float angle = .76f - spread * (1.21f - joint * .47f) + .09f * lift;
-                Vector2 pivot = center + new Vector2(side * (42 + joint * 4), joint * 16 - 16);
-                batch.Draw(wing, pivot, null, Color.White, angle * side,
-                    new Vector2(side > 0 ? 20 : wing.Width - 20, 32), 1.08f - joint * .08f, flip, 0);
+            for (int j = 6; j >= 0; --j) {
+                float f = j / 6f;
+                float angle = MathHelper.Lerp(.18f + f * 1.45f, 1.6f + .44f * f, fold);
+                var root = Vector2.Lerp(wrist, shoulder, .14f + f * .78f);
+                root.Y -= 8 + MathF.Sin(f * MathHelper.Pi) * 28;
+                batch.Draw(vane, root, null, Color.Lerp(Color.White, Glow, .15f + f * .24f),
+                    angle * side, new Vector2(side > 0 ? 22 : vane.Width - 22, 34),
+                    new Vector2(reach * (1.02f - .22f * f), 1.05f), flip, 0);
             }
+            // Leading edge links remain attached even with the wrist folded.
+            batch.Draw(wing, elbow, null, Color.White, (wristAngle + .21f) * side,
+                new Vector2(side > 0 ? 16 : wing.Width - 16, 29), 1.25f * reach, flip, 0);
+            batch.Draw(wing, shoulder, null, Color.White, (sweep - .27f) * side,
+                new Vector2(side > 0 ? 16 : wing.Width - 16, 29), 1.09f * reach, flip, 0);
+            var ring = EclipseScene.Ring.Value;
+            batch.Draw(ring, elbow, null, Glow * .75f, side * rotation,
+                ring.Size() / 2, 52f / ring.Width, SpriteEffects.None, 0);
         }
         var crest = center - new Vector2(0, 77 + 6 * pulse + lift * 27);
         Shine(batch, crest, new(185, 157), 0, Glow, .66f);
@@ -316,7 +370,6 @@ public abstract partial class Encounter : ModNPC
         float beat = Cue.BeatPulse;
         bool exposed = Finale && Clock >= Survival;
         if (exposed) spread *= 1f - MathHelper.SmoothStep(0, .87f, (Clock - Survival) / 38f);
-        spread *= Math.Clamp(.88f + lift * .39f, .52f, 1.39f);
         float size = exposed ? 1.32f : 1f + .28f * lift + Cue.Recoil * .39f;
         DrawKinetics(batch, screenPos, center);
         if (Cue.State == Act.Intro && Clock < Prelude / 4) return false;

@@ -134,7 +134,7 @@ public sealed partial class WorldProbe
                 throw new InvalidDataException("Gravity filter lifecycle");
         }
         if (ticks is 765 or 860 or 945 or 955 or 1015 or 1115 or 1190 or 1239 or 1260 or 1350 or 1430 or 1500 or 1590 or
-            1680 or 1760 or 1840 or 1910 or 2048 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060) {
+            1609 or 1630 or 1680 or 1716 or 1760 or 1840 or 1910 or 2048 or 2220 or 2630 or 2890 or 3000 or 3025 or 3060) {
             if (!npc.active) throw new InvalidDataException("Missing gallery boss");
             capturedPhases |= 1 << (int)npc.ai[0];
             pendingFrame = $"{npc.ModNPC.Name}-{ticks}";

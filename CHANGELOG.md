@@ -4,7 +4,7 @@
 
 - Eight attacks include a two-tone spear fan with escape lanes, sweeping beams with moving filaments and a cross-arena charge. Each three-hit phrase ends with a second of recovery.
 - Added a live 180 BPM score in D Phrygian dominant, synchronized impacts, mechanical charge sounds and a linked stereo limiter.
-- Added spring-driven wings and armor, blade trails, directional camera impulses and a three-tick impact hold.
+- The Keeper folds overlapping flight feathers on the downstroke. During phase IV a star collapses into an orbiting quasar. Its shadow, plasma streams, gravitational pull and distortion move together.
 
 ## Pack 1.0.4 · Peanut tiles and chat
 
