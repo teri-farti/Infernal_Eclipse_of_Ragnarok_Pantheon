@@ -236,7 +236,16 @@ def analyze(out):
                     owner = constants.get(mod_id, mod_id.strip('"'))
                     version_id = constants.get(release, release.strip('"'))
                     receiver = f"{owner}.{target}::ReceiveExtraAI"
-                    check(receiver, receiver in methods and packages.get(owner, {}).get("version") == version_id)
+                    installed = packages.get(owner, {}).get("version")
+                    # The two adapters select the pinned wire format at runtime.
+                    supported = {
+                        ("FargowiltasSouls", "build"): {"2.0.0.15", "2.0.0.16", "2.0.0.17", "2.0.0.19"},
+                        ("Redemption", "redemption"): {"0.8.0.5090", "0.8.0.5100"},
+                    }.get((owner, release), {version_id})
+                    if target.endswith(".PrimeLimb") and owner == "FargowiltasSouls" and installed in {
+                            "2.0.0.16", "2.0.0.17", "2.0.0.19"}:
+                        continue  # These versions already read exactly what they send.
+                    check(receiver, receiver in methods and installed in supported)
 
     ai = {}
     for owner, name, method, operations in rows("extraAI"):

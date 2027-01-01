@@ -12,11 +12,11 @@
     "side": "Both"
   },
   "Fargowiltas": {
-    "version": "3.4.0.7",
+    "version": "3.4.0.10",
     "side": "Both"
   },
   "FargowiltasSouls": {
-    "version": "2.0.0.17",
+    "version": "2.0.0.19",
     "side": "Both"
   },
   "FargowiltasMusic": {
@@ -32,7 +32,7 @@
     "side": "Both"
   },
   "Redemption": {
-    "version": "0.8.0.5090",
+    "version": "0.8.0.5100",
     "side": "Both"
   },
   "ContinentOfJourney": {
@@ -284,11 +284,11 @@
     "side": "Both"
   },
   "IEoOC": {
-    "version": "1.3.2",
+    "version": "1.7.0",
     "side": "Both"
   },
   "IEoRP": {
-    "version": "1.3.2",
+    "version": "1.7.0",
     "side": "Both"
   }
 }

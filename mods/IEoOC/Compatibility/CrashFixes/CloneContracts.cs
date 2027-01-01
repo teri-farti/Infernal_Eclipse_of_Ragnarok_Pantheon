@@ -41,7 +41,7 @@ internal static class CloneContracts
         ["FargowiltasCrossmod"] = ("27CCB2D678F5A9A8B64BDE9E3FFE0F15B2630CF4663E65F2F561D679F9575D96", [
             ("FargowiltasCrossmod.Content.Calamity.Items.Accessories.BrandoftheBrimstoneWitch", "healthOverlayHook"),
         ]),
-        ["FargowiltasSouls"] = ("7FAD79D94C84A247B13CA1E9A4069D0D6EC4645F6F3C825125933E5E299CB60E", [
+        ["FargowiltasSouls"] = ("B576FEA559B542B3113F121103A4E09BE622AD8F9443B8AA980754D4710EAB13", [
             ("FargowiltasSouls.Content.Items.Placables.Furniture.BoxLantern", "BoxLanternType"),
             ("FargowiltasSouls.Content.Items.Accessories.Enchantments.WizardEnchant", "wizItem"),
             ("FargowiltasSouls.Content.Patreon.Duck.ScientificRailgun", "Ammo"),
@@ -72,7 +72,7 @@ internal static class CloneContracts
             ("RagnarokMod.Items.BardItems.Armor.TarragonShroud", "calamity"),
             ("RagnarokMod.Items.BardItems.Armor.VictideHeadBard", "calamity"),
         ]),
-        ["Redemption"] = ("6ED4117FDFFFF7B9C05340C33ABF3A2AB96752633C84254ED6D527C79E60882F", [
+        ["Redemption"] = ("FB57004850E260D148C1CC6FB457A11E549F10BF4A9F1F69071F0E81FA400B6F", [
             ("Redemption.Items.Weapons.PreHM.Ranged.DragonSlayersBow", "count"),
             ("Redemption.Items.Accessories.PreHM.NecklaceOfPerception", "target"),
             ("Redemption.Items.Accessories.PreHM.NecklaceOfSight", "target"),

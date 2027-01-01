@@ -6,7 +6,7 @@ namespace IEoRP.Menu;
 
 internal static class MenuFooter
 {
-    internal const string PackVersion = "1.0.9";
+    internal const string PackVersion = "1.7.0";
     internal static string LastLabel = "";
 
     internal static void Edit(ILContext il)

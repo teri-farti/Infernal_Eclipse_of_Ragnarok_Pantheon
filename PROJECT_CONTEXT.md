@@ -21,6 +21,12 @@ PowerShell из корня. Задай `TMODLOADER_PATH` на каталог с 
 - В `Mods/IEoRP/Assets/` или `Mods/IEoL/Assets/` выбирай подпапку по роли. Имена PascalCase, например `Boss/EclipseBolt.png` и `Music/BlackHoleMenu.ogg`. Эффекты звука — в `Sounds/`.
 
 ## Текущее состояние
+### Сборка 1.7.0 · Адское затмение пантеона
+- Версии сборки и четырёх модов выровнены до 1.7.0. Актуальные зависимости профилей включают Fargowiltas 3.4.0.10, FargowiltasSouls 2.0.0.19, Redemption 0.8.0.5100 и CalamityRuTranslate 3.2.1.169 для RU.
+- В IEoRP выбор при создании мира обрабатывает PantheonCreation. Последний ряд меню Calamity, состояние мира и подтверждение смены сервером реализованы в PantheonDifficulty.cs. PantheonRules оставляет боссов Terraria и Fargo под управлением Masochist/Eternity, остальным отдаёт приоритет Ragnarok/Infernum. Боссы без переопределений сохраняют собственный ИИ.
+- При обновлении зависимостей сверять точки подключения в PantheonRules и PantheonCreation. При наличии локальной сборки CalamityMod из инспектора компиляция использует её, на чистой машине используется только контракт scripts/CalamityContract. В архивы входит реализация IEoRP, сам Calamity устанавливается через Workshop.
+- Для проверки кнопок запустить `rtk python scripts/test_visuals.py --core --language ru-RU`. Для проверки выбора игроком и переподключения использовать `rtk python scripts/test_multiplayer.py --full --parallel-clients`. Для боя с Пожирателем миров задать `IEO_COMBINED_TEST=1` в сценарии `test_singleplayer.py --eater`. Для теста конкретной сборки задать `IEO_RELEASE_MODS` равным абсолютному пути к `dist/release`.
+
 ### Сборка 1.0.9 · Главное меню
 - Названия тем IEoL и IEoRP используют свободную ширину нижней строки с учётом значков и счётчика новых тем. Клиентская проверка ждёт прогрева и проверяет отсутствие лишних переносов при ширине от 1280 пикселей.
 - Четыре мода обновлены до 1.3.2. IEoRP убирает подпись Terraria Ambience, выводит активный профиль через запятую после версии Terraria и скрывает новости и кнопку смены версии в меню. При выпуске сверять MenuFooter.PackVersion с PACK_VERSION. Клиентская проверка FullLight контролирует строку меню. Описания направляют игроков к Play.cmd и Play.sh.

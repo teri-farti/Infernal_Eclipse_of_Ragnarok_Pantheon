@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="BuildMod">
+  <PropertyGroup>
+    <AssemblyName>CalamityMod</AssemblyName>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <BuildMod>false</BuildMod>
+    <ProduceOnlyReferenceAssembly>true</ProduceOnlyReferenceAssembly>
+  </PropertyGroup>
+</Project>

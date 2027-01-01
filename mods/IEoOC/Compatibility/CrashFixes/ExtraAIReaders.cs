@@ -19,7 +19,7 @@ internal static class ExtraAIReaders
     internal static void Install()
     {
         ExtraAIFormats.Install();
-        if (ModLoader.TryGetMod("FargowiltasSouls", out var swarm) && swarm.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+        if (ModLoader.TryGetMod("FargowiltasSouls", out var swarm) && swarm.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             SafeDetourManager.Add("ExtraAI/Retiglaive", () => {
                 var type = swarm.Code.GetType("FargowiltasSouls.Content.Projectiles.Weapons.SwarmDrops.Retiglaive", true)!;
                 const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -60,7 +60,7 @@ internal static class ExtraAIReaders
                 return () => Readers.Remove(type);
             });
 
-        if (ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+        if (ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             foreach (var name in new[] { "Projectiles.Eternity.Environment.LifelightEnvironmentStar",
                 "Bosses.Lifelight.LifeRunespearExplosion", "Bosses.Lifelight.LifeTpTelegraph" })
                 SafeDetourManager.Add("ExtraAI/" + name.Split('.')[^1], () => {

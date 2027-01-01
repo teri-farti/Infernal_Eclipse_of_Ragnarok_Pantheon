@@ -86,7 +86,8 @@ public sealed class DiffCommand : ModCommand
 
     internal static IEnumerable<ModConfig> Configs => ModLoader.Mods
         .Where(m => m.Name is "IEoOC" or "IEoRP" or "IEoRu" or "IEoL")
-        .SelectMany(m => m.Code.GetTypes().Where(t => !t.IsAbstract && typeof(ModConfig).IsAssignableFrom(t))
+        .SelectMany(m => Terraria.ModLoader.Core.AssemblyManager.GetLoadableTypes(m.Code)
+            .Where(t => !t.IsAbstract && typeof(ModConfig).IsAssignableFrom(t))
             .Select(t => m.GetConfig(t.Name))).OfType<ModConfig>();
 
     // These legacy IDs predate the Client/ convention. They are registered

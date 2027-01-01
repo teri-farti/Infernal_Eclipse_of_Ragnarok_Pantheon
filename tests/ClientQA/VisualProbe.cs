@@ -212,13 +212,62 @@ public sealed class VisualProbe : ModSystem
         if (!valid) throw new Exception("Stale or missing render event subscriptions");
     }
 
+    private void CheckDifficultyButtons()
+    {
+        var cal = ModLoader.GetMod("CalamityMod").Code;
+        var tiers = (System.Collections.IList)cal.GetType("CalamityMod.Systems.DifficultyModeSystem", true)!
+            .GetField("DifficultyTiers")!.GetValue(null)!;
+        var last = (Array)tiers[tiers.Count - 1]!;
+        var mode = last.GetValue(0)!;
+        if (last.Length != 1 || mode.GetType().Name != "PantheonDifficulty")
+            throw new Exception("Missing separate Pantheon tier");
+        foreach (string key in new[] { "Texture", "TextureDisabled", "OutlineTexture" }) {
+            var asset = (Asset<Texture2D>)mode.GetType().GetProperty(key)!.GetValue(mode)!;
+            asset.Wait?.Invoke();
+            if (asset.Value.Width != 74) throw new Exception("Unexpected difficulty icon " + key);
+        }
+        // A normal player has already selected a character before this screen opens.
+        var saved = Main.ActivePlayerFileData;
+        Terraria.GameContent.UI.States.UIWorldCreation page;
+        try {
+            Main.ActivePlayerFileData = new Terraria.IO.PlayerFileData { Player = new Player() };
+            page = new Terraria.GameContent.UI.States.UIWorldCreation();
+        }
+        finally { Main.ActivePlayerFileData = saved; }
+        page.Recalculate();
+        var row = Descendants(page).OfType<Terraria.GameContent.UI.Elements.GroupOptionButton<bool>>()
+            .Single(button => button.Description?.Key == "Mods.IEoRP.PantheonMode.Summary");
+        var rect = row.GetDimensions().ToRectangle();
+        if (rect.Width < 400 || rect.Height < 30 ||
+            row.Parent.Children.Any(s => s != row && s.GetDimensions().ToRectangle().Intersects(rect)))
+            throw new Exception("Invalid Pantheon button layout " + rect);
+        row.LeftClick(new Terraria.UI.UIMouseEvent(row, rect.Center.ToVector2()));
+        var field = page.GetType().GetField("_optionDifficulty", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
+        if (!row.IsSelected || field.GetValue(page)?.ToString() != "Master")
+            throw new Exception("Pantheon did not select Master");
+        var expert = row.Parent.Children.Single(b => b.GetType().GetProperty("OptionValue")?.GetValue(b)?.ToString() == "Expert");
+        expert.LeftMouseDown(new Terraria.UI.UIMouseEvent(expert, Vector2.Zero));
+        if (row.IsSelected || field.GetValue(page)?.ToString() != "Expert")
+            throw new Exception("Pantheon selection survived vanilla button press");
+        Log($"Pantheon tier and world creation OK {rect} {row.Description.Value}");
+
+        static IEnumerable<Terraria.UI.UIElement> Descendants(Terraria.UI.UIElement root)
+        {
+            foreach (var child in root.Children) {
+                yield return child;
+                foreach (var item in Descendants(child)) yield return item;
+            }
+        }
+    }
+
     private void VerifyMenuHooks()
     {
         var footer = ModLoader.GetMod("IEoRP").Code.GetType("IEoRP.Menu.MenuFooter", true)!;
         var label = (string)footer.GetField("LastLabel", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        if (!label.StartsWith(Main.versionNumber + ", ") || !label.EndsWith(" 1.0.9"))
+        if (!label.StartsWith(Main.versionNumber + ", ") || !label.EndsWith(" 1.7.0"))
             throw new Exception("Unexpected menu footer: " + label);
         Log("Menu footer " + label);
+        if (ModLoader.HasMod("InfernalEclipseAPI")) CheckDifficultyButtons();
         if (ModLoader.HasMod("TerrariaAmbience")) {
             if (string.IsNullOrWhiteSpace(Main.versionNumber) || Main.versionNumber.Contains("Terraria Ambience v"))
                 throw new Exception("Unexpected menu version string: " + Main.versionNumber);

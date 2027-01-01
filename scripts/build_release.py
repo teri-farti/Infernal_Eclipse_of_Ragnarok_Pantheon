@@ -1,4 +1,4 @@
-"""Build v1.3.2 packages with tML and stage only the release allowlist."""
+"""Build v1.7.0 packages with tML and stage only the release allowlist."""
 import hashlib
 from html import escape
 import json
@@ -16,8 +16,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.0.9"
-VERSION = "1.3.2"
+PACK_VERSION = "1.7.0"
+VERSION = "1.7.0"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 
 
@@ -211,7 +211,8 @@ def stage(work, data, binaries):
             shutil.copytree(ROOT / "docs" / folder, pack / "docs" / folder)
         for filename in ("MODLIST_MANIFEST.json", "CORE_TESTED.json", "GRAPHICS_TESTED.json", "RU_TESTED.json",
                          "V1_1_0_BUGFIX_AUDIT.md", "V1_1_0_GENPASSES.json", "V1_1_0_PERFORMANCE.md",
-                         "WORKFLOW.md", "VISUALS.md", "ORIGINAL_COMPARISON.md", "RELEASE_NOTES_1_0_9.md"):
+                         "WORKFLOW.md", "VISUALS.md", "ORIGINAL_COMPARISON.md",
+                         f"RELEASE_NOTES_{PACK_VERSION.replace('.', '_')}.md"):
             shutil.copyfile(ROOT / "docs" / filename, pack / "docs" / filename)
         archive = release / f"{pack.name}_v{PACK_VERSION}.zip"
         with ZipFile(archive, "w", ZIP_DEFLATED) as out:

@@ -42,7 +42,7 @@ def test(save):
         collection = f'https://steamcommunity.com/sharedfiles/filedetails/?id={collections[edition]}'
         assert f'class="open" href="{collection}"' in links
         assert ("Подписаться на всё" if edition.endswith("_RU") else "Subscribe to all") in links
-        for doc in ("README.md", "docs/RELEASE_NOTES_1_0_9.md"):
+        for doc in ("README.md", f"docs/RELEASE_NOTES_{PACK_VERSION.replace('.', '_')}.md"):
             archive = f"{pack.name}_v{PACK_VERSION}.zip"
             assert any(archive in row and collection in row
                        for row in (pack / doc).read_text(encoding="utf-8").splitlines())

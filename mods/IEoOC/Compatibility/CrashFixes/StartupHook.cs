@@ -129,7 +129,7 @@ internal static partial class StartupHook
         bool Has(string mod, string version, string? pin = null) => contexts.Any(c => c.Name == mod &&
             c.GetType().GetField("modFile")?.GetValue(c) is TmodFile file && file.Version.ToString() == version &&
             (pin == null || Convert.ToHexString(file.Hash) == pin));
-        if (!Has("IEoOC", "1.3.2") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
+        if (!Has("IEoOC", "1.7.0") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
         using var resolver = new DefaultAssemblyResolver();
         resolver.ResolveFailure += (_, dependency) => {
             // Cecil needs the underlying width of enum constants in dependency DLLs.
@@ -152,7 +152,7 @@ internal static partial class StartupHook
             t.Name = newName[(split + 1)..];
         }
         bool supportedSouls = Has("FargowiltasSouls", "2.0.0.15") || Has("FargowiltasSouls", "2.0.0.16") ||
-            Has("FargowiltasSouls", "2.0.0.17");
+            Has("FargowiltasSouls", "2.0.0.17") || Has("FargowiltasSouls", "2.0.0.19");
         switch (name) {
             case "WeaponOutLite":
                 if (Terraria.Main.dedServ || !Has(name, "2.0.2")) return code;
@@ -162,7 +162,7 @@ internal static partial class StartupHook
                     return code;
                 }
                 break;
-            case "homejourfarg" when supportedSouls && (Has("Fargowiltas", "3.4.0.6") || Has("Fargowiltas", "3.4.0.7")):
+            case "homejourfarg" when supportedSouls && (Has("Fargowiltas", "3.4.0.6") || Has("Fargowiltas", "3.4.0.7") || Has("Fargowiltas", "3.4.0.10")):
                 Redirect("Fargowiltas", "Items.Tiles.CrucibleCosmosSheet", "Content.Items.Tiles.CrucibleCosmosSheet");
                 foreach (var t in module.Types.Where(t => t.Namespace == "homejourfarg.Content.Items" &&
                          t.BaseType?.Name is "BaseForce" or "BaseEnchant")) {
@@ -190,7 +190,7 @@ internal static partial class StartupHook
                     Has("WHummusMultiModBalancing", "1.6.10", "85A3AB89A7BA66FDDCF7A6FA934BC3365B14C9A0"))
                     DeduplicateSheaths(module);
                 break;
-            case "RagnarokOfRedemptionAPI" when Has("Redemption", "0.8.0.5090"):
+            case "RagnarokOfRedemptionAPI" when Has("Redemption", "0.8.0.5090") || Has("Redemption", "0.8.0.5100"):
                 AdaptElements(module);
                 Redirect("Redemption", "Items.Usable.Summons.NebSummon", "Items.Usable.Summons.CosmicLocket");
                 Redirect("Redemption", "Items.Weapons.HM.Melee.BlindJustice", "Items.Weapons.PostML.Melee.BlindJustice");

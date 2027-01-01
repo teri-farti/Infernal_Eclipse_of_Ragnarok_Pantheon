@@ -1,5 +1,12 @@
 DisplayName: Infernal Eclipse of Ragnarok Pantheon
 Menu: Infernal Eclipse of Ragnarok Pantheon
+
+PantheonMode: {
+	Name: Адское затмение пантеона
+	Summary: "Боссы Terraria и Fargo — Мазохист. Остальные боссы — Рагнарёк."
+	Details: "Включает Вечность и Инфернум. Переключение доступно вне боя."
+}
+
 Checklist: Список трофеев Пантеона
 ClassStats: "{0} • {1} • урон ×{2:F2}"
 HasTrophy: Трофей получен

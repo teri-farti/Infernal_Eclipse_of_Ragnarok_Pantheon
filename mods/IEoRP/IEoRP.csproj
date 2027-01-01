@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../IEoOC/IEoOC.csproj" Private="false" />
+    <ProjectReference Include="../../scripts/CalamityContract/CalamityContract.csproj"
+                      AdditionalProperties="BuildMod=false" Private="false"
+                      Condition="!Exists('$(MSBuildThisFileDirectory)../../artifacts/workshop88/assemblies/CalamityMod.dll')" />
+    <Reference Include="CalamityMod" Private="false" Condition="Exists('$(MSBuildThisFileDirectory)../../artifacts/workshop88/assemblies/CalamityMod.dll')">
+      <HintPath>../../artifacts/workshop88/assemblies/CalamityMod.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

@@ -51,12 +51,14 @@ internal static class ExtraAIFormats
         Patch("HypnosMod", "1.0.6", "HypnosNPCs.AergiaNeuron", Floats(6));
         Patch("InfernumMode", "2.0.1.35", "Content.BehaviorOverrides.BossAIs.EmpressOfLight.EmpressSword", Floats());
         Patch("InfernumMode", "2.0.1.35", "Content.BehaviorOverrides.BossAIs.EmpressOfLight.LightOverloadBeam", Floats());
-        Patch("Redemption", "0.8.0.5090", "NPCs.Templar.AnglonTemplar_DHN", Floats());
-        Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Erhan.Erhan", Floats());
-        Patch("Redemption", "0.8.0.5090", "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
+        string redemption = ModLoader.TryGetMod("Redemption", out var red) && red.Version == new Version(0, 8, 0, 5100)
+            ? "0.8.0.5100" : "0.8.0.5090";
+        Patch("Redemption", redemption, "NPCs.Templar.AnglonTemplar_DHN", Floats());
+        Patch("Redemption", redemption, "NPCs.Bosses.Erhan.Erhan", Floats());
+        Patch("Redemption", redemption, "NPCs.Bosses.Cleaver.OmegaCleaver", Floats(1, "ReadDouble"));
         Patch("SOTS", "0.25.1.10", "Projectiles.Chaos.ChaosArrowBloom", Floats());
         const string souls = "FargowiltasSouls";
-        string build = ModLoader.TryGetMod(souls, out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 16 or 17 }
+        string build = ModLoader.TryGetMod(souls, out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 16 or 17 or 19 }
             ? fargo.Version.ToString() : "2.0.0.15";
         Patch(souls, build, "Content.Projectiles.Weapons.Minions.HallowSword", Floats(1, "Read"));
         Patch(souls, build, "Content.Projectiles.Weapons.BossWeapons.Retirang", Integer("Read"));

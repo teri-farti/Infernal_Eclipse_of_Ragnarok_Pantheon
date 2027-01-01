@@ -191,7 +191,7 @@ Effect	Effects/Metaballs/	MetaballEdgeShader	AdditiveMetaballEdgeShader
 Effect	Effects/SlashEffects/	NanoblackSlash	GaussianBloom
 Effect	Effects/UI/	SunkenSeaMenuLogoWater
 Texture2D		icon_small
-@CalamityRuTranslate/0C8FAB0D43BBF898C40B67FAAA97E3CA888E4CA2
+@CalamityRuTranslate/42B4C422F41EEC580127B8088D93622D7DE37628
 DynamicSpriteFont	Assets/Fonts/	Item_Stack	Mouse_Text	Death_Text	Combat_Text	Combat_Crit	FairyMuffinRoundPop
 @CatalystMod/5CD3D02346D37C73B26E62D8B2566A2C3738152F
 Effect	Assets/Effects/	RadialBlurThing
@@ -246,7 +246,7 @@ Texture2D	Items/Thorium/AltEssences/	BardEssence	HealerEssence
 Texture2D	Items/Thorium/AltForces/	AlfheimForce	AsgardForce	HelheimForce	JotunheimForce	MidgardForce	MuspelheimForce	NiflheimForce	SvartalfheimForce
 Texture2D	Items/Thorium/AltForces/	VanaheimForce
 Texture2D	Items/Thorium/AltSouls/	BardSoul	GuardianAngelsSoulSpritesheet16	GuardianAngelsSoulGlowSpritesheet16
-@Fargowiltas/E7659978864222D6CAE6692617AAE22894D42E2F
+@Fargowiltas/204F18B31447A66738ED3C5C5632A4607DBA27F2
 Texture2D	Content/NPCs/MutantNPC/Vanity/	StomachMouthVest_Front
 Texture2D	Assets/Textures/UI/	SoulTogglerToggle_MouseOver	SoulTogglerToggle	PresetOff	PresetOn	PresetMinimal	PresetCustom	DisplayAllButton
 Texture2D	Content/Items/Explosives/	CityBusterBomb_Glow	CityBusterBomb_Highlight	GalacticReformerBomb_Glow	GalacticReformerBomb_Highlight	UniversalCollapseBomb_Glow	UniversalCollapseBomb_Highlight
@@ -264,7 +264,7 @@ Effect	Assets/AutoloadedEffects/Shaders/GlobalOverlays/	BrimstoneArenaShader	Cal
 Effect	Assets/AutoloadedEffects/Shaders/Objects/	GaussNukeExplosionShader	HadesElectricBoomShader	HadesExoEnergyOrbShader	HologramProjectorAreaShader	HyperfuturisticPortalShader	LargeTeslaSphereShader	TeslaExplosionShader
 Effect	Assets/AutoloadedEffects/Filters/	BrimstoneArenaShader	HeatDistortionFilter	ImpactFrameShader	OldDukeRainShader
 Texture2D	Assets/Atlases/	MainAtlas
-@FargowiltasSouls/D8C5A6EA47A3DEC08881D3CB32239D0368E18BAC
+@FargowiltasSouls/C2DC59F9EF9B62A4563A489B53A78B49DA205A48
 Effect	Assets/Effects/Shaders/	MoltenEnchantShader	HiveFieldShader	MutantCellGoopShader	MaskEdge	Masking	Pixelate
 Texture2D	Assets/Textures/UI/	TitleLinkButtons
 Effect	Assets/Effects/Armor/	LifeChampionShader	WillChampionShader	GaiaShader
@@ -437,7 +437,7 @@ Texture2D	Content/Items/Omega/	GirusDecrypterBackground	EncryptedOmegaSchematicS
 @RecipeBrowser/EF3CAC102D0674FDE1FF81AE8FE2EBA5D87B9AA5
 Texture2D	UIElements/	historyBack	historyForward	closeButton	TickOnOff	ShowOtherPlayersRecipesToggle
 Texture2D	Images/	filterMod	filterModColorable	filterMod_ru-RU	filterModColorable_ru-RU
-@Redemption/B1A46DF0EF2DEE190C23A50E932FA2F7763A0BC4
+@Redemption/080391AE2EEB9B3DC345DF232EFFFFB5BB85B528
 Texture2D	UI/	AlignmentButton	AlignmentButton_MouseOver	AngelTravelUI	AngelTravelUI_Dest1	AngelTravelUI_Dest2_Off	AngelTravelUI_Dest3_Off	AngelTravelUI_Dest4_Off	AngelTravelUI_Dest5_Off
 Texture2D	UI/	AngelTravelUI_Dest6_Off	AngelTravelUI_Dest7_Off	AngelTravelUI_Dest8_Off	AngelTravelUI_Hover	YesNoButton_Hover	YesButton	NoButton
 Texture2D	Textures/Abilities/	Spiritwalker	Spiritwalker_Hover	Truesight	Truesight_Hover	Stardash	Stardash_Hover

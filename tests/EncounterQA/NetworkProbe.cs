@@ -221,6 +221,44 @@ public sealed class NetworkProbe : ModSystem
         }
     }
 
+    private void CheckPantheonMode(bool activate)
+    {
+        if (!ModLoader.HasMod("InfernalEclipseAPI")) return;
+        var cal = ModLoader.GetMod("CalamityMod").Code;
+        var modes = cal.GetType("CalamityMod.Systems.DifficultyModeSystem", true)!;
+        var list = ((System.Collections.IEnumerable)modes.GetField("Difficulties")!.GetValue(null)!).Cast<object>();
+        var choice = list.Single(d => d.GetType().Name == "PantheonDifficulty");
+        var switchMode = cal.GetType("CalamityMod.UI.ModeIndicator.ModeIndicatorUI", true)!.GetMethod("SwitchToDifficulty")!;
+        var rp = ModLoader.GetMod("IEoRP");
+        var rules = rp.Code.GetType("IEoRP.Common.Systems.PantheonRules", true)!;
+        var world = rp.GetContent<ModSystem>().Single(s => s.Name == "PantheonWorld");
+        bool Complete() => (bool)rules.GetProperty("Complete", Flags)!.GetValue(null)!;
+        if (activate) {
+            switchMode.Invoke(null, [choice, true]);
+            var tag = new Terraria.ModLoader.IO.TagCompound();
+            world.SaveWorldData(tag);
+            if (!tag.GetBool("PantheonDifficulty") || !Complete()) throw new Exception("Pantheon save failed");
+            switchMode.Invoke(null, [list.Single(d => d.GetType().Name == "MasterDifficulty"), true]);
+            if (Complete() || modes.GetProperty("GetCurrentDifficulty")!.GetValue(null) == choice)
+                throw new Exception("Pantheon exit failed");
+            world.LoadWorldData(tag);
+            world.PostWorldLoad();
+        }
+        if (!Complete() || !Main.masterMode || modes.GetProperty("GetCurrentDifficulty")!.GetValue(null) != choice)
+            throw new Exception("Incomplete Pantheon difficulty on " + role);
+        var useRagnarok = rules.GetMethod("UseRagnarok", Flags)!.CreateDelegate<Func<bool, NPC, bool>>();
+        foreach (var (type, expected) in new[] {
+            ((int)NPCID.EyeofCthulhu, false), ((int)NPCID.EaterofWorldsBody, false),
+            (ModLoader.GetMod("FargowiltasSouls").Find<ModNPC>("MutantBoss").Type, false),
+            (ModLoader.GetMod("CalamityMod").Find<ModNPC>("Crabulon").Type, true),
+            (rp.Find<ModNPC>("PantheonBoss").Type, true) }) {
+            var sample = ContentSamples.NpcsByNetId[type];
+            if (useRagnarok(true, sample) != expected || useRagnarok(false, sample))
+                throw new Exception("Unexpected boss priority for " + type);
+        }
+        Log("Pantheon priority and modes OK " + role);
+    }
+
     private void Server()
     {
         if (Main.worldName != "NetworkQA") return;
@@ -236,6 +274,8 @@ public sealed class NetworkProbe : ModSystem
                 global.SetDefaults(new NPC());
                 Log("WarMachine clone OK");
             }
+            try { CheckPantheonMode(true); }
+            catch (Exception ex) { Log("FAIL Pantheon activation " + ex); return; }
             Log("ready " + engine.Call("WorldAudit"));
             Command("diff");
             string key = ModLoader.HasMod("Redemption") ? "lab" : "dungeon";
@@ -243,6 +283,8 @@ public sealed class NetworkProbe : ModSystem
             Command("repair " + key);
         }
         if (ticks == 420) {
+            try { CheckPantheonMode(false); }
+            catch (Exception ex) { Log("FAIL Pantheon persistence " + ex); return; }
             var cell = Main.tile[hole.X, hole.Y];
             var other = Main.tile[occupied.X, occupied.Y];
             if (!cell.HasTile || cell.TileType != original || !other.HasTile || other.TileType != replacement)
@@ -365,6 +407,35 @@ public sealed class NetworkProbe : ModSystem
         finally { setting.SetValue(config, saved); }
     }
 
+    private int modeStep;
+    private ulong nextSwitch;
+
+    private void ExerciseDifficultyRequest()
+    {
+        if (role != "Alpha" || reconnect || modeStep == 3 || !ModLoader.HasMod("InfernalEclipseAPI")) return;
+        if (modeStep == 0 && !File.Exists(Path.Combine(folder, "test-switch"))) return;
+        if (Main.GameUpdateCount < nextSwitch) return;
+        var cal = ModLoader.GetMod("CalamityMod").Code;
+        var modes = cal.GetType("CalamityMod.Systems.DifficultyModeSystem", true)!;
+        var current = modes.GetProperty("GetCurrentDifficulty")!.GetValue(null)!.GetType().Name;
+        if (modeStep == 1 && current != "MasterDifficulty") return;
+        if (modeStep == 2) {
+            if (current != "PantheonDifficulty") return;
+            CheckPantheonMode(false);
+            Log("Pantheon client switch confirmed");
+            modeStep++;
+            return;
+        }
+        string target = modeStep == 0 ? "MasterDifficulty" : "PantheonDifficulty";
+        var list = ((System.Collections.IEnumerable)modes.GetField("Difficulties")!.GetValue(null)!).Cast<object>();
+        var choice = list.Single(d => d.GetType().Name == target);
+        cal.GetType("CalamityMod.UI.ModeIndicator.ModeIndicatorUI", true)!
+            .GetMethod("SwitchToDifficulty")!.Invoke(null, [choice, true]);
+        Log($"requested {target} from {current}");
+        modeStep++;
+        nextSwitch = Main.GameUpdateCount + 75;
+    }
+
     public override void PostUpdateEverything()
     {
         if (!enabled || Main.netMode != NetmodeID.MultiplayerClient || Main.gameMenu ||
@@ -375,10 +446,14 @@ public sealed class NetworkProbe : ModSystem
         if (repairDir.Length > 0) ObserveRepair();
         if (!joined) {
             joined = true;
+            try { CheckPantheonMode(false); }
+            catch (Exception ex) { Log("FAIL Pantheon sync " + ex); return; }
             CheckRedemptionNotice();
             Log("joined " + role + " mods=" + ModLoader.Mods.Length);
             for (int i = 0; i < 10; i++) Command("diff");
         }
+        try { ExerciseDifficultyRequest(); }
+        catch (Exception ex) { modeStep = 3; Log("FAIL Pantheon client switch " + ex); }
         if (!diff && engine.Code.GetType("IEoOC.Commands.DiffCommand")!.GetField("Last", Flags)!
             .GetValue(null) is string { Length: > 0 } report) {
             diff = true;

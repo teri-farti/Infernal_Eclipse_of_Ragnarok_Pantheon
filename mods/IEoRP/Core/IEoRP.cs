@@ -28,7 +28,12 @@ public sealed class IEoRP : Mod
     {
         if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers ||
             !Main.player[whoAmI].active || Netplay.Clients[whoAmI].State < 10) return;
+        if (reader.BaseStream.Position >= reader.BaseStream.Length) return;
         byte tier = reader.ReadByte();
+        if (tier == PantheonRequest.Packet) {
+            PantheonRequest.Receive?.Invoke(reader, whoAmI);
+            return;
+        }
         if (tier != 0) return;
         PantheonProgressionSystem.Request(Main.player[whoAmI], tier);
     }

@@ -79,7 +79,7 @@ public sealed class SoulPerformance : ModSystem
         }
 
         if (!Main.dedServ && ModLoader.TryGetMod("FargowiltasSouls", out var souls) &&
-            souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+            souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             SafeDetourManager.Add("Perf/SoulSkillIcons", () => SkillIcons(souls));
 
         if (!Main.dedServ && ModLoader.TryGetMod("InfernumMode", out var infernum) &&

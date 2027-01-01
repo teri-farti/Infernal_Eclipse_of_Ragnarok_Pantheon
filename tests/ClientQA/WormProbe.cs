@@ -87,6 +87,20 @@ public sealed partial class WorldProbe
     private void WormTick()
     {
         var player = Main.LocalPlayer;
+        if (Environment.GetEnvironmentVariable("IEO_COMBINED_TEST") == "1" && ticks is 1 or 1350) {
+            var cal = ModLoader.GetMod("CalamityMod").Code;
+            var system = cal.GetType("CalamityMod.Systems.DifficultyModeSystem", true)!;
+            var list = (IList)system.GetField("Difficulties")!.GetValue(null)!;
+            var mode = list.Cast<object>().Single(d => d.GetType().Name == "PantheonDifficulty");
+            var target = ticks == 1 ? mode : list[0];
+            cal.GetType("CalamityMod.UI.ModeIndicator.ModeIndicatorUI", true)!
+                .GetMethod("SwitchToDifficulty")!.Invoke(null, [target, true]);
+            var rules = ModLoader.GetMod("IEoRP").Code.GetType("IEoRP.Common.Systems.PantheonRules", true)!;
+            if (system.GetProperty("GetCurrentDifficulty")!.GetValue(null) != mode ||
+                !(bool)rules.GetProperty("Complete", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!)
+                throw new InvalidOperationException("Combined mode inactive at tick " + ticks);
+            Log(ticks == 1 ? "Pantheon active" : "Pantheon combat lock OK");
+        }
         if (ticks == 1) {
             bookVerified = CheckFinalEntry();
             CheckSegmentBuffs();

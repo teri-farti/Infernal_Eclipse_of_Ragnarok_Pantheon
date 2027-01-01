@@ -1,5 +1,12 @@
 DisplayName: Infernal Eclipse of Ragnarok Pantheon
 Menu: Infernal Eclipse of Ragnarok Pantheon
+
+PantheonMode: {
+	Name: Infernal Eclipse of the Pantheon
+	Summary: Masochist for Terraria and Fargo bosses. Ragnarok for other bosses.
+	Details: Includes Eternity and Infernum. Switch outside of combat.
+}
+
 Checklist: Pantheon Checklist
 ClassStats: "{0} • {1} • damage ×{2:F2}"
 HasTrophy: Trophy collected

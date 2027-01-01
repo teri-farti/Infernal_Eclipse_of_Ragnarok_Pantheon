@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.7.0 · Infernal Eclipse of the Pantheon
+
+- Select **Infernal Eclipse of the Pantheon** below the Fargo options when creating a world, or click the eclipse at the bottom of the Calamity difficulty menu outside combat. Terraria and Fargo bosses use Masochist with Eternity. Other bosses use Ragnarok with Infernum where supported. Bosses without a custom attack pattern keep their own AI.
+- The world saves your choice. Update the server and every client to 1.7.0 together. Launch with Play.cmd or Play.sh so the compatibility fixes load before the mods.
+- Updated all four local mods to 1.7.0. Refreshed Workshop dependencies for Fargowiltas 3.4.0.10, FargowiltasSouls 2.0.0.19, Redemption 0.8.0.5100 and CalamityRuTranslate 3.2.1.169 (RU).
+
 ## Pack 1.0.9 · Main menu
 
 - The current profile now appears beside the Terraria version. The menu hides the Terraria Ambience label, news ticker and version switch button. The mod and its sound effects remain enabled.

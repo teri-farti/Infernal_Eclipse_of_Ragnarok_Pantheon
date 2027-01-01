@@ -274,6 +274,8 @@ def main():
         start(alpha, "Alpha")
         if args.join_only:
             wait(alpha, "diff ", 900)
+            (alpha / "test-switch").touch()
+            wait(alpha, "Pantheon client switch confirmed", 45)
             log = (alpha / "mp.txt").read_text(encoding="utf-8")
             if ("joined Alpha mods=90" not in log.splitlines() or
                     "Redemption MP notice absent, chat present, saved opt-out=True" not in log.splitlines() or
@@ -295,6 +297,9 @@ def main():
         if args.parallel_clients:
             wait(alpha, "joined Alpha", 900)
         wait(beta, "joined Beta", 1500)
+        if args.full:
+            (alpha / "test-switch").touch()
+            wait(alpha, "Pantheon client switch confirmed", 45)
         (server / "clients-ready").touch()
         if args.mini:
             wait(server, "both saw repair", 180)

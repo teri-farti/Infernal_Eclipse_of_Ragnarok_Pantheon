@@ -61,7 +61,7 @@ internal static class WorkshopSetup
 
         if (!Main.dedServ && ModLoader.TryGetMod("ColoredFargoRelics", out var relics) &&
             relics.Version == new Version(0, 22) && ModLoader.TryGetMod("FargowiltasSouls", out var relicOwner) &&
-            relicOwner.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+            relicOwner.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             SafeDetourManager.Add("Client/FargoRelicAssets", () => {
                 var method = relics.Code.GetType("ColoredFargoRelics.CERSystem", true)!.GetMethod("PostSetupContent", Type.EmptyTypes)!;
                 return new ILHook(method, il => {
@@ -82,7 +82,7 @@ internal static class WorkshopSetup
             });
 
         if (ModLoader.TryGetMod("HomewardRagnarok", out var homeward) && homeward.Version == new Version(0, 9, 7) &&
-            ModLoader.TryGetMod("FargowiltasSouls", out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+            ModLoader.TryGetMod("FargowiltasSouls", out var fargo) && fargo.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             SafeDetourManager.Add("Homeward/MutantSummon", () => {
                 var method = homeward.Code.GetType("HomewardRagnarok.CompatRecipes", true)!.GetMethod("AddRecipes", Type.EmptyTypes)!;
                 return new ILHook(method, il => {
@@ -94,7 +94,7 @@ internal static class WorkshopSetup
                 }).Dispose;
             });
 
-        if (ModLoader.TryGetMod("CalamityRuTranslate", out var ru) && ru.Version is { Major: 3, Minor: 2, Build: 1, Revision: 165 or 166 })
+        if (ModLoader.TryGetMod("CalamityRuTranslate", out var ru) && ru.Version is { Major: 3, Minor: 2, Build: 1, Revision: 165 or 166 or 169 })
             SafeDetourManager.Add("Ru/ArmorPreview", () => {
                 var type = ru.Code.GetType("CalamityRuTranslate.Core.ArmorSetBonusPreview.ArmorSetBonusPreviewSystem", true)!;
                 var method = type.GetMethod("AddSetBonusForItem", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -155,7 +155,7 @@ internal static class WorkshopSetup
                     c.Emit(OpCodes.Starg, il.Method.Parameters[2]);
                 }).Dispose;
             });
-        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var arena) && arena.Version == new Version(0, 8, 0, 5090))
+        if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var arena) && arena.Version is { Major: 0, Minor: 8, Build: 0, Revision: 5090 or 5100 })
             SafeDetourManager.Add("Server/RedemptionArena", () => {
                 var method = arena.Code.GetType("Redemption.Globals.ArenaSystem", true)!.GetMethod("SendSyncArena",
                     BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
@@ -171,7 +171,7 @@ internal static class WorkshopSetup
                 }).Dispose;
             });
         if (Main.dedServ && ModLoader.TryGetMod("Redemption", out var red) &&
-            red.Version == new Version(0, 8, 0, 5090)) {
+            red.Version is { Major: 0, Minor: 8, Build: 0, Revision: 5090 or 5100 }) {
             SafeDetourManager.Add("Server/RedemptionDialogue", () => {
                 var type = red.Code.GetType("Redemption.UI.ChatUI.ChatUISystem", true)!;
                 return new ILHook(type.GetMethod("PreUpdateEntities", Type.EmptyTypes)!, il => {
@@ -230,7 +230,7 @@ internal static class WorkshopSetup
         }
 
         if (ModLoader.TryGetMod("InfernalEclipseAPI", out var api) && api.Version == new Version(0, 10, 8, 2) &&
-            ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 })
+            ModLoader.TryGetMod("FargowiltasSouls", out var souls) && souls.Version is { Major: 2, Minor: 0, Build: 0, Revision: 15 or 16 or 17 or 19 })
             SafeDetourManager.Add("Infernum/LifelightCard", () => {
                 var method = api.Code.GetType("InfernalEclipseAPI.Core.Systems.ModIntegrationsSystem", true)!
                     .GetMethod("AddInfernumCards", BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!;
