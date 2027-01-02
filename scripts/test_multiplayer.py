@@ -156,17 +156,27 @@ def check_clients(alpha, beta, mini, full):
 
     # Only accept a snapshot after the reconnect, never one received on first entry.
     log = (alpha / "mp.txt").read_text(encoding="utf-8").rsplit("joined Alpha", 1)[-1]
-    result = re.search(r"snapshot \((\d+), \{X:(-?\d+) Y:(-?\d+) Width:(\d+) Height:(\d+)\}, "
-                       r"(\d+), False\) ai=(\d+),(\d+),(-?\d+),(-?\d+) bolts=(\d+) unique=(\d+)", log)
-    if not result:
+    check_reconnect(log)
+    print("PASS reconnect")
+
+
+def check_reconnect(log):
+    # GetPhase is sampled on the first live combat tick after joining. GetSnapshot
+    # retains the server's join packet, even when the next volley is seconds later.
+    state = r"\((\d+), \{X:(-?\d+) Y:(-?\d+) Width:(\d+) Height:(\d+)\}, (\d+), False\)"
+    first = re.search(r"^combat " + state + r"$", log, re.M)
+    result = re.search(r"^snapshot " + state +
+                       r" ai=(\d+),(\d+),(-?\d+),(-?\d+) bolts=(\d+) unique=(\d+)$", log, re.M)
+    if not first or not result or first.start() >= result.start():
         raise RuntimeError("Missing or invalid reconnect state")
+    *initial, joined_at = map(int, first.groups())
     phase, x, y, w, h, timer, live_phase, clock, cx, cy, bolts, unique = map(int, result.groups())
-    if (phase != live_phase or abs(clock - timer) > 60 or (w, h) != (2200, 1320) or
+    if (initial != [phase, x, y, w, h] or abs(joined_at - timer) > 60 or (w, h) != (2200, 1320) or
+            phase != live_phase or clock < joined_at - 60 or
             (cx, cy) != (x + w // 2, y + h // 2)):
         raise RuntimeError("Snapshot and live boss state differ")
     if bolts <= 0 or bolts != unique:
         raise RuntimeError("Missing or duplicated bolts")
-    print("PASS reconnect")
 
 
 def main():
