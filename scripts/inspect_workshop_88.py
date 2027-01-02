@@ -237,9 +237,10 @@ def analyze(out):
                     version_id = constants.get(release, release.strip('"'))
                     receiver = f"{owner}.{target}::ReceiveExtraAI"
                     installed = packages.get(owner, {}).get("version")
-                    # The two adapters select the pinned wire format at runtime.
+                    # The adapters select the pinned wire format at runtime.
                     supported = {
                         ("FargowiltasSouls", "build"): {"2.0.0.15", "2.0.0.16", "2.0.0.17", "2.0.0.19"},
+                        ("CalamityEntropy", "entropyVersion"): {"4.3", "5.0"},
                         ("Redemption", "redemption"): {"0.8.0.5090", "0.8.0.5100"},
                     }.get((owner, release), {version_id})
                     if target.endswith(".PrimeLimb") and owner == "FargowiltasSouls" and installed in {
@@ -416,6 +417,12 @@ def main():
                         errors.append(f"{name}: missing {dep}")
                 elif minimum:
                     actual = version(packages[dep]["version"])
+                    # The launcher handles precisely this weak reference in StartupHook.MatchEntropyReference.
+                    if (field == "weakReferences" and name == "FargosSoulsModDLCRecreated" and
+                            ref == "CalamityEntropy@4.0" and actual == (5, 0) and
+                            package.get("sha256") == "87efc5005ea782ebc069e6cde9889c795f62a38b99dee4041171b23dfe939995" and
+                            packages[dep].get("sha256") == "ba4d17e68c154dbe00065f1769f49b513fc059425950461830aa53f43f043a80"):
+                        continue
                     if actual < version(minimum) or actual[0] != version(minimum)[0]:
                         errors.append(f"{name}: incompatible {ref} ({actual})")
     write(out / "inventory.json", packages)

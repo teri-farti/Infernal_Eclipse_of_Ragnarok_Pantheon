@@ -1,5 +1,11 @@
 # Changelog
 
+## Pack 1.7.1 · World difficulties
+
+- Choose Infernum (Expert), Ragnarok (Master), or Infernal Eclipse of the Pantheon at world creation. Each has a different bunny and sky. Pantheon highlights Master, Masochist and Ragnarok together. Eternity and Infernum are included. Terraria and Fargo bosses use Masochist, while Ragnarok takes priority for other bosses where supported.
+- World cards identify the selected mode. Pantheon worlds show all five mode icons. In the Calamity difficulty menu, the eclipse turns gray when inactive. Activating it outside combat plays a new sound.
+- Launch with Play.cmd or Play.sh and update both the server and clients to 1.7.1. The launcher handles the compatibility fix for Calamity Entropy 5.0 and Fargo's Souls DLC Recreated 0.50.1. This release also uses FargowiltasCrossmod 1.3.0.3.
+
 ## Pack 1.7.0 · Infernal Eclipse of the Pantheon
 
 - Select **Infernal Eclipse of the Pantheon** below the Fargo options when creating a world, or click the eclipse at the bottom of the Calamity difficulty menu outside combat. Terraria and Fargo bosses use Masochist with Eternity. Other bosses use Ragnarok with Infernum where supported. Bosses without a custom attack pattern keep their own AI.

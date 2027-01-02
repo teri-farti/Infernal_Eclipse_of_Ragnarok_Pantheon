@@ -34,7 +34,7 @@ def inventory():
         raise ValueError("Invalid tModLoader version")
 
     # The order in build.txt is intentional, including case-sensitive internal names.
-    expected = ", ".join([*sections["Content"], *sections["CrossMods"], "RecipeBrowser"])
+    expected = ", ".join(["Daybreak", *sections["Content"], *sections["CrossMods"], "RecipeBrowser"])
     build = (ROOT / "mods/IEoRP/build.txt").read_text(encoding="utf-8").splitlines()
     for field in ("weakReferences", "sortAfter"):
         if f"{field} = {expected}" not in build:

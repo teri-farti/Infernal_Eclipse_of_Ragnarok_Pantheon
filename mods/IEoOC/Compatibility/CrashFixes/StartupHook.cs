@@ -18,11 +18,14 @@ using ReLogic.Content;
 // is only enabled for the tML process launched with the IEoOC profile.
 internal static partial class StartupHook
 {
-    private static ILHook? hook, icons;
+    private static ILHook? hook, icons, entropyReference;
 
     public static void Initialize()
     {
         if (Assembly.GetEntryAssembly()?.GetName().Name != "tModLoader") return;
+        var organizer = typeof(AssemblyManager).Assembly.GetType("Terraria.ModLoader.Core.ModOrganizer", true)!;
+        entropyReference = new ILHook(organizer.GetMethod("EnsureTargetVersionsMet", BindingFlags.Static | BindingFlags.NonPublic)!,
+            MatchEntropyReference);
         var load = typeof(AssemblyManager).GetNestedType("ModLoadContext", BindingFlags.NonPublic)?
             .GetMethod("LoadAssemblies", Type.EmptyTypes) ?? throw new MissingMethodException("ModLoadContext.LoadAssemblies");
         hook = new ILHook(load, il => {
@@ -35,6 +38,36 @@ internal static partial class StartupHook
                 sites++;
             }
             if (sites != 2) throw new InvalidProgramException("Unknown tML assembly loader");
+        });
+    }
+
+    // DLC Recreated's optional Entropy adapter still declares 4.0. All 13 referenced
+    // types and 8 member signatures were verified against this specific 5.0 build.
+    // Remap the target of that pair for this comparison only. Keep the original
+    // dependencies, version minima, file validation, and all other pairs intact.
+    private static void MatchEntropyReference(ILContext il)
+    {
+        var c = new ILCursor(il);
+        int owner = -1, mods = -1, dependency = -1;
+        if (!c.TryGotoNext(MoveType.After, i => i.MatchStloc(out mods)) ||
+            !c.TryGotoNext(MoveType.After, i => i.MatchLdloc(out owner), i => i.Operand is FieldReference { Name: "properties" }) ||
+            !c.TryGotoNext(MoveType.After, i => i.MatchLdloca(out dependency), i => i.Operand is MethodReference { Name: "TryGetValue" }) ||
+            !c.TryGotoNext(MoveType.Before, i => i.Operand is FieldReference { Name: "target" }, i => i.MatchCallvirt<Version>("get_Major") || i.MatchCall<Version>("get_Major")))
+            return;
+        c.Index++;
+        c.EmitLdloc(owner);
+        c.EmitLdloc(dependency);
+        c.EmitLdloc(mods);
+        c.EmitDelegate<Func<Version, object, object, System.Collections.IDictionary, Version>>((target, from, to, list) => {
+            if (target.Major != 4 || target.Minor != 0) return target;
+            static TmodFile? FileOf(object? local) => local?.GetType().GetField("modFile")?.GetValue(local) as TmodFile;
+            if (FileOf(from) is { Name: "FargosSoulsModDLCRecreated" } dlc &&
+                FileOf(to) is { Name: "CalamityEntropy" } entropy &&
+                FileOf(list["IEoOC"])?.Version.ToString() == "1.7.1" &&
+                Convert.ToHexString(dlc.Hash) == "7CC528FBF56BCCC7AC9B99D06A2CD3AD0F77780D" &&
+                Convert.ToHexString(entropy.Hash) == "2390F7658F70610EBE46F9E287FF0393BE17EDEA")
+                return entropy.Version;
+            return target;
         });
     }
 
@@ -129,7 +162,7 @@ internal static partial class StartupHook
         bool Has(string mod, string version, string? pin = null) => contexts.Any(c => c.Name == mod &&
             c.GetType().GetField("modFile")?.GetValue(c) is TmodFile file && file.Version.ToString() == version &&
             (pin == null || Convert.ToHexString(file.Hash) == pin));
-        if (!Has("IEoOC", "1.7.0") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
+        if (!Has("IEoOC", "1.7.1") || Convert.ToHexString(SHA256.HashData(code)) != expected) return code;
         using var resolver = new DefaultAssemblyResolver();
         resolver.ResolveFailure += (_, dependency) => {
             // Cecil needs the underlying width of enum constants in dependency DLLs.

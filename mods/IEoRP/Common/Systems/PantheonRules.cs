@@ -43,6 +43,15 @@ internal static class PantheonRules
 
     internal static void ReleaseVanilla() => calVanilla.Value = true;
 
+    // Called only during generation, without invoking the in-game network setters.
+    internal static void SelectStandalone(bool master)
+    {
+        eternity.Value = maso.Value = revenge.Value = death.Value = false;
+        calVanilla.Value = true;
+        lastInfernum.Value = Infernum = true;
+        ragnarok.Value = master;
+    }
+
     internal static void Apply(bool enabled)
     {
         eternity.Value = maso.Value = revenge.Value = death.Value = enabled;

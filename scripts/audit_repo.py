@@ -57,7 +57,8 @@ def check_assets(files):
         for value in re.findall(r'(?<!\.StartsWith\()"((?:\w+/)?Assets/[^"]+)"', source, re.I):
             # A guarded lookup into an installed Workshop mod (e.g. a relic
             # texture) is resolved against that mod's repository at runtime.
-            if value.partition("/")[0] in workshop and f'ModContent.HasAsset($"{value}")' in source:
+            if value.partition("/")[0] in workshop and any(
+                    f'ModContent.HasAsset({prefix}"{value}")' in source for prefix in ("", "$")):
                 continue
             prefix = "mods/" + (mod + "/" if value.lower().startswith("assets/") else "") + value
             if value.endswith("/"):
@@ -144,7 +145,7 @@ def main():
     for name in ("IEoOC", "IEoRP", "IEoL", "IEoRu"):
         build = (ROOT / f"mods/{name}/build.txt").read_text(encoding="utf-8").splitlines()
         side = "Both" if name in ("IEoOC", "IEoRP") else "Client"
-        for field in ("version = 1.7.0", "includeSource = false", f"side = {side}"):
+        for field in ("version = 1.7.1", "includeSource = false", f"side = {side}"):
             require(field in build, f"{name}: expected {field}")
     check_inventory(files, args.archive)
     check_assets(files)

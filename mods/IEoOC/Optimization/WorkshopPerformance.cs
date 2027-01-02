@@ -24,7 +24,8 @@ public sealed class WorkshopPerformance : ModSystem
                 foreach (string module in new[] { "UseInventoryModule", "UseInventoryNoFavoritesModule" })
                     SafeDetourManager.Add("Perf/" + module, () => StorageInventory(storage, module));
         }
-        if (ModLoader.TryGetMod("CalamityEntropy", out var entropy) && entropy.Version == new Version(4, 3))
+        if (ModLoader.TryGetMod("CalamityEntropy", out var entropy) &&
+            (entropy.Version == new Version(4, 3) || entropy.Version == new Version(5, 0)))
             SafeDetourManager.Add("Perf/EmptyDotList", () => EmptyDotList(entropy));
         if (Main.dedServ) return;
         if (ModLoader.TryGetMod("EbonianMod", out var ebonian) && ebonian.Version == new Version(2, 0, 3))
@@ -65,7 +66,7 @@ public sealed class WorkshopPerformance : ModSystem
 
     private static Action EmptyDotList(Mod mod)
     {
-        // Entropy 4.3 builds a new dictionary before walking the NPC buff slots.
+        // Entropy 4.3 and 5.0 build a dictionary before walking the NPC buff slots.
         // Skip just that loop when its buffTime > 0 branch is never reachable.
         var type = mod.Code.GetType("CalamityEntropy.Common.EDamageOverTimeNPC", true)!;
         return new ILHook(type.GetMethod("UpdateLifeRegen", Methods)!, il => {

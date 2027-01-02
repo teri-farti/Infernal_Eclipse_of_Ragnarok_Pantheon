@@ -1,4 +1,4 @@
-[h2]Infernal Eclipse of Ragnarok Pantheon · v1.7.0[/h2]
+[h2]Infernal Eclipse of Ragnarok Pantheon · v1.7.1[/h2]
 
 [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Download one profile ZIP[/url] and open Workshop.html. Click Subscribe to all in the mod collection. Both FullLight editions also use [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598]nine Terraria resource packs[/url]. Wait for Steam and run Play.cmd.
 

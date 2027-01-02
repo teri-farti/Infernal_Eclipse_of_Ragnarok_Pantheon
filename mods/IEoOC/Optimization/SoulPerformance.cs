@@ -87,7 +87,7 @@ public sealed class SoulPerformance : ModSystem
             SafeDetourManager.Add("Perf/ShadowLookup", () => ShadowLookup(infernum));
 
         if (!Main.dedServ && ModLoader.TryGetMod("CalamityEntropy", out var entropy) &&
-            entropy.Version == new Version(4, 3))
+            (entropy.Version == new Version(4, 3) || entropy.Version == new Version(5, 0)))
             SafeDetourManager.Add("Perf/EntropyTrails", () => EntropyTrails(entropy));
 
         if (!Main.dedServ && ModLoader.TryGetMod("EbonianMod", out var ebonian) &&
@@ -193,7 +193,7 @@ public sealed class SoulPerformance : ModSystem
 
     private static Action EntropyTrails(Mod mod)
     {
-        // Entropy 4.3 shifts three lists on every extra update. Its own projectiles
+        // Entropy 4.3 and 5.0 shift three lists on every extra update. Its own projectiles
         // can read them directly. For foreign shots the only readers are the
         // Lightning, vdtype and zypArrow render paths. Never skip the AI itself.
         var type = mod.Code.GetType("CalamityEntropy.Common.EGlobalProjectile", true)!;

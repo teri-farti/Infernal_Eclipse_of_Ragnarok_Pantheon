@@ -1,6 +1,6 @@
 # Infernal Eclipse of Ragnarok Pantheon
 
-[![Download 1.7.0](https://img.shields.io/badge/download-1.7.0-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.0)
+[![Download 1.7.1](https://img.shields.io/badge/download-1.7.1-b34525?style=flat)](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.1)
 ![88 Mods](https://img.shields.io/badge/88%20Mods-84%20Workshop%20%2B%204%20Custom-8938aa)
 ![tModLoader 1.4.4](https://img.shields.io/badge/tModLoader%201.4.4-2E8B57?style=flat&logo=steam&logoColor=white)
 ![C# / .NET 8](https://img.shields.io/badge/C%23%20%2F%20.NET%208-512BD4?style=flat&logo=dotnet&logoColor=white)
@@ -12,17 +12,19 @@
 
 **88 Mods (84 Workshop + 4 Custom)** in FullLight with Russian enabled. Bring Calamity, Thorium, Fargo’s Souls, Secrets of the Shadows and Mod of Redemption into one progression. Track seals in the adaptive Codex and face the five-phase Pantheon Keeper after Moon Lord.
 
-**Start here** · [Download 1.7.0](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.0) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.0/InfernalEclipse_FullLight_RU_v1.7.0.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_7_0.md)
+**Start here** · [Download 1.7.1](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.1) · [FullLight RU ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.1/InfernalEclipse_FullLight_RU_v1.7.1.zip) · [Installation](#installation-on-windows-linux-steam-deck-and-macos) · [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE_NOTES_1_7_1.md)
 
 **Windows** · [Choose a ZIP and its Steam collection](#installation-on-windows-linux-steam-deck-and-macos). Click **Subscribe to all** in Steam, extract the ZIP and run `Play.cmd`. Terraria and tModLoader are required. No separate Python or .NET installation is needed.
 
-## New difficulty · 1.7.0
+## World difficulties · 1.7.1
 
-Select **Infernal Eclipse of the Pantheon** below the Fargo options when creating a world, or click the eclipse at the bottom of the Calamity difficulty menu outside combat. Terraria and Fargo bosses use Masochist with Eternity. Other bosses use Ragnarok with Infernum where supported. Bosses without a custom attack pattern keep their own AI.
+Choose Infernum (Expert), Ragnarok (Master), or **Infernal Eclipse of the Pantheon** at world creation. Each has a different bunny and sky. Pantheon highlights Master, Masochist and Ragnarok together. Eternity and Infernum are included. Terraria and Fargo bosses use Masochist, while Ragnarok takes priority for other bosses where supported.
 
-The world saves your choice. Update the server and every client to 1.7.0 together. Launch with Play.cmd or Play.sh so the compatibility fixes load before the mods.
+World cards identify the selected mode. Pantheon worlds show all five mode icons. In the Calamity difficulty menu, the eclipse turns gray when inactive. Activating it outside combat plays a new sound.
 
-Выберите **«Адское затмение пантеона»** под кнопками Fargo при создании мира или нажмите на значок затмения внизу меню сложности Calamity вне боя. Боссы Terraria и Fargo используют «Мазохист» с «Вечностью». Для остальных приоритет у «Рагнарёка» с «Инфернумом». Если у босса нет особой схемы атак, он сохраняет собственное поведение. Выбор сохраняется в мире. Для совместной игры обновите сервер и всех игроков до версии 1.7.0.
+Launch with Play.cmd or Play.sh and update both the server and clients to 1.7.1. The launcher handles the compatibility fix for Calamity Entropy 5.0 and Fargo's Souls DLC Recreated 0.50.1. This release also uses FargowiltasCrossmod 1.3.0.3.
+
+При создании мира выберите Инфернум (Эксперт), Рагнарёк (Мастер) или «Адское затмение пантеона». У каждого режима свой заяц и небо. Пантеон выделяет Мастер, Мазохист и Рагнарёк. Вечность и Инфернум тоже включены. Боссы Terraria и Fargo используют Мазохист, для остальных приоритет у Рагнарёка. В списке миров видны выбранный режим и все пять значков Пантеона. В меню Calamity выключенный Пантеон отображается серым. При включении вне боя звучит новый эффект. Для сетевой игры обновите сервер и клиенты до версии 1.7.1. Запускайте сборку через Play.cmd или Play.sh.
 
 ## Screenshots
 
@@ -30,7 +32,7 @@ The world saves your choice. Update the server and every client to 1.7.0 togethe
 
 The **Black Hole** stays centered as the pointer moves. Starlight bends around the shadow and the inner disk turns faster than its outer edge.
 
-**Pack 1.7.0 · Custom mods 1.7.0** — The current profile now appears beside the Terraria version. The menu hides the Terraria Ambience label, news ticker and version switch button. Ambient sounds and settings are unchanged.
+**Pack 1.7.1 · Custom mods 1.7.1** — The current profile now appears beside the Terraria version. The menu hides the Terraria Ambience label, news ticker and version switch button. Ambient sounds and settings are unchanged.
 
 | Breaking the seal | Phase IV · Gravitational lensing |
 | :---: | :---: |
@@ -95,20 +97,20 @@ Both RU archives include the translation profile. In multiplayer, match the two 
 
 ## Installation on Windows, Linux, Steam Deck and macOS
 
-**Pack 1.7.0** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
+**Pack 1.7.1** · Choose one row. Download the ZIP and open the Steam collection beside it. Each RU collection already includes the base mods and translations.
 
-**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.7.0/docs/ORIGINAL_COMPARISON.md)
+**FullLight RU** keeps 33 of the 54 mods from [Akira’s original pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3456508757). We removed 21 mods and added 51 third-party mods and four of our own. [Compare the mod lists](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.7.1/docs/ORIGINAL_COMPARISON.md)
 
 Boss Checklist lists **133 bosses, 37 minibosses and 21 events** in FullLight RU. Each phase with its own entry counts separately.
 
 | Download ZIP | Steam collection | Language | Mods | Resource packs |
 | --- | --- | --- | ---: | ---: |
-| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.0/InfernalEclipse_Core_v1.7.0.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
-| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.0/InfernalEclipse_Core_RU_v1.7.0.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
-| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.0/InfernalEclipse_FullLight_v1.7.0.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
-| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.0/InfernalEclipse_FullLight_RU_v1.7.0.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [Core](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.1/InfernalEclipse_Core_v1.7.1.zip) | [Core ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865763537) | English | 73 | 0 |
+| [Core RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.1/InfernalEclipse_Core_RU_v1.7.1.zip) | [Core RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865768698) | Russian | 76 | 0 |
+| [FullLight](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.1/InfernalEclipse_FullLight_v1.7.1.zip) | [FullLight ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865771544) | English | 85 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
+| [FullLight RU](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/download/1.7.1/InfernalEclipse_FullLight_RU_v1.7.1.zip) | [FullLight RU ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3865774423) | Russian | 88 | [9 ↗](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598) |
 
-**Already subscribed?** Keep your subscriptions. Let Steam finish updating Fargowiltas 3.4.0.10, FargowiltasSouls 2.0.0.19, Redemption 0.8.0.5100 and CalamityRuTranslate 3.2.1.169 (RU). Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
+**Already subscribed?** Keep your subscriptions. Let Steam finish updating Calamity Entropy to 5.0 and FargowiltasCrossmod to 1.3.0.3. Use the launcher in the ZIP to apply the compatibility fixes. Third-party mods and resource packs are distributed through Steam Workshop.
 
 1. Install Terraria and tModLoader in Steam. Keep Steam running and close tModLoader. On Linux and macOS, launch tModLoader once through Steam to finish setup.
 2. Extract the ZIP and open `Workshop.html`. Follow the collection link and click **Subscribe to all** on Steam. For FullLight or FullLight RU, also click **Subscribe to all** in the [collection of nine Terraria resource packs](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598). Wait for Steam to finish downloading.
@@ -312,7 +314,7 @@ The Codex follows your active resource packs in **Auto** mode. In the IEoOC clie
 
 Use a Git checkout without spaces in its path, Python 3.9+, .NET 8 SDK/runtime and the target loader above. Set `TMODLOADER_PATH` to the directory containing tMLMod.targets. Run `./scripts/build_release.ps1` or `bash scripts/build_release.sh`. This replaces generated `dist/ModPacks` and `dist/release`. Run `python scripts/audit_repo.py` independently or add `--archive <Workshop-ID directory>` for pinned hashes.
 
-CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.0/publish) for Steam and itch.io.
+CI checks main and tags on Windows, Linux and macOS. A version tag can publish four profile ZIPs and four individual mods plus checksums if a release does not already exist. See the [publishing guide](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.1/publish) for Steam and itch.io.
 
 See [Workflow](docs/WORKFLOW.md) for environment setup, isolated builds, RU overlays and manual resource pack activation.
 

@@ -1,4 +1,4 @@
-"""Build v1.7.0 packages with tML and stage only the release allowlist."""
+"""Build v1.7.1 packages with tML and stage only the release allowlist."""
 import hashlib
 from html import escape
 import json
@@ -16,8 +16,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from stage_core import digest, read
 from sync_modpacks import ROOT, inventory, manifests
 
-PACK_VERSION = "1.7.0"
-VERSION = "1.7.0"
+PACK_VERSION = "1.7.1"
+VERSION = "1.7.1"
 LOCAL = ("IEoOC", "IEoRP", "IEoL", "IEoRu")
 
 

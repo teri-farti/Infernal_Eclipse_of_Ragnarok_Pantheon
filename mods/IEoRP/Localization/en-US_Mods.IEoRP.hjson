@@ -3,8 +3,15 @@ Menu: Infernal Eclipse of Ragnarok Pantheon
 
 PantheonMode: {
 	Name: Infernal Eclipse of the Pantheon
-	Summary: Masochist for Terraria and Fargo bosses. Ragnarok for other bosses.
-	Details: Includes Eternity and Infernum. Switch outside of combat.
+	ShortName: Pantheon
+	Infernum: Infernum
+	Ragnarok: Ragnarok
+	Eternity: Eternity
+	Masochist: Masochist
+	InfernumSummary: Expert with Infernum and Revengeance.
+	RagnarokSummary: Master with Ragnarok and Infernum.
+	Summary: Master with Masochist, Eternity, Ragnarok and Infernum.
+	Details: Masochist controls Terraria and Fargo bosses. Ragnarok takes priority for other bosses. Switch outside combat.
 }
 
 Checklist: Pantheon Checklist

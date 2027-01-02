@@ -266,7 +266,8 @@ internal static class WorkshopSetup
         if (!ModLoader.TryGetMod("CalamityMod", out var cal) || cal.Version != new Version(2, 2, 4)) return;
         foreach (var (name, version, path) in new[] {
             ("CatalystMod", new Version(1, 1, 8), "CatalystMod.CatalystMod"),
-            ("FargowiltasCrossmod", new Version(1, 3, 0, 2), "FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc")
+            ("FargowiltasCrossmod", new Version(1, 3, 0, 2), "FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc"),
+            ("FargowiltasCrossmod", new Version(1, 3, 0, 3), "FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc")
         }) {
             if (!ModLoader.TryGetMod(name, out var owner) || owner.Version != version) continue;
             SafeDetourManager.Add("AutoCooldowns/" + name, () => {

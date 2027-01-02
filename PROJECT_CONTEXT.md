@@ -21,6 +21,12 @@ PowerShell из корня. Задай `TMODLOADER_PATH` на каталог с 
 - В `Mods/IEoRP/Assets/` или `Mods/IEoL/Assets/` выбирай подпапку по роли. Имена PascalCase, например `Boss/EclipseBolt.png` и `Music/BlackHoleMenu.ogg`. Эффекты звука — в `Sounds/`.
 
 ## Текущее состояние
+### Сборка 1.7.1 · Выбор сложности и список миров
+- При создании мира доступны Инфернум (Эксперт), Рагнарёк (Мастер) и Пантеон. Выбор Пантеона подсвечивает также Мастер, Мазохист и Рагнарёк. PantheonCreation меняет слои неба и зайца, сохраняя биом и размер мира. Звук активации хранится в Assets/Sounds/PantheonAwakening.ogg.
+- EclipseWorldList использует заголовки мира от IEoRP, Fargo, Infernum и InfernalEclipseAPI. Для миров 1.7.0 сочетание Мазохиста, Рагнарёка и Инфернума позволяет определить Пантеон без перезаписи мира. Три дополнительных значка регистрируются в Daybreak 2.4.1. При сборке без Workshop используется scripts/DaybreakContract.
+- Профили используют CalamityEntropy 5.0 и FargowiltasCrossmod 1.3.0.3. Для дополнительной зависимости FargosSoulsModDLCRecreated 0.50.1 от Entropy загрузчик Play сопоставляет только проверенную пару архивов. При смене архивов пересмотреть ссылки в DLL и соответствующие проверки в StartupHook.cs и inspect_workshop_88.py.
+- Клиентский тест EclipseMenuProbe проверяет все три режима, заголовки и значки. Снимки клиента сохраняются в профиле теста под именами create-*.png и world-*.png.
+
 ### Сборка 1.7.0 · Адское затмение пантеона
 - Версии сборки и четырёх модов выровнены до 1.7.0. Актуальные зависимости профилей включают Fargowiltas 3.4.0.10, FargowiltasSouls 2.0.0.19, Redemption 0.8.0.5100 и CalamityRuTranslate 3.2.1.169 для RU.
 - В IEoRP выбор при создании мира обрабатывает PantheonCreation. Последний ряд меню Calamity, состояние мира и подтверждение смены сервером реализованы в PantheonDifficulty.cs. PantheonRules оставляет боссов Terraria и Fargo под управлением Masochist/Eternity, остальным отдаёт приоритет Ragnarok/Infernum. Боссы без переопределений сохраняют собственный ИИ.

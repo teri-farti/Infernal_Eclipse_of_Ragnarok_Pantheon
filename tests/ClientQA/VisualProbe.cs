@@ -225,6 +225,12 @@ public sealed class VisualProbe : ModSystem
             var asset = (Asset<Texture2D>)mode.GetType().GetProperty(key)!.GetValue(mode)!;
             asset.Wait?.Invoke();
             if (asset.Value.Width != 74) throw new Exception("Unexpected difficulty icon " + key);
+            if (key == "TextureDisabled") {
+                var pixels = new Color[asset.Value.Width * asset.Value.Height];
+                asset.Value.GetData(pixels);
+                if (!pixels.Any(p => p.A > 0) || pixels.Any(p => p.R != p.G || p.G != p.B))
+                    throw new Exception("Disabled Pantheon icon must be grayscale");
+            }
         }
         // A normal player has already selected a character before this screen opens.
         var saved = Main.ActivePlayerFileData;
@@ -232,6 +238,7 @@ public sealed class VisualProbe : ModSystem
         try {
             Main.ActivePlayerFileData = new Terraria.IO.PlayerFileData { Player = new Player() };
             page = new Terraria.GameContent.UI.States.UIWorldCreation();
+            EclipseMenuProbe.Check(page, folder, Log);
         }
         finally { Main.ActivePlayerFileData = saved; }
         page.Recalculate();
@@ -264,7 +271,7 @@ public sealed class VisualProbe : ModSystem
     {
         var footer = ModLoader.GetMod("IEoRP").Code.GetType("IEoRP.Menu.MenuFooter", true)!;
         var label = (string)footer.GetField("LastLabel", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        if (!label.StartsWith(Main.versionNumber + ", ") || !label.EndsWith(" 1.7.0"))
+        if (!label.StartsWith(Main.versionNumber + ", ") || !label.EndsWith(" 1.7.1"))
             throw new Exception("Unexpected menu footer: " + label);
         Log("Menu footer " + label);
         if (ModLoader.HasMod("InfernalEclipseAPI")) CheckDifficultyButtons();
@@ -353,7 +360,7 @@ public sealed class VisualProbe : ModSystem
             }
         }
         string menu = light && !safe ? "IEoL/Assets/Music/BlackHoleMenu" : "IEoRP/Assets/Music/PantheonMenu";
-        if (music != (light ? 7 : 6) || effects != (light ? 23 : 15) ||
+        if (music != (light ? 7 : 6) || effects != (light ? 24 : 16) ||
             MenuLoader.CurrentMenu.Music != MusicLoader.GetMusicSlot(menu)) throw new Exception("Audio catalog/menu mismatch");
         Log($"Audio {music} tracks, {effects} effects");
         if (safe) return;

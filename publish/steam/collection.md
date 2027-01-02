@@ -1,6 +1,6 @@
-# Infernal Eclipse of Ragnarok Pantheon · v1.7.0
+# Infernal Eclipse of Ragnarok Pantheon · v1.7.1
 
-Choose one collection and click **Subscribe to all**. [Download the matching ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.0) and run Play after Steam finishes downloading. Both RU profiles include the base mods and translations. Both FullLight profiles also need the [nine Terraria resource packs](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598).
+Choose one collection and click **Subscribe to all**. [Download the matching ZIP](https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.1) and run Play after Steam finishes downloading. Both RU profiles include the base mods and translations. Both FullLight profiles also need the [nine Terraria resource packs](https://steamcommunity.com/sharedfiles/filedetails/?id=3866018598).
 
 | English | Русский |
 | --- | --- |

@@ -16,7 +16,7 @@ internal static class CloneContracts
         ["AlchemistNPCLite"] = ("886D8BB4236FA1D86F2A30C00E2F71E7D8E008F85F262B288D65CF740CE8A887", [
             ("AlchemistNPCLite.Items.Placeable.MateriaTransmutatorMK2", "Calamity"),
         ]),
-        ["CalamityEntropy"] = ("9D009D33FA7329203BE2AAC08FA8727F2B9BC93A42979BAF8672F9A2EDBA1C3A", [
+        ["CalamityEntropy"] = ("3B86BAEECBC682BCF5052F5A63D806FC045519B15484B0430A8376DD4485F31B", [
             ("CalamityEntropy.Content.Items.Weapons.CrossBorderPursuit", "castTarget"),
             ("CalamityEntropy.Content.Items.Weapons.DedicatedOracle", "castTarget"),
             ("CalamityEntropy.Common.VanityDisplaySys", "dummy"),

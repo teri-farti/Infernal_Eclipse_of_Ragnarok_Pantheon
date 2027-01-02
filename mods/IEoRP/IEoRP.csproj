@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../IEoOC/IEoOC.csproj" Private="false" />
+    <ProjectReference Include="../../scripts/DaybreakContract/DaybreakContract.csproj"
+                      AdditionalProperties="BuildMod=false" Private="false"
+                      Condition="!Exists('$(MSBuildThisFileDirectory)../../artifacts/workshop88/assemblies/Daybreak.dll')" />
+    <Reference Include="Daybreak" Private="false" Condition="Exists('$(MSBuildThisFileDirectory)../../artifacts/workshop88/assemblies/Daybreak.dll')">
+      <HintPath>../../artifacts/workshop88/assemblies/Daybreak.dll</HintPath>
+    </Reference>
     <ProjectReference Include="../../scripts/CalamityContract/CalamityContract.csproj"
                       AdditionalProperties="BuildMod=false" Private="false"
                       Condition="!Exists('$(MSBuildThisFileDirectory)../../artifacts/workshop88/assemblies/CalamityMod.dll')" />

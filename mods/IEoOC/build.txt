@@ -1,6 +1,6 @@
 displayName = Infernal Eclipse of Optimization & Compatibility
 author = teri-farti
-version = 1.7.0
+version = 1.7.1
 includeSource = false
 side = Both
 sortBefore = Redemption, CalamityRuTranslate, ContinentOfJourney, HomewardRagnarok, PrettyRarities, FixedAchievements, ModOfRedemptionElementalDamageCrossMod

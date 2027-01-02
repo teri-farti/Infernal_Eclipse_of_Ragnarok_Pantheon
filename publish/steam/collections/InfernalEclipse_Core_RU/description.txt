@@ -8,7 +8,7 @@ Core RU сохраняет боссов, рецепты и испытания с
 [h2]Как играть[/h2]
 1. Установите Terraria и tModLoader в Steam.
 2. Нажмите «Подписаться на всё» на этой странице.
-3. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Скачайте InfernalEclipse_Core_RU_v1.7.0.zip с GitHub[/url] и распакуйте архив целиком.
+3. [url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/latest]Скачайте InfernalEclipse_Core_RU_v1.7.1.zip с GitHub[/url] и распакуйте архив целиком.
 4. Дождитесь загрузки в Steam, закройте tModLoader и запустите [b]Play.cmd[/b]. На Linux и macOS выполните bash Play.sh.
 
 Запускайте сборку через Play каждый раз. Он включает профиль и исправления совместимости. Устанавливать Python и .NET отдельно не нужно.

@@ -45,9 +45,9 @@
     "sha256": "b4cf5d099ca20b50fd0a78df3047e5a51841e9fc1346b142aa6e4ffd330777c8"
   },
   "CalamityEntropy": {
-    "version": "4.3",
-    "folder": "2026.8",
-    "sha256": "3189c2694a88301c362310433de374de8c8eb57b4ddb9d4cbd7c5d4c937376e9"
+    "version": "5.0",
+    "folder": "2026.10",
+    "sha256": "ba4d17e68c154dbe00065f1769f49b513fc059425950461830aa53f43f043a80"
   },
   "CalamityHunt": {
     "version": "1.2.4",
@@ -135,9 +135,9 @@
     "sha256": "867ef9bbdc7f016bb0934270450459a879fc4d45b5aa92db526524038767fb82"
   },
   "FargowiltasCrossmod": {
-    "version": "1.3.0.2",
+    "version": "1.3.0.3",
     "folder": "2026.10",
-    "sha256": "bc33e15a9d9a35732831b8abac695fc895a5eeb0085bb4aa96cf7aea8570559f"
+    "sha256": "c031c8cd7e4b81954e828baa16cd513f787309427c32a41edfe7fc9f6ad2bbc4"
   },
   "FargowiltasMusic": {
     "version": "0.1.8",

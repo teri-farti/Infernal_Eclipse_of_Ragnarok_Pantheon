@@ -42,9 +42,11 @@ internal static class ExtraAIFormats
         };
 
         Patch("CalamitySyncFix", "0.1.3.1", "Calamity.Ranged.GrapeBeerSyncGlobalProjectile", Floats());
-        Patch("CalamityEntropy", "4.3", "Content.Items.Weapons.SilenceProj", Integer("ReadUInt16"));
-        Patch("CalamityEntropy", "4.3", "Content.Items.Weapons.SilenceStealth", Integer("ReadUInt16"));
-        Patch("CalamityEntropy", "4.3", "Content.Items.Books.EBookBaseProjectile", Floats());
+        string entropyVersion = ModLoader.TryGetMod("CalamityEntropy", out var entropy) && entropy.Version == new Version(5, 0)
+            ? "5.0" : "4.3";
+        Patch("CalamityEntropy", entropyVersion, "Content.Items.Weapons.SilenceProj", Integer("ReadUInt16"));
+        Patch("CalamityEntropy", entropyVersion, "Content.Items.Weapons.SilenceStealth", Integer("ReadUInt16"));
+        Patch("CalamityEntropy", entropyVersion, "Content.Items.Books.EBookBaseProjectile", Floats());
         Patch("CatalystMod", "1.1.8", "Projectiles.Typeless.AstralRocksProj", Floats(2));
         Patch("ContinentOfJourney", "0.8.71.33", "NPCs.Boss_TheOverwatcher.TheOverwatcher_Minion", Floats());
         Patch("EbonianMod", "2.0.3", "NPCs.Corruption.VileSlime", Floats(3));

@@ -18,7 +18,9 @@ public sealed class PantheonDifficulty : DifficultyMode
     public override LocalizedText ShortDescription => Text("Summary");
     public override LocalizedText ExpandedDescription => Text("Details");
     public override Color ChatTextColor => new(255, 166, 68);
-    public override SoundStyle ActivationSound => SoundID.Roar with { Pitch = -.4f };
+    public override SoundStyle ActivationSound => new("IEoRP/Assets/Sounds/PantheonAwakening") {
+        Volume = .82f, MaxInstances = 1
+    };
     public override int BackBoneGameModeID => Main.getGoodWorld ? 1 : 2;
     public override float DifficultyScale => 1f;
     public override Asset<Texture2D> Texture => ModContent.Request<Texture2D>("IEoRP/Assets/Menu/PantheonMode");
@@ -38,7 +40,7 @@ public sealed class PantheonWorld : ModSystem
 {
     private const string Key = "PantheonDifficulty";
     internal static bool Active { get; private set; }
-    internal static bool Creating;
+    internal static EclipseChoice Creating;
     private static readonly FieldInfo MenuOpen = typeof(ModeIndicatorUI).GetField("menuOpen", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly FieldInfo JourneyTier = typeof(DifficultyModeSystem).GetField("_newGameModeID", BindingFlags.Static | BindingFlags.NonPublic)!;
     private static readonly ulong[] NextRequest = new ulong[Main.maxPlayers];
@@ -153,18 +155,32 @@ public sealed class PantheonWorld : ModSystem
     public override void OnWorldUnload()
     {
         ClearWorld();
-        Creating = false;
+        Creating = EclipseChoice.None;
     }
 
-    public override void PreWorldGen()
+    private static void ApplyCreationChoice()
     {
-        if (Creating) SetMode(true);
+        if (Creating == EclipseChoice.Pantheon) SetMode(true);
+        else if (Creating is EclipseChoice.Infernum or EclipseChoice.Ragnarok) {
+            bool master = Creating == EclipseChoice.Ragnarok;
+            Main.GameMode = master ? GameModeID.Master : GameModeID.Expert;
+            CalamityWorld.revenge = true;
+            CalamityWorld.death = master;
+            PantheonRules.SelectStandalone(master);
+        }
     }
+
+    public override void PreWorldGen() => ApplyCreationChoice();
 
     public override void PostWorldGen()
     {
-        if (Creating) SetMode(true);
-        Creating = false;
+        ApplyCreationChoice();
+        Creating = EclipseChoice.None;
+    }
+
+    public override void SaveWorldHeader(TagCompound tag)
+    {
+        if (Active) tag[Key] = true;
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -176,7 +192,7 @@ public sealed class PantheonWorld : ModSystem
 
     public override void PostWorldLoad()
     {
-        Creating = false;
+        Creating = EclipseChoice.None;
         if (Active) SetMode(true);
     }
 
@@ -191,9 +207,15 @@ public sealed class PantheonWorld : ModSystem
         bool wasActive = Active;
         Active = reader.ReadBoolean();
         bool infernum = reader.ReadBoolean();
-        if (Active) SetMode(true);
-        else if (wasActive) {
-            PantheonRules.ReleaseVanilla();
+        if (Active) {
+            SetMode(true);
+            if (!wasActive && !Main.gameMenu && Main.LocalPlayer.active)
+                SoundEngine.PlaySound(GetInstance<PantheonDifficulty>().ActivationSound);
+        }
+        else {
+            if (wasActive) PantheonRules.ReleaseVanilla();
+            // A new client can join an Infernum or Ragnarok world directly.
+            // WorldSaveSystem persists Infernum to disk but has no NetSend.
             PantheonRules.Infernum = infernum;
         }
     }

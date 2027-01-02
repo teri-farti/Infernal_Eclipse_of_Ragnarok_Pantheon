@@ -227,7 +227,8 @@ internal static class ContentSetup
                         }
                     }).Dispose;
                 });
-            if (ModLoader.TryGetMod("FargowiltasCrossmod", out var cross) && cross.Version == new Version(1, 3, 0, 2))
+            if (ModLoader.TryGetMod("FargowiltasCrossmod", out var cross) &&
+                cross.Version is { Major: 1, Minor: 3, Build: 0, Revision: 2 or 3 })
                 SafeDetourManager.Add("FargoSeafood", () => {
                     var method = cross.Code.GetType("FargowiltasCrossmod.Core.Calamity.Systems.CalDLCCompatibilityMisc", true)!
                         .GetMethod("PostSetupContent")!;

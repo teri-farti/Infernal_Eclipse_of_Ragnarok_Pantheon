@@ -1,9 +1,10 @@
 Pantheon progression, class conversion and the base menu. Requires IEoOC.
 
 
-[h1]Infernal Eclipse of Ragnarok Pantheon  •  v1.7.0[/h1]
+[h1]Infernal Eclipse of Ragnarok Pantheon  •  v1.7.1[/h1]
 [list]
-[*]In the full pack, select Infernal Eclipse of the Pantheon at world creation or in the Calamity difficulty menu. Terraria and Fargo bosses use Masochist. Ragnarok takes priority for other bosses.
+[*]Choose Infernum (Expert), Ragnarok (Master), or Infernal Eclipse of the Pantheon at world creation. Each has a different bunny and sky. Pantheon highlights Master, Masochist and Ragnarok together. Eternity and Infernum are included. Terraria and Fargo bosses use Masochist, while Ragnarok takes priority for other bosses where supported.
+[*]World cards identify the selected mode. Pantheon worlds show all five mode icons. In the Calamity difficulty menu, the eclipse turns gray when inactive. Activating it outside combat plays a new sound.
 [*]Face the Keeper through five phases of free flight and survive the final 20-second barrage.
 [*]After Moon Lord, craft the reusable Eclipse Core with 20 Luminite Bars at the Ancient Manipulator.
 [*]Use the Codex to check seals and see how your weapon scales.
@@ -13,14 +14,14 @@ Terraria 1.4.4 and tModLoader 2026.10.3.1. Requires IEoOC on clients and servers
 To play the full pack, extract the ZIP from GitHub. On Windows, double-click Play.cmd. On Linux, Steam Deck or macOS, run bash Play.sh in the extracted folder.
 
 [h2]Infernal Eclipse[/h2]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.0/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.0/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.0/mods/IEoRu]IEoRu  |  Infernal Eclipse of Russian[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.7.0/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
-[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.0]Downloads and setup[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.1/mods/IEoOC]IEoOC  |  Infernal Eclipse of Optimization & Compatibility[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.1/mods/IEoL]IEoL  |  Infernal Eclipse of Light[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/tree/1.7.1/mods/IEoRu]IEoRu  |  Infernal Eclipse of Russian[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/blob/1.7.1/publish/steam/collection.md]Collection • Core, FullLight and RU[/url]
+[url=https://github.com/teri-farti/Infernal_Eclipse_of_Ragnarok_Pantheon/releases/tag/1.7.1]Downloads and setup[/url]
 
 [h2]По-русски[/h2]
-Выберите «Адское затмение пантеона» под кнопками Fargo при создании мира или нажмите на значок затмения внизу меню сложности Calamity вне боя. Боссы Terraria и Fargo используют «Мазохист» с «Вечностью». Для остальных приоритет у «Рагнарёка» с «Инфернумом». Если у босса нет особой схемы атак, он сохраняет собственное поведение.
+При создании мира выберите Инфернум (Эксперт), Рагнарёк (Мастер) или «Адское затмение пантеона». У каждого режима свой заяц и небо. Пантеон выделяет Мастер, Мазохист и Рагнарёк. Вечность и Инфернум тоже включены. Боссы Terraria и Fargo используют Мазохист, для остальных приоритет у Рагнарёка. В списке миров видны выбранный режим и все пять значков Пантеона. В меню Calamity выключенный Пантеон отображается серым. При включении вне боя звучит новый эффект.
 После победы над Лунным лордом создайте Ядро затмения из 20 люминитовых слитков на древнем манипуляторе. На клиенте и сервере нужен IEoOC.
 
 Для игры с полной сборкой распакуйте ZIP с GitHub. В Windows откройте Play.cmd двойным щелчком. В Linux, на Steam Deck и в macOS выполните команду bash Play.sh в папке сборки.

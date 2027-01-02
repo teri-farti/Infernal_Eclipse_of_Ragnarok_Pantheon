@@ -64,7 +64,7 @@
     "side": "Both"
   },
   "CalamityEntropy": {
-    "version": "4.3",
+    "version": "5.0",
     "side": "Both"
   },
   "Clamity": {
@@ -172,7 +172,7 @@
     "side": "Both"
   },
   "FargowiltasCrossmod": {
-    "version": "1.3.0.2",
+    "version": "1.3.0.3",
     "side": "Both"
   },
   "FargosSoulsModDLCRecreated": {
@@ -328,15 +328,15 @@
     "side": "Both"
   },
   "IEoOC": {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "side": "Both"
   },
   "IEoRP": {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "side": "Both"
   },
   "IEoL": {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "side": "Client"
   }
 }
